@@ -52,7 +52,7 @@ test('pasteLine puts a 1 px line of 40 on a 215 patch and leaves the input untou
 });
 
 test('bad flags exit 1 with one stderr line before any model loads', () => {
-  for (const args of [['--size', '500'], ['--size', 'x'], ['--limit', '0'], ['--bogus', '1'], ['--dir'], ['--size'], ['--limit'], ['--mix'], ['--mix', ''], ['--mix', 'x'], ['--mix', '1.5'], ['--mix', '-0.1'], ['--mix', '0.2,0.2'], ['--mix', '0,,1'], ['--quality'], ['--quality', ''], ['--quality', 'auto'], ['--quality', 'HIGH'], ['--quality', 'high', '--mix', '0.2']]) {
+  for (const args of [['--size', '500'], ['--size', 'x'], ['--limit', '0'], ['--bogus', '1'], ['--dir'], ['--size'], ['--limit'], ['--mix'], ['--mix', ''], ['--mix', 'x'], ['--mix', '1.5'], ['--mix', '-0.1'], ['--mix', '0.2,0.2'], ['--mix', '0,,1'], ['--quality'], ['--quality', ''], ['--quality', 'auto'], ['--quality', 'HIGH'], ['--quality', 'high', '--mix', '0.2'], ['--control-width'], ['--control-width', ''], ['--control-width', '0'], ['--control-width', '4'], ['--control-width', '1.5'], ['--control-width', 'x']]) {
     const r = run(args);
     assert.strictEqual(r.status, 1, `${args}: status ${r.status}`);
     assert.strictEqual(r.stderr.trim().split('\n').length, 1, `${args}: ${r.stderr}`);
@@ -99,4 +99,28 @@ test('--mix prints one `fast (mix N)` row per share and the control verdict name
   assert.deepStrictEqual(rows.map((l) => l.split('|')[2].trim()), ['`fast` (mix 0.4)', '`fast` (mix 0.2)', 'Lanczos']);
   assert.match(r.stdout, /control: fast \(mix 0\.2\) reads \d+\.\d levels/);
   assert.match(r.stdout, /factor 2\.5 fast \(mix 0\.4\): \d+\.\d \/ \d+\.\d/);
+});
+
+test('pasteLine with a width pastes that many dark columns (BL84) and width 1 is the default', () => {
+  const inp = { data: Buffer.alloc(100 * 300 * 3, 128), w: 100, h: 300 };
+  assert.deepStrictEqual(pasteLine(inp).data, pasteLine(inp, 1).data);
+  const p = pasteLine(inp, 3);
+  const l = lumaOf(p.data, 100 * 300);
+  const row = p.y0 * 100;
+  for (let k = 0; k < 3; k++) assert.ok(Math.abs(l[row + p.cx + k] - 40) < 0.01, `column ${k} is dark`);
+  assert.ok(Math.abs(l[row + p.cx + 3] - 215) < 0.01 && Math.abs(l[row + p.cx - 1] - 215) < 0.01, 'the columns beside the line are the 215 patch');
+  assert.strictEqual(p.width, 3);
+});
+
+test('--control-width 3 names the width in the control lines (BL84); the default names 1 px', async () => {
+  const dir = path.join(tmp, 'imgs-cw');
+  fs.mkdirSync(dir);
+  const w = 500, h = 400, d = Buffer.alloc(w * h * 3, 235);
+  for (let y = 0; y < h; y++) for (const x of [100, 101, 250, 251, 252]) d.fill(30, (y * w + x) * 3, (y * w + x) * 3 + 3);
+  await sharp(d, { raw: { width: w, height: h, channels: 3 } }).png().toFile(path.join(dir, 'a.png'));
+  const r = run(['--dir', dir, '--limit', '1', '--control-width', '3']);
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.match(r.stdout, /^control \(3 px line of 40 on 215 pasted into a\.png\)/m);
+  assert.match(r.stdout, /^ {2}factor 1\.0 fast: \d+\.\d \/ \d+\.\d$/m);
+  assert.match(r.stdout.trim().split('\n').pop(), /^control: fast reads \d+\.\d levels below the dark level at factor 2\.5, /);
 });
