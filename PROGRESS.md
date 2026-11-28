@@ -10,6 +10,13 @@ new block on Monday).
 
 ## 2026-W48 (Nov 23–29)
 
+- **Platform:** Windows only; macOS dropped (CoreML, macOS CI). Linux status still open. — D18, task OD2
+- **Owner answers (rows 1–14 of `docs/OWNER_DECISIONS.md`):** PushUP is used in a for-profit workflow, so model
+  licences must allow that (licence research OD1 before T8); T1a option (a); Node >= 22; one JSON config file with a
+  multi-process toggle; arena stays on; factors below 1.0 rejected; `CLAUDE.md` rewordings; keep MIT; document the
+  colour noise. — D19, tasks OD1–OD7
+- **Delegated:** Node versions and routine version bumps are decided by the runs. — D20
+
 - **CI on Windows and macOS:** a `test-os` job runs the suite on both; Windows on `auto`, macOS pinned to `cpu` because
   CoreML (the `auto` default on Apple silicon) gave different output in two tests, which is now an owner question. — D17, `docs/OWNER_DECISIONS.md` row 15
 
