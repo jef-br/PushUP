@@ -97,6 +97,7 @@ async function main(argv) {
   const fail = (msg) => { console.error(msg); process.exit(1); };
   const flagError = checkFlags(argv, { values: ['--dir', '--limit', '--t', '--size', '--quality'], switches: ['--changed', '--region'] });
   if (flagError) fail(flagError);
+  { const i = process.argv.indexOf('--dir'); if (i > 0 && i === process.argv.length - 1) { console.error('--dir needs a value'); process.exit(1); } }
   const dir = path.resolve(String(opt('--dir', path.join(__dirname, 'out', 'sub20'))));
   const limitArg = String(opt('--limit', '1000000000')), tArg = opt('--t', null);
   if (!/^\d+$/.test(limitArg) || Number(limitArg) < 1) fail('--limit must be a positive integer');

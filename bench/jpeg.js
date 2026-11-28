@@ -36,6 +36,7 @@ async function main(argv) {
   const opt = (k, d) => { const i = argv.indexOf(k); return i < 0 ? d : argv[i + 1]; };
   const flagError = checkFlags(argv, { values: ['--dir', '--limit'], switches: [] });
   if (flagError) fail(flagError);
+  { const i = process.argv.indexOf('--dir'); if (i > 0 && i === process.argv.length - 1) { console.error('--dir needs a value'); process.exit(1); } }
   const dir = path.resolve(String(opt('--dir', path.join(__dirname, 'out', 'set'))));
   const limitArg = String(opt('--limit', '1000000000'));
   if (!/^\d+$/.test(limitArg) || Number(limitArg) < 1) fail('--limit must be a positive integer');
