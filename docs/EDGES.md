@@ -292,3 +292,23 @@ are a result. At factor 1.0 the control reads 0.0 for every row, so those rows a
 agrees with the synthetic line (BK9). Factor 1.0 shows the same order (11.0 % and 5.6 % above 8) but is not validated by the control. `fast` has the 20 % Lanczos mix and `high` has none, and
 BL80 found that the mix dilutes the undershoot, so part of the difference may come from the mix and not from the model; this was not separated here. On a GPU the default is `high`
 ([README](../README.md#quality-modes-and-gpu)), so GPU users get the larger undershoot unless they set `PUSHUP_QUALITY=fast`. No change of a default is proposed here.
+
+### Control width (BL84)
+
+Question: can a wider pasted line make the positive control read at factor 1.0, where the 1 px line reads 0.0 (so the factor 1.0 rows above are not validated)? Date: 2026-11-28.
+`node bench/thin-real.js --limit 5 --control-width N` for N = 1, 2, 3 (`fast` and Lanczos, CPU, 400 px input, first 5 images of `bench/out/sub20` in file-name order; the control is pasted into the
+first image, `abo_0002b541.png`). The line is N px wide, value 40, on the same 215 patch; widths 1 to 3 stay inside the rule's "run of 1 to 3 px", so the line is itself a thin feature. The feature-pixel
+rows do not depend on the control and are the same for every width. Default `--control-width 1`: output byte-identical to before (`diff` on a `--limit 3` run, same text).
+
+Mean levels below 40 within 6 output px of the line (mean over the line's rows; the script also prints the max, which is within 0.7 of the mean in every row):
+
+| control width | factor 1.0 `fast` | factor 1.0 Lanczos | factor 2.5 `fast` | factor 2.5 Lanczos |
+| --- | ---: | ---: | ---: | ---: |
+| 1 px | 0.0 | 0.0 | 31.0 | 0.0 |
+| 2 px | 5.1 | 0.0 | 36.0 | 18.0 |
+| 3 px | 14.9 | 0.0 | 28.3 | 13.0 |
+
+**Reading: no width reads at least 15 levels for `fast` at factor 1.0** (the best is 3 px with 14.9, 0.1 under the bar), so the factor 1.0 rows of BL78, BL80 and BL81 stay inconclusive on their own, as before; the
+README is not changed. The depth at factor 1.0 does rise with the width (0.0, 5.1, 14.9), the same direction as the real-photo rows (`fast` above Lanczos), so a line wider than 3 px would probably cross the bar,
+but such a line is outside the rule's thin-feature range, so that was not tried. At factor 2.5 the control reads at least 15 for `fast` at every width (31.0, 36.0, 28.3); Lanczos reads 18.0 and 13.0 at 2 px and 3 px
+(ringing beside a wider dark line), so the 1 px line is the only width where Lanczos has no undershoot at factor 2.5 and stays the cleanest control there. No change of a default is proposed.
