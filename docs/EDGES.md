@@ -308,7 +308,7 @@ Mean levels below 40 within 6 output px of the line (mean over the line's rows; 
 | 2 px | 5.1 | 0.0 | 36.0 | 18.0 |
 | 3 px | 14.9 | 0.0 | 28.3 | 13.0 |
 
-**Reading: no width reads at least 15 levels for `fast` at factor 1.0** (the best is 3 px with 14.9, 0.1 under the bar), so the factor 1.0 rows of BL78, BL80 and BL81 stay inconclusive on their own, as before; the
+**Reading: no width reads at least 15 levels for `fast` at factor 1.0** (the best is 3 px with a mean of 14.9, 0.1 under the bar; its max column reads 15.2, so this is a borderline miss; the rule and the script use the mean), so the factor 1.0 rows of BL78, BL80 and BL81 stay inconclusive on their own, as before; the
 README is not changed. The depth at factor 1.0 does rise with the width (0.0, 5.1, 14.9), the same direction as the real-photo rows (`fast` above Lanczos), so a line wider than 3 px would probably cross the bar,
 but such a line is outside the rule's thin-feature range, so that was not tried. At factor 2.5 the control reads at least 15 for `fast` at every width (31.0, 36.0, 28.3); Lanczos reads 18.0 and 13.0 at 2 px and 3 px
-(ringing beside a wider dark line), so the 1 px line is the only width where Lanczos has no undershoot at factor 2.5 and stays the cleanest control there. No change of a default is proposed.
+(probably ringing beside a wider dark line; the cause was not checked), so the 1 px line is the only width where Lanczos has no undershoot at factor 2.5 and stays the cleanest control there. No change of a default is proposed.
