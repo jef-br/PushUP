@@ -52,6 +52,13 @@ const decimals = (s) => (String(s).split('.')[1] || '').length;
 const SYNTH = 'Results';
 const THIN = 'Thin real features (BL78)';
 const HIGH = 'High mode (BL81)';
+const CV2 = 'Real photos (CV2)';
+const CV3 = 'Beside the edge, with a positive control (CV3)';
+// BL86: figures derived from several table rows are computed here, not typed in.
+const rows = (s, feature, method) => s.split(/\r?\n/).filter((l) => l.startsWith('|')).map((l) => l.split('|').slice(1, -1).map((c) => c.trim())).filter((c) => c[0] === feature && c[2] === method);
+const widths = (method) => (s) => rows(s, 'step', method).map((c) => num(c[6]));
+const overshootGaps = (s) => ['step', 'line', 'disc'].flatMap((f) => rows(s, f, 'fast').map((c, i) => num(c[5]) - num(rows(s, f, 'lanczos')[i][5])));
+const photoRow = (method, col) => (s) => num(tableRow(s, ['real photos', 'beside the edge', method])[col]);
 const pct = (lead, col) => (s) => num(tableRow(s, lead)[col]);
 const FIGURES = [
   { name: '1 px line worst case at factor 2.5 (bytes below the dark level)', readme: /([\d.]+) bytes below the dark level/, where: SYNTH, doc: (s) => num(tableRow(s, ['line', '2.5', 'fast'])[3]) },
@@ -65,6 +72,20 @@ const FIGURES = [
   { name: '`fast` share > 8 levels on the same 10 images', readme: /against ([\d.]+) % and [\d.]+ % for `fast`/, where: HIGH, doc: pct(['2.5', '`fast`'], 3) },
   { name: '`fast` share > 24 levels on the same 10 images', readme: /against [\d.]+ % and ([\d.]+) % for `fast`/, where: HIGH, doc: pct(['2.5', '`fast`'], 5) },
   { name: 'positive control of `high` (lower bound, levels)', readme: /so its ([\d.]+) is a lower bound/, where: HIGH, doc: (s) => num(/`high` \*\*([\d.]+)\*\*/.exec(s)[1]) },
+  // BL86: the rest of the bullet.
+  { name: 'smallest `fast` minus Lanczos overshoot over the six step / line / disc pairs (bytes)', readme: /by (\d+) to \d+ bytes on a/, where: SYNTH, doc: (s) => Math.min(...overshootGaps(s)) },
+  { name: 'largest `fast` minus Lanczos overshoot over the six pairs (bytes)', readme: /by \d+ to (\d+) bytes on a/, where: SYNTH, doc: (s) => Math.max(...overshootGaps(s)) },
+  { name: 'contrast of the synthetic features (light minus dark, bytes)', readme: /on a (\d+)-byte contrast/, where: CV3, doc: (s) => { const m = /dark (\d+) \| light (\d+)/.exec(s); return Number(m[2]) - Number(m[1]); } },
+  { name: 'narrowest `fast` step edge (output px)', readme: /\(a step edge ([\d.]+) to [\d.]+ px wide/, where: SYNTH, doc: (s) => Math.min(...widths('fast')(s)) },
+  { name: 'widest `fast` step edge (output px)', readme: /\(a step edge [\d.]+ to ([\d.]+) px wide/, where: SYNTH, doc: (s) => Math.max(...widths('fast')(s)) },
+  { name: 'narrowest Lanczos step edge (output px)', readme: /against ([\d.]+) to [\d.]+\)/, where: SYNTH, doc: (s) => Math.min(...widths('lanczos')(s)) },
+  { name: 'widest Lanczos step edge (output px)', readme: /against [\d.]+ to ([\d.]+)\)/, where: SYNTH, doc: (s) => Math.max(...widths('lanczos')(s)) },
+  { name: 'real photos checked', readme: /A check on (\d+) real photos/, where: CV2, doc: (s) => Number(/Images used: (\d+) of/.exec(s)[1]) },
+  { name: 'largest overshoot beside the edge, `fast` (levels)', readme: /at most (\d+) levels for `fast`/, where: CV3, doc: photoRow('`fast`', 6) },
+  { name: 'largest overshoot beside the edge, Lanczos (levels)', readme: /, (\d+) for Lanczos, in under/, where: CV3, doc: photoRow('Lanczos', 6) },
+  // "under 1 %": both shares of samples above 4 levels must be below the README's bound (a bound, not a rounded value).
+  { name: 'share of samples above 4 levels beside the edge, both methods (bound)', readme: /in under (\d+) % of the samples/, where: CV3, bound: true, doc: (s) => Math.max(photoRow('`fast`', 4)(s), photoRow('Lanczos', 4)(s)) },
+  { name: 'positive control of the real-photo edge check (levels)', readme: /read only (\d+) levels/, where: CV3, doc: (s) => num(tableRow(s, ['control', 'beside the edge', '`fast`'])[3]) },
 ];
 
 // Returns a list of problems (empty = every README figure is the EDGES.md value rounded the README's way).
@@ -77,6 +98,10 @@ function figureProblems(readmeText, edgesText, figures) {
     let value;
     try { value = f.doc(section(edgesText, f.where)); } catch (e) { problems.push(`docs/EDGES.md "${f.where}": no value for "${f.name}" (${e.message})`); continue; }
     const shown = Number(m[1]);
+    if (f.bound) {
+      if (!(value < shown)) problems.push(`README "Hard edges" bullet says under ${m[1]} for "${f.name}" but docs/EDGES.md "${f.where}" has ${value}`);
+      continue;
+    }
     const rounded = Number(value.toFixed(decimals(m[1])));
     if (rounded !== shown) problems.push(`README "Hard edges" bullet says ${m[1]} for "${f.name}" but docs/EDGES.md "${f.where}" has ${value} (rounds to ${rounded})`);
   }
@@ -112,4 +137,13 @@ test('the check reports a changed figure, a missing figure and a missing section
   // A figure is looked up in the section named: the same row text in another section does not count.
   const wrongSection = doc('5.80').replace('| line | 2.5 | fast | 31 |', '| line | 2.5 | fast | 40 |');
   assert.match(figureProblems(md, wrongSection, figs)[0], /says 31 for "line" but docs\/EDGES\.md "Results" has 40/);
+  // A derived figure (computed from several rows) is reported when a row changes.
+  const tbl = (w) => `## Results\n\n| feature | factor | method | b | a | overshoot | width |\n|---|---|---|---|---|---|---|\n| step | 1.5 | fast | 1 | 1 | 12 | ${w} |\n| step | 1.5 | lanczos | 1 | 1 | 10 | 1.44 |\n| step | 2.5 | fast | 1 | 1 | 17 | 0.97 |\n| step | 2.5 | lanczos | 1 | 1 | 13 | 1.81 |\n`;
+  const dmd = '- **Hard edges** a step edge 0.97 to 0.99 px wide against 1.44 to 1.81)';
+  const dfigs = [{ name: 'narrowest', readme: /\(?a step edge ([\d.]+) to [\d.]+ px wide/, where: 'Results', doc: (s) => Math.min(...widths('fast')(s)) }];
+  assert.deepStrictEqual(figureProblems(dmd, tbl('0.99'), dfigs), []);
+  assert.match(figureProblems(dmd, tbl('0.90').replace('| 0.97 |\n', '| 0.95 |\n'), dfigs)[0], /says 0\.97 for "narrowest" but docs\/EDGES\.md "Results" has 0\.9/);
+  // A bound is violated when the doc value reaches it.
+  const bfigs = [{ name: 'share', readme: /under (\d+) %/, where: 'Results', bound: true, doc: () => 1.2 }];
+  assert.match(figureProblems('- **Hard edges** in under 1 % of', tbl('0.99'), bfigs)[0], /says under 1 for "share" but docs\/EDGES\.md "Results" has 1\.2/);
 });
