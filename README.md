@@ -352,6 +352,8 @@ node bench/worker.js                  # cost of running `upscale` in a worker_th
   [`high` breakdown](docs/PERF.md#high-memory-breakdown-m4-2026-11-13)) and
   [Arena](docs/PERF.md#arena-p6-2026-11-13).
 - The edge script's results are in [docs/EDGES.md](docs/EDGES.md), the colour script's in [docs/COLOR.md](docs/COLOR.md), the padding experiment's in [docs/PAD.md](docs/PAD.md).
+  The banding script's results are in [docs/BANDING.md](docs/BANDING.md). Which test covers each row of the
+  contract is listed in [docs/CONTRACT_TESTS.md](docs/CONTRACT_TESTS.md).
 - The latency scripts, their options and results are in [docs/PERF.md](docs/PERF.md).
   Quality benchmarking is described under "Benchmark" above.
 - Every `bench/` script that takes flags (`bench/colors.js` takes none, `bench/gate.js` and `bench/saas/` take file
