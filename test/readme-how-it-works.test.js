@@ -51,7 +51,8 @@ function problemsFor(readmeText, facts) {
     const mb = (bytes / 1e6).toFixed(1);
     if (mb !== m[1]) p.push(`README "How it works" step 1 says ${m[1]} MB for the \`fast\` model but ${path.basename(modes.fast.modelPath)} is ${bytes} bytes (${mb} MB)`);
   }
-  if (/whole image in one pass/.test(s1) && modes.fast.tile !== Infinity) p.push(`README "How it works" step 1 says \`fast\` does the whole image in one pass, but MODES.fast.tile in src/index.js is ${modes.fast.tile}`);
+  if (!/whole image in one pass/.test(s1)) p.push('README "How it works" step 1: "whole image in one pass" not found (the `fast` claim is checked against MODES.fast.tile)');
+  else if (modes.fast.tile !== Infinity) p.push(`README "How it works" step 1 says \`fast\` does the whole image in one pass, but MODES.fast.tile in src/index.js is ${modes.fast.tile}`);
   m = need(1, '"N px tiles with M px of overlap"', /(\d+) px tiles with (\d+) px of overlap/, s1);
   if (m) {
     if (Number(m[1]) !== modes.high.tile) p.push(`README "How it works" step 1 says ${m[1]} px tiles but MODES.high.tile in src/index.js is ${modes.high.tile}`);
@@ -67,7 +68,8 @@ function problemsFor(readmeText, facts) {
   if (m && Number(m[1]) !== Math.round(modes.fast.lanczosMix * 100)) p.push(`README "How it works" step 3 says ${m[1]}% but MODES.fast.lanczosMix in src/index.js is ${modes.fast.lanczosMix}`);
   m = need(3, '"`MODES.high.lanczosMix` is N"', /`MODES\.high\.lanczosMix` is (\d+(?:\.\d+)?)/, s3);
   if (m && Number(m[1]) !== modes.high.lanczosMix) p.push(`README "How it works" step 3 says MODES.high.lanczosMix is ${m[1]} but src/index.js has ${modes.high.lanczosMix}`);
-  for (const key of ['fast', 'high']) if (s3.includes(`MODES.${key}.lanczosMix`) && !(key in modes)) p.push(`README "How it works" step 3 names MODES.${key}, which src/index.js does not have`);
+  if (!s3.includes('`MODES.fast.lanczosMix`')) p.push('README "How it works" step 3 does not name `MODES.fast.lanczosMix`');
+  for (const m2 of s3.matchAll(/MODES\.(\w+)\.(\w+)/g)) if (!(m2[1] in modes) || !(m2[2] in modes[m2[1]])) p.push(`README "How it works" step 3 names MODES.${m2[1]}.${m2[2]}, which src/index.js does not have`);
   return p;
 }
 
@@ -114,6 +116,9 @@ test('the check reports each changed figure naming the README step and the sourc
   assert.match(problemsFor(md, { ...f, modes: { ...f.modes, high: { ...f.modes.high, lanczosMix: 0.1 } } })[0], /step 3 says MODES\.high\.lanczosMix is 0 but src\/index\.js has 0\.1/);
   assert.match(problemsFor(md, facts({ licenses: '| `4x_foolhardy_Remacri.onnx` | x | y | [CC BY 4.0](u) |\n' }))[0], /step 1 says the `high` model is CC BY-NC-SA 4\.0 but its row in models\/LICENSES\.md says: \[CC BY 4\.0\]/);
   assert.match(problemsFor(md, { ...f, modes: { ...f.modes, fast: { ...f.modes.fast, modelPath: '/m/Other.onnx' } } })[0], /names 4xLSDIRCompactC3 for `fast`, but MODES\.fast\.modelPath in src\/index\.js is Other\.onnx/);
+  assert.match(problemsFor(md.replace('whole image in one pass', 'tiles'), f)[0], /"whole image in one pass" not found/);
+  assert.match(problemsFor(md.replace('(`MODES.fast.lanczosMix` in', '(`MODES.fast.mix` in'), f).join('\n'), /names MODES\.fast\.mix, which src\/index\.js does not have/);
+  assert.match(problemsFor(md.replace('(`MODES.fast.lanczosMix` in', '(`MODES.fast.mix` in'), f).join('\n'), /does not name `MODES\.fast\.lanczosMix`/);
   assert.match(problemsFor(md.replace('## How it works', '## Other'), f)[0], /no "## How it works" heading/);
   assert.match(problemsFor(md.replace('3. In', '4. In'), f)[0], /no step 3/);
 });
