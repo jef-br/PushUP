@@ -21,7 +21,7 @@ const HEADING = 'Where the model files come from';
 
 // tools/*.py files the section need not name (each is a one-off helper for a candidate model that is not shipped).
 const ALLOW = {
-  'blend_denoise.py': 'writes the realesr-general denoise-strength variants tried in D1; the shipped model is not built with it',
+  'blend_denoise.py': 'wrote the realesr-general denoise-strength variant (D1, D2) that D6 replaced with 4xLSDIRCompactC3; the shipped models are not built with it',
   'make_dynamic.py': 'makes the input size of an existing ONNX symbolic; a post-step, not a model source',
 };
 
@@ -101,7 +101,7 @@ test('the check reports a missing tool, an unnamed tool, a wrong output path, a 
   const repo = { toolsFiles: ['a.py', 'b.py', 'blend_denoise.py', 'make_dynamic.py'], exists: () => true, modelFile: 'M.onnx', licenses: lic };
   assert.deepStrictEqual(problemsFor(md, repo), []);
   assert.deepStrictEqual(problemsFor(md, { ...repo, exists: (p) => p !== 'tools/b.py' }), ['README "Where the model files come from" section names tools/b.py, which does not exist']);
-  assert.match(problemsFor(md, { ...repo, toolsFiles: [...repo.toolsFiles, 'c.py'] })[0], /^tools\/c\.py is not named in the "Where the model files come from" section of the README and is not on the test's ALLOW list$|^tools\/c\.py is not named in the section/);
+  assert.match(problemsFor(md, { ...repo, toolsFiles: [...repo.toolsFiles, 'c.py'] })[0], /^tools\/c\.py is not named in the "Where the model files come from" section of the README and is not on the test's ALLOW list$/);
   assert.match(problemsFor(md, { ...repo, modelFile: 'Other.onnx' }).join('\n'), /README "Where the model files come from" section: the build command writes models\/M\.onnx but MODES\.fast\.modelPath is Other\.onnx/);
   assert.match(problemsFor(md.replace('abcdef123456', 'abcdef999999'), repo)[0], /README "Where the model files come from" section gives SHA-256 prefix abcdef999999 for M\.pth but models\/LICENSES\.md gives abcdef123456/);
   assert.match(problemsFor(md.replace('abcdef123456...', 'abcdef...'), repo)[0], /shorter than 12 hex characters/);
