@@ -121,7 +121,7 @@ test('the check reports a changed figure, a missing figure and a missing section
   const only = (text, perfText) => problemsFor(text, perfText).filter((x) => /EL1|`fast` call/.test(x));
   assert.deepStrictEqual(only(md, doc('1814 / 1719')), []);
   assert.match(only(md, doc('2500 / 2400')).join('\n'), /README "Usage" event-loop paragraph: "`fast` call 800×600 \(s\)" disagrees with docs\/PERF\.md "Event loop \(EL1, 2026-11-15\)", which gives 2\.5 s/);
-  assert.match(problemsFor(md.replace('1.8 s for 800×600', 'much'), doc('1814 / 1719')).join('\n'), /README figure "EL1 800" not found/);
-  assert.match(problemsFor(md, doc('1814 / 1719').replace(EL1, 'Other')).join('\n'), /no value \(no heading "Event loop \(EL1, 2026-11-15\)"\)/);
+  assert.match(problemsFor(md.replace('1.8 s for 800×600', 'much'), doc('1814 / 1719')).join('\n'), /README "Usage" event-loop paragraph: "`fast` call 800×600 \(s\)" disagrees with docs\/PERF\.md "Event loop \(EL1, 2026-11-15\)", which gives no value \(README figure "EL1 800" not found/);
+  assert.match(problemsFor(md, doc('1814 / 1719').replace(EL1, 'Other')).join('\n'), /README "Usage" event-loop paragraph: "`fast` call 400×300 \(s\)" disagrees with docs\/PERF\.md "Event loop \(EL1, 2026-11-15\)", which gives no value \(no heading "Event loop \(EL1, 2026-11-15\)"\)/);
   assert.match(problemsFor('nothing here', doc('1814 / 1719')).join('\n'), /no paragraph containing/);
 });
