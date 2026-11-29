@@ -21,6 +21,7 @@ const opt = (k, d) => { const i = args.indexOf(k); return i < 0 ? d : args[i + 1
 const fail = (msg, code = 1) => { console.error(msg); process.exit(code); };
 const flagError = checkFlags(args, { values: ['--dir', '--limit', '--size'], switches: ['--json'] });
 if (flagError) fail(flagError);
+{ const i = process.argv.indexOf('--dir'); if (i > 0 && i === process.argv.length - 1) { console.error('--dir needs a value'); process.exit(1); } }
 const dir = path.resolve(String(opt('--dir', path.join(__dirname, 'out', 'sub20'))));
 const limitArg = String(opt('--limit', '1000000000'));
 const sizeArg = String(opt('--size', '400'));

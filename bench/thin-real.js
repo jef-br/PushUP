@@ -1,6 +1,6 @@
 'use strict';
 // Does `fast` undershoot thin dark features of real photos? (BL78, docs/EDGES.md "Thin real features (BL78)")
-// Usage: node bench/thin-real.js [--dir bench/out/sub20] [--limit 20] [--size 400|600|800] [--mix 0,0.2,0.4] [--quality fast|high]
+// Usage: node bench/thin-real.js [--dir bench/out/sub20] [--limit 20] [--size 400|600|800] [--mix 0,0.2,0.4] [--quality fast|high] [--control-width 1|2|3]
 //   Per image: reference = bench/groundtruth.js loadGt (1000 px longest side), input = inputAt(gt, size) (cubic, JPEG q85).
 //   Two factors: 1.0 (reference = gt lanczos3-resized to the input size) and 1000/size (2.5 at 400 px; reference = gt).
 //   Methods: the shipped `fast` pipeline (CPU) and plain sharp lanczos3 of the input to the same size.
@@ -8,6 +8,8 @@
 //   `fast`; rows and the control read `high`; not combined with --mix. Default `fast`: output unchanged.
 //   --mix a,b,c (BL80): instead of the shipped `fast`, one `fast (mix N)` row per Lanczos share N (0 to 1) through the
 //   `lanczosMix` option of `_run`; the control verdict then uses the 0.2 row (the shipped share) if listed, else the first.
+//   --control-width N (BL84): paste the positive-control line N px wide (1, 2 or 3; default 1: output unchanged). The line is still
+//   within the rule's 1..3 px; the control reads its depth at the larger factor and at 1.0.
 //   Thin feature pixel (rule, on the luma of the reference): along the horizontal or the vertical axis, a run of k = 1..3
 //   consecutive pixels that are all at least 40 levels darker than BOTH pixels 2 px beyond the run's ends (the pixel
 //   between a run and each of those two is not compared with the side, so the edge's own blur does not count, but it must be at least 10 levels
@@ -77,18 +79,18 @@ function clipLuma(rgb, sw, w, h) {
 }
 
 // Control line: a 1 px vertical line of 40 on a 215 patch of 21 columns x 200 rows pasted into an RGB input (copy returned).
-function pasteLine(inp) {
+function pasteLine(inp, width = 1) {
   const data = Buffer.from(inp.data);
   const cx = Math.floor(inp.w / 2), y0 = Math.max(0, Math.floor((inp.h - 200) / 2)), y1 = Math.min(inp.h, y0 + 200);
-  for (let y = y0; y < y1; y++) for (let x = cx - 10; x <= cx + 10; x++) data.fill(x === cx ? 40 : 215, (y * inp.w + x) * 3, (y * inp.w + x) * 3 + 3);
-  return { data, w: inp.w, h: inp.h, cx, y0, y1 };
+  for (let y = y0; y < y1; y++) for (let x = cx - 10; x <= cx + 10; x++) data.fill(x >= cx && x < cx + width ? 40 : 215, (y * inp.w + x) * 3, (y * inp.w + x) * 3 + 3);
+  return { data, w: inp.w, h: inp.h, cx, y0, y1, width };
 }
 
 function main() {
   const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i > 0 ? process.argv[i + 1] : d; };
-  const flagError = checkFlags(process.argv.slice(2), { values: ['--dir', '--limit', '--size', '--mix', '--quality'] });
+  const flagError = checkFlags(process.argv.slice(2), { values: ['--dir', '--limit', '--size', '--mix', '--quality', '--control-width'] });
   if (flagError) { console.error(flagError); process.exit(1); }
-  for (const f of ['--dir', '--limit', '--size', '--mix', '--quality']) { const i = process.argv.indexOf(f); if (i > 0 && i === process.argv.length - 1) { console.error(`${f} needs a value`); process.exit(1); } }
+  for (const f of ['--dir', '--limit', '--size', '--mix', '--quality', '--control-width']) { const i = process.argv.indexOf(f); if (i > 0 && i === process.argv.length - 1) { console.error(`${f} needs a value`); process.exit(1); } }
   const limit = Number(arg('limit', '20'));
   if (!Number.isInteger(limit) || limit < 1) { console.error('--limit must be a positive integer'); process.exit(1); }
   const size = Number(arg('size', '400'));
@@ -96,6 +98,9 @@ function main() {
   const mixArg = arg('mix', null);
   const mixes = mixArg === null ? null : String(mixArg).split(',').map((v) => (/^\d*\.?\d+$/.test(v.trim()) ? Number(v) : NaN));
   if (mixes && (mixes.some((m) => !(m >= 0 && m <= 1)) || new Set(mixes).size !== mixes.length)) { console.error('--mix must be a comma list of different numbers from 0 to 1'); process.exit(1); }
+  const cwArg = arg('control-width', '1');
+  const ctlWidth = /^[123]$/.test(String(cwArg)) ? Number(cwArg) : NaN;
+  if (!ctlWidth) { console.error('--control-width must be 1, 2 or 3'); process.exit(1); }
   const quality = arg('quality', 'fast');
   if (quality !== 'fast' && quality !== 'high') { console.error('--quality must be fast or high'); process.exit(1); }
   if (quality === 'high' && mixes) { console.error('--mix applies to fast only; drop it with --quality high'); process.exit(1); }
@@ -104,10 +109,10 @@ function main() {
   if (!fs.statSync(dir).isDirectory()) { console.error(`${dir} is not a directory`); process.exit(1); }
   const files = fs.readdirSync(dir).filter((f) => /\.(png|jpe?g|webp)$/i.test(f)).sort().slice(0, limit);
   if (!files.length) { console.error(`no images in ${dir}`); process.exit(1); }
-  return run(dir, files, size, mixes, quality).catch((e) => { console.error(e); process.exit(1); });
+  return run(dir, files, size, mixes, quality, ctlWidth).catch((e) => { console.error(e); process.exit(1); });
 }
 
-async function run(dir, files, size, mixes, quality) {
+async function run(dir, files, size, mixes, quality, ctlWidth = 1) {
   process.env.PUSHUP_QUALITY = quality;
   process.env.PUSHUP_DEVICE = 'cpu';
   const { _run } = require('../src/index.js');
@@ -156,7 +161,7 @@ async function run(dir, files, size, mixes, quality) {
       }
     }
     if (!control) {
-      const p = pasteLine(inp);
+      const p = pasteLine(inp, ctlWidth);
       control = {};
       for (const factor of factors) {
         const o = await outputs(p, factor);
@@ -164,7 +169,7 @@ async function run(dir, files, size, mixes, quality) {
         for (const m of METHODS) {
           const rgb = o.planes[m];
           const lum = lumaOf(rgb, o.ow * o.oh);
-          const lx = (p.cx + 0.5) * (o.ow / p.w), y0 = Math.round(p.y0 * o.oh / p.h) + 40, y1 = Math.round(p.y1 * o.oh / p.h) - 40;
+          const lx = (p.cx + p.width / 2) * (o.ow / p.w), y0 = Math.round(p.y0 * o.oh / p.h) + 40, y1 = Math.round(p.y1 * o.oh / p.h) - 40;
           let sum = 0, max = 0, rows = 0;
           for (let y = y0; y < y1; y++) {
             let low = Infinity;
@@ -188,13 +193,13 @@ async function run(dir, files, size, mixes, quality) {
     const pct = (c) => (a.n ? `${(100 * c / a.n).toFixed(2)} % (${c})` : '-');
     console.log(`| ${label(f)} | ${labelOf(m)} | ${a.n} | ${pct(a.over[0])} | ${pct(a.over[1])} | ${pct(a.over[2])} | ${a.max.toFixed(1)} |`);
   }
-  console.log(`control (1 px line of 40 on 215 pasted into ${files[0]}): mean / max levels below 40 within 6 output px of the line`);
+  console.log(`control (${ctlWidth} px line of 40 on 215 pasted into ${files[0]}): mean / max levels below 40 within 6 output px of the line`);
   for (const f of factors) for (const m of METHODS) console.log(`  factor ${label(f)} ${m === 'lanczos' ? m : labelOf(m).replace(/`/g, '')}: ${control[f][m].mean.toFixed(1)} / ${control[f][m].max.toFixed(1)}`);
   const c = control[big][ctlKey].mean;
   const who = labelOf(ctlKey).replace(/`/g, '');
   console.log(c >= CONTROL_MIN
     ? `control: ${who} reads ${c.toFixed(1)} levels below the dark level at factor ${label(big)}, at least ${CONTROL_MIN}: the real-photo numbers are a result`
-    : `control: ${who} reads ${c.toFixed(1)} levels below the dark level at factor ${label(big)}, under ${CONTROL_MIN}: the measure cannot see the undershoot of a 1 px line, so the real-photo result is INCONCLUSIVE`);
+    : `control: ${who} reads ${c.toFixed(1)} levels below the dark level at factor ${label(big)}, under ${CONTROL_MIN}: the measure cannot see the undershoot of a ${ctlWidth} px line, so the real-photo result is INCONCLUSIVE`);
 }
 
 module.exports = { lumaOf, thinFeatures, score, pasteLine, clipLuma };
