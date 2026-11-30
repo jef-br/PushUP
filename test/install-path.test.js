@@ -70,13 +70,13 @@ test('the packed package in a folder with spaces and non-ASCII letters, run from
       });
       const tgz = path.join(tmp, JSON.parse(out)[0].filename);
       // tar gets only ASCII paths: on Windows it reads its arguments in the ANSI code page and garbles "é 日本"
-      // (seen on CI). The package folder is then moved into the odd folder by Node, which handles Unicode paths.
+      // (seen on CI). The package folder is then renamed into the odd folder by Node (cpSync left no package.json there on Windows CI), which handles Unicode paths.
       const plainDir = path.join(tmp, 'plain');
       fs.mkdirSync(plainDir);
       execFileSync('tar', ['-xzf', tgz, '-C', plainDir]);
       const oddDir = path.join(tmp, ODD_NAME);
       fs.mkdirSync(oddDir);
-      fs.cpSync(path.join(plainDir, 'package'), path.join(oddDir, 'package'), { recursive: true });
+      fs.renameSync(path.join(plainDir, 'package'), path.join(oddDir, 'package'));
       const pkgDir = path.join(oddDir, 'package');
       const main = JSON.parse(fs.readFileSync(path.join(pkgDir, 'package.json'), 'utf8')).main;
       const entry = path.join(pkgDir, main);
