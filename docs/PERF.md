@@ -586,22 +586,22 @@ runner can be much slower than this table; the 5x rule is a minimum, not a promi
 
 ## Test suite time (BL6)
 
-Where the time of `npm test` goes. Measured 2026-11-19, 4 vCPU, no `PUSHUP_DEVICE` / `PUSHUP_QUALITY` set (see below), each file run alone with `node --test test/<file>` (one run per file; the five slowest were run once more and agreed within 0.4 s: `device` 18.2 s, `upscale` 16.4 s, `bench-run-pad` 15.0 s, `aspect` 14.2 s, `device-fallback` 8.2 s). A file's time includes starting Node and loading the model session. The shares are of the sum of the files, 230.6 s (164 s on 2026-11-19, plus the files added since, measured later); `npm test` on `main` took 172 s the same day, so running the files together costs about what running them one by one does (each model call already uses all cores).
+Where the time of `npm test` goes. Measured 2026-11-19, 4 vCPU, no `PUSHUP_DEVICE` / `PUSHUP_QUALITY` set (see below), each file run alone with `node --test test/<file>` (one run per file; the five slowest were run once more and agreed within 0.4 s: `device` 18.2 s, `upscale` 16.4 s, `bench-run-pad` 15.0 s, `aspect` 14.2 s, `device-fallback` 8.2 s). A file's time includes starting Node and loading the model session. The shares are of the sum of the files, 233.0 s (164 s on 2026-11-19, plus the files added since, measured later); `npm test` on `main` took 172 s the same day, so running the files together costs about what running them one by one does (each model call already uses all cores).
 
 | Test file | Seconds | Share |
 | --- | ---: | ---: |
-| `device.test.js` | 17.9 | 7.8% |
+| `device.test.js` | 17.9 | 7.7% |
 | `upscale.test.js` | 16.1 | 7.0% |
-| `bench-run-pad.test.js` | 14.9 | 6.5% |
+| `bench-run-pad.test.js` | 14.9 | 6.4% |
 | `bench-run-grey-step.test.js` | 14.6 | 6.3% |
 | `aspect.test.js` | 14 | 6.1% |
 | `device-fallback.test.js` | 8.5 | 3.7% |
 | `bench-run-arena-eventloop-worker.test.js` | 7.5 | 3.3% |
-| `output-ownership.test.js` | 7.2 | 3.2% |
+| `output-ownership.test.js` | 7.2 | 3.1% |
 | `package.test.js` | 6.8 | 2.9% |
 | `bench-run-profile-threads.test.js` | 6.3 | 2.8% |
 | `install-path.test.js` | 6.2 | 2.7% |
-| `bench-json.test.js` | 5.8 | 2.6% |
+| `bench-json.test.js` | 5.8 | 2.5% |
 | `convert.test.js` | 5.6 | 2.5% |
 | `determinism.test.js` | 5.2 | 2.3% |
 | `extremes.test.js` | 5.2 | 2.3% |
@@ -616,9 +616,10 @@ Where the time of `npm test` goes. Measured 2026-11-19, 4 vCPU, no `PUSHUP_DEVIC
 | `bench-run-greyscale-real.test.js` | 3.3 | 1.5% |
 | `bench-run-thin-real.test.js` | 3.2 | 1.4% |
 | `edges-border.test.js` | 3.1 | 1.4% |
-| `bench-run-jpeg.test.js` | 3 | 1.4% |
+| `bench-run-jpeg.test.js` | 3 | 1.3% |
 | `tiling.test.js` | 2.8 | 1.3% |
 | `bench-run-sr.test.js` | 2.5 | 1.1% |
+| `input-reuse.test.js` | 2.4 | 1.0% |
 | `threads-profile-args.test.js` | 2.3 | 1.0% |
 | `bench-run-neutral.test.js` | 2.1 | 0.9% |
 | `bench-run-edges-real.test.js` | 1.9 | 0.9% |
@@ -703,7 +704,7 @@ Where the time of `npm test` goes. Measured 2026-11-19, 4 vCPU, no `PUSHUP_DEVIC
 | `owner-decisions-numbers.test.js` | 0.1 | 0.0% |
 | `bench-sizes-doc.test.js` | 0.1 | 0.0% |
 | `ci-os.test.js` | 0 | 0.0% |
-| **Total** | **230.6** | |
+| **Total** | **233.0** | |
 
 The three costliest files are `device.test.js`, `upscale.test.js` and `bench-run-pad.test.js` (together about 30% of the time). Two of them call the real model many times (`device.test.js` runs `_run` on a real image in most of its cases, `upscale.test.js` makes 14 `upscale` calls), and `bench-run-pad.test.js` starts `bench/pad.js` as child processes that each load the model. Most other files take under 2 s.
 

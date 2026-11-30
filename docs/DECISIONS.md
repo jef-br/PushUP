@@ -170,3 +170,20 @@ Numbers: `docs/TEXTURE.md`.
   mode choice on Apple silicon, which a scheduled run may not make.
 - **Would reopen it:** a runner with a working CoreML that lets the whole suite pass with `auto`; or an owner answer to
   row 15.
+
+## D18 — `upscale` copies the input array once when the call starts (2026-11-30, BL102)
+
+- **Problem:** `run()` in `src/index.js` read the caller's `arr` after its first `await`: it used `arr` itself as the model
+  input when the rows are tightly packed, and read it again after inference to build the plain Lanczos image for the mix.
+  A caller that reused its buffer straight after calling `upscale` (a frame pool, a streaming loop) got a result built
+  from the new bytes. `test/input-reuse.test.js` showed it before the fix: overwriting the array with zeros right after
+  the call changed 355 503 to 359 273 of the 360 000 output bytes (400×300 input, 0, 1 and 2 padding bytes per row).
+- **Decision:** one private copy (`new Uint8Array(arr)`) right after the type check, used for everything; a plain `Array`
+  is converted as before (one copy only). No change to the API, the sizes or the output bytes (SHA-256 of the output
+  unchanged on three sizes and factors: 400×300 at 1.0, 800×600 at 1.5, 600×450 at 2.5).
+- **Cost measured (fresh process, one call, `fast`, CPU, peak RSS sampled every 5 ms):** 400×300: 201 → 200 MB;
+  600×450 at 2.5: 409 → 411 MB; 800×600 at 1.5, three runs each: 582 / 587 / 587 MB before, 589 / 589 / 590 MB after
+  (+2 to +7 MB; the copy is at most 1.9 MB, the rest is noise and allocator behaviour). Under the 10 MB limit that
+  BL102 set.
+- **Not done:** no new setting (copying is not optional), and the output buffer was already a separate array
+  (`test/output-ownership.test.js`).

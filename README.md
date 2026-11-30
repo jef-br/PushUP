@@ -36,6 +36,9 @@ model still runs: it makes JPEG block borders less visible (about two thirds of 
 block contrast is gone at JPEG quality 50 and 75; PSNR rises 0.7 dB at quality 50 and falls 0.4 dB
 at quality 75, [docs/JPEG.md](docs/JPEG.md)) and edges get sharper. On a clean (never compressed) 600 px input the output stays close to the input (mean PSNR 44.0 dB against it, [docs/JPEG.md](docs/JPEG.md#clean-input-at-factor-10-bl73-2026-11-27)).
 
+The input array is copied when `upscale` is called, so you may reuse or overwrite it right
+after the call, without waiting for the promise.
+
 Calls are async (`upscale` returns a promise) and run one at a time, because each one
 already uses every CPU core. They do **not** leave the Node.js event loop free: while the model
 runs, timers and I/O in the same process are delayed for about the length of the call. In `fast`
