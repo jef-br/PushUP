@@ -190,9 +190,11 @@ The backlog for PushUP. Scheduled overnight runs pick work from here; see
 
 - **Done (2026-11-29):** the four tasks above (BL97–BL100) are added; this block is finished with the PR that adds them. Reviewer: MEETS; adversary: AGREE. Known nit, left for BL98's run: its Goal says the 20-image figures live in `docs/DECISIONS.md` and `docs/TEXTURE.md`, but only some do; its Accept already covers unsourced figures.
 
-### [~] BACKLOG-2026-11-30-0010 — (claimed 2026-11-30, branch `overnight/2026-11-30-BACKLOG-2026-11-30-0010`) Add follow-up tasks BL101–BL103
+### [x] BACKLOG-2026-11-30-0010 — (done 2026-11-30, tasks BL101–BL103 below) Add follow-up tasks BL101–BL103
 - **Goal:** BL97–BL100 are merged. Everything else open is blocked on the owner (GP1 = `docs/OWNER_DECISIONS.md` row 10, PR #140; T1a, T1b, T3c, T8) or in the owner's draft PR #289 (OD1–OD7, not claimable). The README-vs-docs consistency tests are now close to complete, so these tasks look at behaviour no test covers yet, found by reading `src/index.js` and `test/`: `test/pack-run.test.js` unpacks the package into `os.tmpdir()` only (a plain ASCII path), while the owner has said Windows is the supported platform (PR #289) and Windows user folders often contain spaces and non-ASCII letters; `upscale` re-reads the caller's `arr` after the model has run (the Lanczos mix) and returns `arr` itself as the model input when the rows are tightly packed, so a caller that reuses the buffer while the call is queued can change the result; `TASKS.md` has many `[x]` blocks again (BL88 pattern).
 - **Accept:** BL101–BL103 are in `TASKS.md` with a goal, verifiable acceptance criteria and a one-run scope; none is on the "never as a self-made task" list (`docs/OVERNIGHT_RUN.md` section 5): none changes a default, the contract, a dependency, `CLAUDE.md` or `.claude/`.
+
+- **Done (2026-11-30):** PR #313 added BL101–BL103; BL101 (PR #314) and BL102 (PR #315) are merged, BL103 is this PR.
 
 ### [x] BL101 — (done 2026-11-30, test/install-path.test.js) Test: the packed package works from a folder whose path has spaces and non-ASCII letters, with another working directory (test only)
 - **Goal:** `test/pack-run.test.js` installs the tarball under `os.tmpdir()`. A user path such as `C:\Users\Jéf Bracke\app\node_modules\pushup` has a space and an accented letter; model files and the onnxruntime binding are loaded by path, and `src/index.js` finds the models through `__dirname`. Nothing tests a path like that, or that nothing depends on the working directory.
