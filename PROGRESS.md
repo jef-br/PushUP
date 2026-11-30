@@ -8,6 +8,10 @@ new block on Monday).
 
 ---
 
+## 2026-W49 (Nov 30–Dec 6)
+
+- **Input copy:** `upscale` copies the caller's array once when the call starts, so the caller may reuse it at once; output bytes unchanged, +2–7 MB peak RSS at 800 px. — D18, `docs/DECISIONS.md`
+
 ## 2026-W48 (Nov 23–29)
 
 - **CI on Windows and macOS:** a `test-os` job runs the suite on both; Windows on `auto`, macOS pinned to `cpu` because

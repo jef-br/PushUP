@@ -252,8 +252,11 @@ async function run(
   const { modelInputMax = DEFAULT_MODEL_INPUT_MAX, modelPath, tilePad = DEFAULT_TILE_PAD } = opts;
   let { lanczosMix = DEFAULT_LANCZOS_MIX, tile = DEFAULT_TILE } = opts;
   if (upscale_factor === undefined) upscale_factor = 1.0;
+  // One private copy of the input, so the caller may reuse its array as soon as upscale() has been called: the rest of
+  // this function reads `arr` after awaits (model input, Lanczos mix). A plain Array is copied by Uint8Array.from anyway.
   if (Array.isArray(arr)) arr = Uint8Array.from(arr);
-  if (!(arr instanceof Uint8Array)) throw new TypeError('arr must be a byte array');
+  else if (arr instanceof Uint8Array) arr = new Uint8Array(arr);
+  else throw new TypeError('arr must be a byte array');
   if (typeof upscale_factor !== 'number' || !Number.isFinite(upscale_factor) || upscale_factor <= 0) {
     throw new RangeError('upscale_factor must be a number > 0');
   }
