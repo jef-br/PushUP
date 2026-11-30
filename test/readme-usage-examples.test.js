@@ -35,6 +35,7 @@ async function problemsFor(text, size) {
   const problems = [];
   const triples = [...s.matchAll(/(\d+) px at ([\d.]+) gives (\d+) px(?: \((\d+), capped\))?/g)].map((m) => ({ input: Number(m[1]), factor: Number(m[2]), output: Number(m[3]), capped: m[4] === undefined ? null : Number(m[4]) }));
   if (triples.length < 3) problems.push(`${NAME}: found ${triples.length} "<input> px at <factor> gives <output> px" examples, expected at least 3`);
+  if (!triples.some((t) => t.capped !== null)) problems.push(`${NAME}: no "(<n>, capped)" figure after an example`);
   for (const t of triples) {
     const got = await size(t.input, t.factor);
     if (got !== t.output) problems.push(`${NAME}: "${t.input} px at ${t.factor} gives ${t.output} px" but upscale returns ${got} px`);
@@ -72,6 +73,7 @@ test('the check reports a changed output size, a wrong "capped" figure, a missin
   assert.deepStrictEqual(await problemsFor(md.replace('gives 600 px', 'gives 650 px'), rule), ['README "Usage" examples: "400 px at 1.5 gives 650 px" but upscale returns 600 px']);
   assert.deepStrictEqual(await problemsFor(md.replace('(1200, capped)', '(1300, capped)'), rule), ['README "Usage" examples: "(1300, capped)" for 800 px at 1.5 but round(800 * 1.5) is 1200']);
   assert.match((await problemsFor(md, async () => 500))[0], /^README "Usage" examples: "800 px at 1\.5 gives 1000 px" but upscale returns 500 px/);
+  assert.deepStrictEqual(await problemsFor(md.replace('(1200, capped)', '1200 capped'), rule), ['README "Usage" examples: no "(<n>, capped)" figure after an example']);
   assert.deepStrictEqual(await problemsFor(md.replace('With 1.0 the size stays the same', 'Nothing'), rule), ['README "Usage" examples: no sentence "With 1.0 the size stays the same"']);
   assert.deepStrictEqual(await problemsFor(md.replace('Examples:', 'Cases:'), rule), ['README "Usage" examples: no sentence starting "Examples:"']);
   assert.deepStrictEqual(await problemsFor('no usage here', rule), ['README "Usage" examples: no section "## Usage"']);
