@@ -38,6 +38,7 @@ saturated green, which also shifts by 10 to 14 bytes in the interior.
 - [Greyscale photos (BL72, 2026-11-27)](#greyscale-photos-bl72-2026-11-27): real photos turned grey: does `fast` keep R = G = B?
 - [White backdrops (BL74, 2026-11-27)](#white-backdrops-bl74-2026-11-27): does `fast` keep a pure white (255) backdrop at 255?
 - [White-snap (BL104, 2026-12-01)](#white-snap-bl104-2026-12-01): does a step that restores 255 on a white backdrop pass the quality gate?
+- [Black backdrops (BL105, 2026-12-01)](#black-backdrops-bl105-2026-12-01): does `fast` keep a pure black (0) backdrop at 0? No black-backdrop image in the test sets
 - [Sizes between 400 and 800 (BL75, 2026-11-27)](#sizes-between-400-and-800-bl75-2026-11-27): `fast` against Lanczos at 500, 600 and 700 px input
 - [Summary: flat coloured backdrops (BL66, 2026-11-26)](#summary-flat-coloured-backdrops-bl66-2026-11-26): one table of every coloured-backdrop condition; start here for coloured backdrops
 
@@ -627,6 +628,21 @@ Question: BL74 found that `fast` turns a flat 255 backdrop into about (254, 254,
 - **Result:** the step makes the backdrop exactly 255: yes (0.00% to 100.00% at both sizes). It passes the quality gate's limits at 400 px (PSNR +0.0777 dB, SSIM -0.00022, GMSD -0.00006) and at 800 px (PSNR +0.1922 dB, SSIM -0.00015, GMSD 0.00000): yes at both sizes. It changed 7070529 pixels at 400 px and 7163957 at 800 px; 867944 (12.28%) and 378346 (5.28%) of them lie outside the eroded backdrop region (the step needs no mask, so it also acts on near-white areas the flood fill did not reach and on white parts of the product, and within 4 input pixels of the product edge).
 - **Reading:** on this set the step costs no measured quality and removes the one-level yellow shift on a pure white page. The small SSIM drop (0.00015 to 0.00022) is inside the limit, about a fifth of it. PSNR rises because the reference here is the original photo, whose backdrop is near-white but not forced to 255 outside the script's input, so part of the gain is a property of how the test input is made, not proof that real pages look better. This is a note for the owner (row 13), not a change: shipping the step changes default output and needs the owner's decision.
 - **Limits:** `fast` only, sub20 only (16 images with a white border region, so not the gate's full 20 images), JPEG q85 only, backdrop forced to exactly 255 by the script, 400 and 800 px, one candidate step (>= 252, 5 x 5), no visual judgement, quality measured over the whole image, not separately on the backdrop and the product.
+
+### Black backdrops (BL105, 2026-12-01)
+
+Question: black-background packshots (jewellery, electronics, watches) are the second common kind of upload; does `fast` keep a flat 0 backdrop at 0, or lift it? `node bench/white.js --backdrop black` (CPU) and `node bench/white.js --backdrop black --size 800` on the 20 images of `bench/out/sub20`. The script mirrors BL74: each 1000 px reference is cubic-downscaled to 400 or 800 px and JPEG q85 round-tripped; the backdrop is the near-black region connected to the image border (4-connected flood fill over pixels with R, G and B all <= 10, on the decoded input), set to exactly 0, as on a packshot with a pure black page; images whose region covers under 20% of the frame are skipped; statistics are taken on `255 - value` so that the BL74 columns read as share exactly 0, share <= 3, highest channel value and mean luma excess. The default `--backdrop white` output is byte-identical to before (checked with `cmp` on a `--limit 6` run).
+
+| input | method | images used | pixels | share exactly 0 (%) | share 0 in R / G / B (%) | share <= 3 (%) | highest channel value | mean luma excess |
+|---|---|---|---|---|---|---|---|---|
+| 400 px | `fast` | 0 | 0 | n/a | n/a | n/a | n/a | n/a |
+| 400 px | Lanczos | 0 | 0 | n/a | n/a | n/a | n/a | n/a |
+| 800 px | `fast` | 0 | 0 | n/a | n/a | n/a | n/a | n/a |
+| 800 px | Lanczos | 0 | 0 | n/a | n/a | n/a | n/a | n/a |
+
+- **Result:** not measurable on this set: 0 of 20 images have a near-black border region covering 20% of the frame, at both sizes (the largest black region of any image is 1.5% of a frame). The same holds for the 60-image set at 400 px (0 of 60, one-off check with the same flood fill, not part of the script). So whether the share exactly 0 in the `fast` output is more than 1 point below Lanczos's is unanswered here (the script prints "no" on an empty table; that is not a result). The only black evidence is the synthetic flat colour table of this file (BK4: black moves 1 to 2 bytes through the shipped pipeline; plain Lanczos keeps it exactly).
+- **Reading:** the sets contain white and light backdrops only, so the second common kind of packshot is not covered by any benchmark. Measuring it needs black-backdrop photos, which means adding images to the test set by a rule written down first (an owner choice, as for T1a); the script is ready for them: `bash bench/fetch_testset.sh` then `node bench/white.js --backdrop black --dir <folder>`. The mechanics are tested on generated images (`test/bench-run-white-black.test.js`).
+- **Limits:** no real black-backdrop image, so no figure for `fast`; threshold <= 10 on the decoded JPEG, region of at least 20% of the frame; JPEG q85 only; 400 and 800 px.
 
 ### Sizes between 400 and 800 (BL75, 2026-11-27)
 

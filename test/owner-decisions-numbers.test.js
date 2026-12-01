@@ -303,3 +303,25 @@ test('a changed white-snap figure in row 13 or in the table is reported (BL104)'
   assert.deepStrictEqual(whiteSnapProblems(row13.replace('(PSNR +0.0777 dB)', '(PSNR +0.0778 dB)'), colorDoc), ['PSNR gain 400 px: row 13 says 0.0778, table gives 0.0777']);
   assert.deepStrictEqual(whiteSnapProblems(row13, colorDoc.replace('| 800 px | difference (limit) | 0.1922 ', '| 800 px | difference (limit) | 0.1923 ')), ['PSNR gain 800 px: row 13 says 0.1922, table gives 0.1923']);
 });
+
+// BL105: row 13 says how many sub20 images have a near-black border region; the COLOR.md section says the same.
+function blackBackdropProblems(row, doc) {
+  const sec = section(doc, '### Black backdrops (BL105, 2026-12-01)');
+  const a = /0 of 20 images has a near-black border region \(BL105/.exec(row);
+  const b = /not measurable on this set: 0 of 20 images have a near-black border region/.exec(sec);
+  const problems = [];
+  if (!a) problems.push('row 13 has no "0 of 20 images has a near-black border region (BL105" sentence');
+  if (!b) problems.push('the BL105 section has no "not measurable on this set: 0 of 20 images" result');
+  const used = rowsOf(sec).filter((r) => r[0] === '400 px' || r[0] === '800 px').map((r) => r[2]);
+  if (used.length !== 4 || used.some((u) => u !== '0')) problems.push(`BL105 table images used: ${used.join(', ')}, expected four zeros`);
+  return problems;
+}
+
+test('the black-backdrop count in row 13 matches the BL105 section of docs/COLOR.md (BL105)', () => {
+  assert.deepStrictEqual(blackBackdropProblems(row13, colorDoc), []);
+});
+
+test('a changed black-backdrop count in row 13 or in the BL105 table is reported (BL105)', () => {
+  assert.deepStrictEqual(blackBackdropProblems(row13.replace('0 of 20 images has', '3 of 20 images has'), colorDoc), ['row 13 has no "0 of 20 images has a near-black border region (BL105" sentence']);
+  assert.deepStrictEqual(blackBackdropProblems(row13, colorDoc.replace('| 800 px | `fast` | 0 | 0 | n/a', '| 800 px | `fast` | 2 | 0 | n/a')), ['BL105 table images used: 0, 0, 2, 0, expected four zeros']);
+});
