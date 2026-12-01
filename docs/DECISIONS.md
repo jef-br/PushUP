@@ -171,7 +171,24 @@ Numbers: `docs/TEXTURE.md`.
 - **Would reopen it:** a runner with a working CoreML that lets the whole suite pass with `auto`; or an owner answer to
   row 15.
 
-## D18 — Windows only: macOS support is dropped (owner, 2026-11-28)
+## D18 — `upscale` copies the input array once when the call starts (2026-11-30, BL102)
+
+- **Problem:** `run()` in `src/index.js` read the caller's `arr` after its first `await`: it used `arr` itself as the model
+  input when the rows are tightly packed, and read it again after inference to build the plain Lanczos image for the mix.
+  A caller that reused its buffer straight after calling `upscale` (a frame pool, a streaming loop) got a result built
+  from the new bytes. `test/input-reuse.test.js` showed it before the fix: overwriting the array with zeros right after
+  the call changed 355 503 to 359 273 of the 360 000 output bytes (400×300 input, 0, 1 and 2 padding bytes per row).
+- **Decision:** one private copy (`new Uint8Array(arr)`) right after the type check, used for everything; a plain `Array`
+  is converted as before (one copy only). No change to the API, the sizes or the output bytes (SHA-256 of the output
+  unchanged on three sizes and factors: 400×300 at 1.0, 800×600 at 1.5, 600×450 at 2.5).
+- **Cost measured (fresh process, one call, `fast`, CPU, peak RSS sampled every 5 ms):** 400×300: 201 → 200 MB;
+  600×450 at 2.5: 409 → 411 MB; 800×600 at 1.5, three runs each: 582 / 587 / 587 MB before, 589 / 589 / 590 MB after
+  (+2 to +7 MB; the copy is at most 1.9 MB, the rest is noise and allocator behaviour). Under the 10 MB limit that
+  BL102 set.
+- **Not done:** no new setting (copying is not optional), and the output buffer was already a separate array
+  (`test/output-ownership.test.js`).
+
+## D19 — Windows only: macOS support is dropped (owner, 2026-11-28)
 
 - **Owner rule (2026-11-28):** "MacOS support is out of the question. Windows server or desktop only."
 - **Decision:** PushUP no longer targets macOS. The CoreML provider, the macOS CI job, the macOS row of the README GPU
@@ -181,7 +198,7 @@ Numbers: `docs/TEXTURE.md`.
   (cloud sessions and CI run on Linux). Until the owner answers, Linux code and CI stay as they are and row 10 (GP1)
   stays open.
 
-## D19 — Owner answers to `docs/OWNER_DECISIONS.md` rows 1–14 (owner, 2026-11-28)
+## D20 — Owner answers to `docs/OWNER_DECISIONS.md` rows 1–14 (owner, 2026-11-28)
 
 The owner answered in an interactive session. Each answer, and the task that carries it out (all tasks below are
 owner-written, so the limits of `docs/OVERNIGHT_RUN.md` section 5 on self-made tasks do not apply to them):
@@ -193,7 +210,7 @@ owner-written, so the limits of `docs/OVERNIGHT_RUN.md` section 5 on self-made t
   T8 goes ahead only if OD1 finds the licence fits the use above.
 - **Row 2 (T1a protocol):** option **(a)**: add a text-rich image source by an OCR-independent rule. T1a is ready.
 - **Row 3 (vendor hosts, T3c):** stays blocked until the owner adds the hosts in an interactive session.
-- **Row 4 (Node >= 22):** yes (task OD5). Such decisions are delegated from now on (D20).
+- **Row 4 (Node >= 22):** yes (task OD5). Such decisions are delegated from now on (D21).
 - **Row 5 (thread/process setting):** keep the default as it is; add a boolean toggle, off by default, in one JSON
   config file that holds every PushUP setting; the existing settings move into it (tasks OD6, OD6b). Reopens D15.
 - **Row 6 (memory arena):** the server has about 8 GB of RAM. Measured peaks are about 1 GB (`fast`, 800 px) and 1.5 GB
@@ -207,9 +224,9 @@ owner-written, so the limits of `docs/OVERNIGHT_RUN.md` section 5 on self-made t
 - **Row 13 (colour noise on neutral backdrops):** leave the pipeline as it is, document the limit in the README (task
   OD7), pick it up again when it matters.
 - **Row 14 (tile pad):** leave it.
-- **Row 10 (GP1):** not answered; it depends on the Linux question in D18.
+- **Row 10 (GP1):** not answered; it depends on the Linux question in D19.
 
-## D20 — Runtime and tooling versions are decided by the runs (owner, 2026-11-28)
+## D21 — Runtime and tooling versions are decided by the runs (owner, 2026-11-28)
 
 - **Owner rule (2026-11-28):** on row 4 (Node >= 22): "you are allowed to make this type of decisions autonomously."
 - **Decision:** a scheduled run may decide, in a self-made task, which Node.js versions are supported (`engines`, CI
