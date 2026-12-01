@@ -277,3 +277,29 @@ test('a changed cell or sentence in the BL66 summary is reported with its row la
   assert.deepStrictEqual(summaryProblems(swap('3 of 10 `fast` rows have both', '4 of 10 `fast` rows have both')), ['ratio count says 4 of 10, computed 3 of 10']);
   assert.deepStrictEqual(summaryProblems(swap('| sub20, 400 px q85 | `high` | 7 | 59 |', '| sub20, 400 px q85 | `high` | 8 | 59 |')), ['sub20, 400 px q85 `high`: images says 8, BL64 table gives 7']);
 });
+
+// BL104: the white-snap figures that row 13 quotes are the ones in the "White-snap (BL104)" section of docs/COLOR.md.
+function whiteSnapProblems(row, doc) {
+  const sec = section(doc, '### White-snap (BL104, 2026-12-01)');
+  const problems = [];
+  const cell = (size, out, col) => {
+    const r = rowsOf(sec).find((c) => c[0] === size && c[1] === out);
+    if (!r) throw new Error(`White-snap table row not found: ${size} ${out}`);
+    return r[col];
+  };
+  const m = /measured in the bench script only \(BL104, not shipped\), it makes the backdrop exactly 255 \(([\d.]+)% to ([\d.]+)%\) and passes the quality gate limits at 400 px \(PSNR \+([\d.]+) dB\) and 800 px \(PSNR \+([\d.]+) dB\)/.exec(row);
+  if (!m) return ['row 13 has no BL104 white-snap sentence'];
+  const want = [[m[1], cell('400 px', '`fast`', 3)], [m[2], cell('400 px', '`fast` + step', 3)], [m[3], cell('400 px', 'difference (limit)', 2).split(' ')[0]], [m[4], cell('800 px', 'difference (limit)', 2).split(' ')[0]]];
+  const names = ['share before', 'share after', 'PSNR gain 400 px', 'PSNR gain 800 px'];
+  want.forEach(([got, tbl], i) => { if (Number(got) !== Number(tbl)) problems.push(`${names[i]}: row 13 says ${got}, table gives ${tbl}`); });
+  return problems;
+}
+
+test('the white-snap figures in row 13 match the BL104 section of docs/COLOR.md (BL104)', () => {
+  assert.deepStrictEqual(whiteSnapProblems(row13, colorDoc), []);
+});
+
+test('a changed white-snap figure in row 13 or in the table is reported (BL104)', () => {
+  assert.deepStrictEqual(whiteSnapProblems(row13.replace('(PSNR +0.0777 dB)', '(PSNR +0.0778 dB)'), colorDoc), ['PSNR gain 400 px: row 13 says 0.0778, table gives 0.0777']);
+  assert.deepStrictEqual(whiteSnapProblems(row13, colorDoc.replace('| 800 px | difference (limit) | 0.1922 ', '| 800 px | difference (limit) | 0.1923 ')), ['PSNR gain 800 px: row 13 says 0.1922, table gives 0.1923']);
+});
