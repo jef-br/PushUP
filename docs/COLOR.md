@@ -39,6 +39,7 @@ saturated green, which also shifts by 10 to 14 bytes in the interior.
 - [White backdrops (BL74, 2026-11-27)](#white-backdrops-bl74-2026-11-27): does `fast` keep a pure white (255) backdrop at 255?
 - [White-snap (BL104, 2026-12-01)](#white-snap-bl104-2026-12-01): does a step that restores 255 on a white backdrop pass the quality gate?
 - [Black backdrops (BL105, 2026-12-01)](#black-backdrops-bl105-2026-12-01): does `fast` keep a pure black (0) backdrop at 0? No black-backdrop image in the test sets
+- [White backdrops through `high` (BL106, 2026-12-01)](#white-backdrops-through-high-bl106-2026-12-01): does `high` keep a pure white backdrop at 255? (6 images, 400 px)
 - [Sizes between 400 and 800 (BL75, 2026-11-27)](#sizes-between-400-and-800-bl75-2026-11-27): `fast` against Lanczos at 500, 600 and 700 px input
 - [Summary: flat coloured backdrops (BL66, 2026-11-26)](#summary-flat-coloured-backdrops-bl66-2026-11-26): one table of every coloured-backdrop condition; start here for coloured backdrops
 
@@ -640,9 +641,23 @@ Question: black-background packshots (jewellery, electronics, watches) are the s
 | 800 px | `fast` | 0 | 0 | n/a | n/a | n/a | n/a | n/a |
 | 800 px | Lanczos | 0 | 0 | n/a | n/a | n/a | n/a | n/a |
 
-- **Result:** not measurable on this set: 0 of 20 images have a near-black border region covering 20% of the frame, at both sizes (the largest black region of any image is 1.5% of a frame). The same holds for the 60-image set at 400 px (0 of 60, one-off check with the same flood fill, not part of the script). So whether the share exactly 0 in the `fast` output is more than 1 point below Lanczos's is unanswered here (the script prints "no" on an empty table; that is not a result). The only black evidence is the synthetic flat colour table of this file (BK4: black moves 1 to 2 bytes through the shipped pipeline; plain Lanczos keeps it exactly).
+- **Result:** not measurable on this set: 0 of 20 images have a near-black border region covering 20% of the frame, at both sizes (the largest black region of any sub20 image is 1.5% of a frame; of any image of the 60-image set 6.3%; with the threshold raised to 20 or 40 instead of 10 the largest regions are 3.7% / 4.4% in sub20 and 6.7% / 11.7% in the 60-image set, still none at 20%). The same holds for the 60-image set at 400 px (0 of 60, one-off check with the same flood fill, not part of the script). So whether the share exactly 0 in the `fast` output is more than 1 point below Lanczos's is unanswered here (the script prints "no" on an empty table; that is not a result). The only black evidence is the synthetic flat colour table of this file (BK4: black moves 1 to 2 bytes through the shipped pipeline; plain Lanczos keeps it exactly).
 - **Reading:** the sets contain white and light backdrops only, so the second common kind of packshot is not covered by any benchmark. Measuring it needs black-backdrop photos, which means adding images to the test set by a rule written down first (an owner choice, as for T1a); the script is ready for them: `bash bench/fetch_testset.sh` then `node bench/white.js --backdrop black --dir <folder>`. The mechanics are tested on generated images (`test/bench-run-white-black.test.js`).
 - **Limits:** no real black-backdrop image, so no figure for `fast`; threshold <= 10 on the decoded JPEG, region of at least 20% of the frame; JPEG q85 only; 400 and 800 px.
+
+### White backdrops through `high` (BL106, 2026-12-01)
+
+Question: BL74 measured only `fast`. `high` (Remacri, no Lanczos mix) is what `auto` runs on a GPU, so on a GPU machine the white-backdrop behaviour is that of `high`. `node bench/white.js --limit 8` and `PUSHUP_DEVICE=cpu node bench/white.js --limit 8 --quality high` (CPU, 81 s for `high`) on the first 8 images of `bench/out/sub20`, same inputs as BL74 (400 px, JPEG q85, flood-filled border region set to 255, eroded by 4 px); 6 of the 8 have a white region of at least 20% (2 skipped), the same 6 in both runs: abo_002a7de9, abo_005e60bd, abo_007c193f, abo_00a7cd4c, abo_1d8c3146, abo_1df379d8 (the script prints the list with `--quality high`).
+
+| input | method | images used | pixels | share exactly 255 (%) | share 255 in R / G / B (%) | share >= 252 (%) | lowest channel value | mean luma deficit |
+|---|---|---|---|---|---|---|---|---|
+| 400 px | `fast` | 6 | 1465319 | 0.00 | 0.01 / 0.00 / 99.82 | 100.00 | 253 | 0.887 |
+| 400 px | `high` | 6 | 1465319 | 100.00 | 100.00 / 100.00 / 100.00 | 100.00 | 255 | 0.000 |
+| 400 px | Lanczos | 6 | 1465319 | 100.00 | 100.00 / 100.00 / 100.00 | 100.00 | 255 | 0.000 |
+
+- **Result:** the share exactly 255 in the `high` output is 100.00%, above `fast`'s 0.00% on the same images (100 points); no channel moves (R, G and B are all 255 in 100.00% of the counted pixels), `high` equals Lanczos on this measure, and the lowest channel value is 255.
+- **Reading:** the one-level shift toward yellow of BL74 and the white-snap step of BL104 concern `fast` (the LSDIR compact model with a 20% Lanczos mix) and not `high`: on a GPU machine (`auto`) a pure white backdrop stays pure white on these 6 images. This is a note for the owner (row 13), not a change.
+- **Limits:** 6 images only (the first 8 files of sub20, 2 without a white border region), 400 px only, JPEG q85, backdrop forced to exactly 255 by the script, CPU run of `high` (a GPU provider may give different bytes), no visual judgement, flat white only (not the product edges).
 
 ### Sizes between 400 and 800 (BL75, 2026-11-27)
 
