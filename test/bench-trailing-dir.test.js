@@ -11,7 +11,7 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
 const BENCH = path.join(__dirname, '..', 'bench');
-const SCRIPTS = ['chroma-real', 'clean', 'colors-real', 'grey-step', 'greyscale-real', 'jpeg', 'neutral-real', 'seams', 'white'];
+const SCRIPTS = ['chroma-real', 'clean', 'colors-real', 'grey-step', 'greyscale-real', 'jpeg', 'neutral-real', 'seams', 'white', 'white-snap'];
 
 for (const name of SCRIPTS) {
   test(`${name}.js --dir as the last argument: exit 1, one line, empty stdout`, () => {
