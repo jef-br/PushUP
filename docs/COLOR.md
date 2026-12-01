@@ -37,6 +37,7 @@ saturated green, which also shifts by 10 to 14 bytes in the interior.
 - [Flat coloured backdrops at 600 px (BL70, 2026-11-27)](#flat-coloured-backdrops-at-600-px-bl70-2026-11-27): coloured-backdrop chroma noise at 600 px input
 - [Greyscale photos (BL72, 2026-11-27)](#greyscale-photos-bl72-2026-11-27): real photos turned grey: does `fast` keep R = G = B?
 - [White backdrops (BL74, 2026-11-27)](#white-backdrops-bl74-2026-11-27): does `fast` keep a pure white (255) backdrop at 255?
+- [White-snap (BL104, 2026-12-01)](#white-snap-bl104-2026-12-01): does a step that restores 255 on a white backdrop pass the quality gate?
 - [Sizes between 400 and 800 (BL75, 2026-11-27)](#sizes-between-400-and-800-bl75-2026-11-27): `fast` against Lanczos at 500, 600 and 700 px input
 - [Summary: flat coloured backdrops (BL66, 2026-11-26)](#summary-flat-coloured-backdrops-bl66-2026-11-26): one table of every coloured-backdrop condition; start here for coloured backdrops
 
@@ -600,8 +601,32 @@ Question: white-background packshots are the most common e-commerce upload; do f
 | 800 px | Lanczos | 16 | 6785611 | 100.00 | 100.00 / 100.00 / 100.00 | 100.00 | 255 | 0.000 |
 
 - **Result:** the share of exactly 255 (all three channels) in the `fast` output is 0.00% at both sizes against 100.00% for Lanczos, so more than 1 point below Lanczos: yes at both sizes (100 points). Per channel the picture is not a grey 254: R and G are never 255 (0.00%), while B stays 255 in 99.92% (400 px) and 99.98% (800 px) of the counted pixels. The output is about (254, 254, 255): the mean luma deficit of 0.886 equals the R and G weights of Rec. 601 (0.299 + 0.587) times one level; no channel is below 253 and every counted pixel is within 3 levels of 255 (share >= 252: 100.00%).
-- **Reading:** the model lowers R and G of a flat area by one level and leaves B alone, a one-level shift toward yellow, not a neutral grey. A one-off check (not part of the script; `upscale` at `fast`, CPU, a uniform 400 x 300 image at factor 2.5, every byte counted per channel): input 255 gives R = 254 in 749153 of 750000 pixels (255 in 4), G = 254 in 748803 (255 in 300) and B = 255 in 749862 (254 in 125); input 240 gives R = 239 in 747506, G = 239 in 747357 and B = 240 in 747759. So this is a property of the model for flat input, not an effect of JPEG or of the mask. Whether a viewer can see a (254, 254, 255) backdrop on a page whose background is exactly (255, 255, 255) was not judged. A white-snap step (pixels >= 252 in all channels whose 5 x 5 neighbourhood is also >= 252 become 255) would remove it; it was not built and not measured against the quality gate. This is a note for the owner (row 13), not a change.
+- **Reading:** the model lowers R and G of a flat area by one level and leaves B alone, a one-level shift toward yellow, not a neutral grey. A one-off check (not part of the script; `upscale` at `fast`, CPU, a uniform 400 x 300 image at factor 2.5, every byte counted per channel): input 255 gives R = 254 in 749153 of 750000 pixels (255 in 4), G = 254 in 748803 (255 in 300) and B = 255 in 749862 (254 in 125); input 240 gives R = 239 in 747506, G = 239 in 747357 and B = 240 in 747759. So this is a property of the model for flat input, not an effect of JPEG or of the mask. Whether a viewer can see a (254, 254, 255) backdrop on a page whose background is exactly (255, 255, 255) was not judged. A white-snap step (pixels >= 252 in all channels whose 5 x 5 neighbourhood is also >= 252 become 255) would remove it; it was not built in `src/`; measured in the bench script only in [White-snap (BL104)](#white-snap-bl104-2026-12-01). This is a note for the owner (row 13), not a change.
 - **Limits:** `fast` only, JPEG q85 only, sub20 only (16 images with a white border region; the backdrop is made exactly 255 by the script, real uploads may carry 250 to 254 whites), 400 and 800 px, no visual judgement.
+
+### White-snap (BL104, 2026-12-01)
+
+Question: BL74 found that `fast` turns a flat 255 backdrop into about (254, 254, 255). Would a white-snap step restore 255 and pass the quality gate? `node bench/white-snap.js` (CPU, about 17 s) and `node bench/white-snap.js --size 800` on the 20 images of `bench/out/sub20`, with the inputs of BL74 (same flood-filled border region set to exactly 255, same 16 images used and 4 skipped, same eroded region, so the pixel counts equal BL74's). The step is applied to the `fast` output in the script only, not in `src/`: a pixel becomes (255, 255, 255) when all three channels of it and of every pixel of its 5 x 5 neighbourhood are >= 252 (pixels outside the image count as not >= 252). Quality is PSNR, SSIM and GMSD of `bench/metrics.js` against the 1000 px reference over the whole image, mean over the 16 used images; limits are those of the quality gate (`docs/OVERNIGHT_RUN.md` section 2: PSNR may drop at most 0.02 dB, SSIM at most 0.001, GMSD may rise at most 0.001).
+
+| input | output | pixels | share exactly 255 (%) | share 255 in R / G / B (%) | mean luma deficit |
+|---|---|---|---|---|---|
+| 400 px | `fast` | 6202585 | 0.00 | 0.00 / 0.00 / 99.92 | 0.886 |
+| 400 px | `fast` + step | 6202585 | 100.00 | 100.00 / 100.00 / 100.00 | 0.000 |
+| 800 px | `fast` | 6785611 | 0.00 | 0.00 / 0.00 / 99.98 | 0.886 |
+| 800 px | `fast` + step | 6785611 | 100.00 | 100.00 / 100.00 / 100.00 | 0.000 |
+
+| input | output | PSNR (dB) | SSIM | GMSD |
+|---|---|---|---|---|
+| 400 px | `fast` | 32.6202 | 0.91646 | 0.09967 |
+| 400 px | `fast` + step | 32.6978 | 0.91624 | 0.09961 |
+| 400 px | difference (limit) | 0.0777 (>= -0.02) | -0.00022 (>= -0.001) | -0.00006 (<= 0.001) |
+| 800 px | `fast` | 36.9662 | 0.96148 | 0.04733 |
+| 800 px | `fast` + step | 37.1584 | 0.96134 | 0.04733 |
+| 800 px | difference (limit) | 0.1922 (>= -0.02) | -0.00015 (>= -0.001) | 0.00000 (<= 0.001) |
+
+- **Result:** the step makes the backdrop exactly 255: yes (0.00% to 100.00% at both sizes). It passes the quality gate's limits at 400 px (PSNR +0.0777 dB, SSIM -0.00022, GMSD -0.00006) and at 800 px (PSNR +0.1922 dB, SSIM -0.00015, GMSD 0.00000): yes at both sizes. It changed 7070529 pixels at 400 px and 7163957 at 800 px; 867944 (12.28%) and 378346 (5.28%) of them lie outside the eroded backdrop region (the step needs no mask, so it also acts on near-white areas the flood fill did not reach and on white parts of the product, and within 4 input pixels of the product edge).
+- **Reading:** on this set the step costs no measured quality and removes the one-level yellow shift on a pure white page. The small SSIM drop (0.00015 to 0.00022) is inside the limit, about a fifth of it. PSNR rises because the reference here is the original photo, whose backdrop is near-white but not forced to 255 outside the script's input, so part of the gain is a property of how the test input is made, not proof that real pages look better. This is a note for the owner (row 13), not a change: shipping the step changes default output and needs the owner's decision.
+- **Limits:** `fast` only, sub20 only (16 images with a white border region, so not the gate's full 20 images), JPEG q85 only, backdrop forced to exactly 255 by the script, 400 and 800 px, one candidate step (>= 252, 5 x 5), no visual judgement, quality measured over the whole image, not separately on the backdrop and the product.
 
 ### Sizes between 400 and 800 (BL75, 2026-11-27)
 
