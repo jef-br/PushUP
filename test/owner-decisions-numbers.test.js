@@ -304,6 +304,33 @@ test('a changed white-snap figure in row 13 or in the table is reported (BL104)'
   assert.deepStrictEqual(whiteSnapProblems(row13, colorDoc.replace('| 800 px | difference (limit) | 0.1922 ', '| 800 px | difference (limit) | 0.1923 ')), ['PSNR gain 800 px: row 13 says 0.1922, table gives 0.1923']);
 });
 
+// BL107: row 13 quotes the white-snap gate figures on the 60-image set; the COLOR.md section has the same cells.
+function whiteSnap60Problems(row, doc) {
+  const sec = section(doc, '### White-snap on the 60-image set (BL107, 2026-12-02)');
+  const m = /\(51 images used; BL107\) the white-snap step passes the same gate at 400 px \(PSNR \+([\d.]+) dB, SSIM (-[\d.]+), GMSD (-[\d.]+)\) and at 800 px \(PSNR \+([\d.]+) dB, SSIM (-[\d.]+), GMSD (-[\d.]+)\)/.exec(row);
+  if (!m) return ['row 13 has no BL107 sentence'];
+  const diff = (size) => {
+    const r = rowsOf(sec).find((c) => c[0] === '60 (51 used)' && c[1] === size && c[2] === 'difference (limit)');
+    if (!r) throw new Error(`BL107 table row not found: ${size}`);
+    return [r[3].split(' ')[0], r[4].split(' ')[0], r[5].split(' ')[0]];
+  };
+  const problems = [];
+  const names = ['PSNR', 'SSIM', 'GMSD'];
+  [['400 px', m.slice(1, 4)], ['800 px', m.slice(4, 7)]].forEach(([size, got]) => {
+    diff(size).forEach((tbl, i) => { if (Number(got[i]) !== Number(tbl)) problems.push(`${names[i]} ${size}: row 13 says ${got[i]}, table gives ${tbl}`); });
+  });
+  return problems;
+}
+
+test('the white-snap figures on the 60-image set in row 13 match the BL107 section of docs/COLOR.md (BL107)', () => {
+  assert.deepStrictEqual(whiteSnap60Problems(row13, colorDoc), []);
+});
+
+test('a changed white-snap figure on the 60-image set is reported (BL107)', () => {
+  assert.deepStrictEqual(whiteSnap60Problems(row13.replace('PSNR +0.2511 dB', 'PSNR +0.2512 dB'), colorDoc), ['PSNR 800 px: row 13 says 0.2512, table gives 0.2511']);
+  assert.deepStrictEqual(whiteSnap60Problems(row13, colorDoc.replace('| 0.0776 (>= -0.02) |', '| 0.0777 (>= -0.02) |')), ['PSNR 400 px: row 13 says 0.0776, table gives 0.0777']);
+});
+
 // BL105: row 13 says how many sub20 images have a near-black border region; the COLOR.md section says the same.
 function blackBackdropProblems(row, doc) {
   const sec = section(doc, '### Black backdrops (BL105, 2026-12-01)');

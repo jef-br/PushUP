@@ -40,6 +40,7 @@ saturated green, which also shifts by 10 to 14 bytes in the interior.
 - [White-snap (BL104, 2026-12-01)](#white-snap-bl104-2026-12-01): does a step that restores 255 on a white backdrop pass the quality gate?
 - [Black backdrops (BL105, 2026-12-01)](#black-backdrops-bl105-2026-12-01): does `fast` keep a pure black (0) backdrop at 0? No black-backdrop image in the test sets
 - [White backdrops through `high` (BL106, 2026-12-01)](#white-backdrops-through-high-bl106-2026-12-01): does `high` keep a pure white backdrop at 255? (6 images, 400 px)
+- [White-snap on the 60-image set (BL107, 2026-12-02)](#white-snap-on-the-60-image-set-bl107-2026-12-02): does the white-snap step still pass the gate on 51 images, and at 600 px?
 - [Sizes between 400 and 800 (BL75, 2026-11-27)](#sizes-between-400-and-800-bl75-2026-11-27): `fast` against Lanczos at 500, 600 and 700 px input
 - [Summary: flat coloured backdrops (BL66, 2026-11-26)](#summary-flat-coloured-backdrops-bl66-2026-11-26): one table of every coloured-backdrop condition; start here for coloured backdrops
 
@@ -658,6 +659,40 @@ Question: BL74 measured only `fast`. `high` (Remacri, no Lanczos mix) is what `a
 - **Result:** the share exactly 255 in the `high` output is 100.00%, above `fast`'s 0.00% on the same images (100 points); no channel moves (R, G and B are all 255 in 100.00% of the counted pixels), `high` equals Lanczos on this measure, and the lowest channel value is 255.
 - **Reading:** the one-level shift toward yellow of BL74 and the white-snap step of BL104 concern `fast` (the LSDIR compact model with a 20% Lanczos mix) and not `high`: on a GPU machine (`auto`) a pure white backdrop stays pure white on these 6 images. This is a note for the owner (row 13), not a change.
 - **Limits:** 6 images only (the first 8 files of sub20, 2 without a white border region), 400 px only, JPEG q85, backdrop forced to exactly 255 by the script, CPU run of `high` (a GPU provider may give different bytes), no visual judgement, flat white only (not the product edges).
+
+### White-snap on the 60-image set (BL107, 2026-12-02)
+
+Question: BL104 measured the white-snap step on 16 usable sub20 images at 400 and 800 px only, and its SSIM margin at 400 px was small. Does the step still pass the quality gate on the 60-image set, and at 600 px? `node bench/white-snap.js --dir bench/out/set --size S` for S = 400, 600 and 800 (CPU; 46 s, 70 s and 112 s) and `node bench/white-snap.js --size 600` on sub20. Same script, inputs and step as BL104 (flood-filled border region set to exactly 255, regions under 20% of the frame skipped, eroded region, 1000 px reference); the 60-image set gives 51 used images and 9 skipped, sub20 gives 16 used and 4 skipped. Limits are those of the quality gate (PSNR may drop at most 0.02 dB, SSIM at most 0.001, GMSD may rise at most 0.001).
+
+| images | input | output | pixels | share exactly 255 (%) | share 255 in R / G / B (%) | mean luma deficit |
+|---|---|---|---|---|---|---|
+| 60 (51 used) | 400 px | `fast` | 21444828 | 0.00 | 0.00 / 0.00 / 99.93 | 0.886 |
+| 60 (51 used) | 400 px | `fast` + step | 21444828 | 100.00 | 100.00 / 100.00 / 100.00 | 0.000 |
+| 60 (51 used) | 600 px | `fast` | 22643278 | 0.00 | 0.00 / 0.00 / 99.97 | 0.886 |
+| 60 (51 used) | 600 px | `fast` + step | 22643278 | 100.00 | 100.00 / 100.00 / 100.00 | 0.000 |
+| 60 (51 used) | 800 px | `fast` | 23366755 | 0.00 | 0.00 / 0.00 / 99.97 | 0.886 |
+| 60 (51 used) | 800 px | `fast` + step | 23366755 | 100.00 | 100.00 / 100.00 / 100.00 | 0.000 |
+| sub20 (16 used) | 600 px | `fast` | 6565448 | 0.00 | 0.00 / 0.00 / 99.96 | 0.886 |
+| sub20 (16 used) | 600 px | `fast` + step | 6565448 | 100.00 | 100.00 / 100.00 / 100.00 | 0.000 |
+
+| images | input | output | PSNR (dB) | SSIM | GMSD |
+|---|---|---|---|---|---|
+| 60 (51 used) | 400 px | `fast` | 31.4293 | 0.90860 | 0.10936 |
+| 60 (51 used) | 400 px | `fast` + step | 31.5069 | 0.90839 | 0.10930 |
+| 60 (51 used) | 400 px | difference (limit) | 0.0776 (>= -0.02) | -0.00020 (>= -0.001) | -0.00006 (<= 0.001) |
+| 60 (51 used) | 600 px | `fast` | 33.6665 | 0.93952 | 0.07522 |
+| 60 (51 used) | 600 px | `fast` + step | 33.8153 | 0.93935 | 0.07517 |
+| 60 (51 used) | 600 px | difference (limit) | 0.1488 (>= -0.02) | -0.00017 (>= -0.001) | -0.00005 (<= 0.001) |
+| 60 (51 used) | 800 px | `fast` | 36.6539 | 0.96446 | 0.04602 |
+| 60 (51 used) | 800 px | `fast` + step | 36.9049 | 0.96431 | 0.04600 |
+| 60 (51 used) | 800 px | difference (limit) | 0.2511 (>= -0.02) | -0.00014 (>= -0.001) | -0.00002 (<= 0.001) |
+| sub20 (16 used) | 600 px | `fast` | 34.9554 | 0.94110 | 0.07117 |
+| sub20 (16 used) | 600 px | `fast` + step | 35.0966 | 0.94092 | 0.07112 |
+| sub20 (16 used) | 600 px | difference (limit) | 0.1411 (>= -0.02) | -0.00018 (>= -0.001) | -0.00006 (<= 0.001) |
+
+- **Result:** the step makes the backdrop exactly 255 on the 60-image set at every size (0.00% to 100.00%: yes), and it passes the quality gate at 400 px (PSNR +0.0776 dB, SSIM -0.00020, GMSD -0.00006: yes), at 600 px (PSNR +0.1488 dB, SSIM -0.00017, GMSD -0.00005: yes) and at 800 px (PSNR +0.2511 dB, SSIM -0.00014, GMSD -0.00002: yes). On sub20 at 600 px it also passes (PSNR +0.1411 dB, SSIM -0.00018, GMSD -0.00006: yes). Pixels the step changed outside the eroded backdrop region: 12.34% of all changed pixels at 400 px, 8.17% at 600 px, 5.65% at 800 px on the 60 images (7.91% at 600 px on sub20).
+- **Reading:** the sub20 result of BL104 holds on three times as many images: the differences are within 0.0003 in SSIM and 0.0002 dB in PSNR of the BL104 figures at 400 px, and the SSIM cost stays about a fifth of its limit. As in BL104, part of the PSNR gain comes from how the test inputs are built (the backdrop is forced to 255 in the input). This is a note for the owner (row 13), not a change.
+- **Limits:** `fast` only, JPEG q85 only, backdrop forced to exactly 255 by the script, one candidate step (>= 252, 5 x 5), quality measured over the whole image, no visual judgement; the 51 used images come from one test set, not from real uploads.
 
 ### Sizes between 400 and 800 (BL75, 2026-11-27)
 
