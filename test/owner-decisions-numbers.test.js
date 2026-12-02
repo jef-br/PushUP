@@ -372,7 +372,7 @@ test('the BL109 figures in row 13 match the table of docs/COLOR.md (BL109)', () 
 
 test('a changed BL109 figure is reported (BL109)', () => {
   assert.deepStrictEqual(whiteSnapOutsideProblems(row13.replace('1.109 before', '1.110 before'), colorDoc), ['error before: row 13 says 1.110, table gives 1.109']);
-  assert.deepStrictEqual(whiteSnapOutsideProblems(row13, colorDoc.replace('| 0.398 | 0.449 |', '| 0.398 | 0.449 |').replace('| 867944 | 1.109 | 0.398 |', '| 867944 | 1.109 | 0.399 |')), ['error after: row 13 says 0.398, table gives 0.399']);
+  assert.deepStrictEqual(whiteSnapOutsideProblems(row13, colorDoc.replace('| 867944 | 1.109 | 0.398 |', '| 867944 | 1.109 | 0.399 |')), ['error after: row 13 says 0.398, table gives 0.399']);
 });
 
 // BL105: row 13 says how many sub20 images have a near-black border region; the COLOR.md section says the same.
