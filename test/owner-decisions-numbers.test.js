@@ -325,3 +325,25 @@ test('a changed black-backdrop count in row 13 or in the BL105 table is reported
   assert.deepStrictEqual(blackBackdropProblems(row13.replace('0 of 20 images has', '3 of 20 images has'), colorDoc), ['row 13 has no "0 of 20 images has a near-black border region (BL105" sentence']);
   assert.deepStrictEqual(blackBackdropProblems(row13, colorDoc.replace('| 800 px | `fast` | 0 | 0 | n/a', '| 800 px | `fast` | 2 | 0 | n/a')), ['BL105 table images used: 0, 0, 2, 0, expected four zeros']);
 });
+
+// BL106: row 13 quotes the share exactly 255 of `high` and `fast` on the same 6 images; the COLOR.md table has the same cells.
+function highWhiteProblems(row, doc) {
+  const sec = section(doc, '### White backdrops through `high` (BL106, 2026-12-01)');
+  const rows = rowsOf(sec);
+  const cell = (m) => { const r = rows.find((c) => c[1] === m); if (!r) throw new Error(`BL106 table row not found: ${m}`); return r[4]; };
+  const q = /`high` keeps a flat 255 backdrop exactly \(([\d.]+)% exactly 255 against ([\d.]+)% for `fast`; BL106/.exec(row);
+  if (!q) return ['row 13 has no BL106 sentence'];
+  const problems = [];
+  if (Number(q[1]) !== Number(cell('`high`'))) problems.push(`high share: row 13 says ${q[1]}, table gives ${cell('`high`')}`);
+  if (Number(q[2]) !== Number(cell('`fast`'))) problems.push(`fast share: row 13 says ${q[2]}, table gives ${cell('`fast`')}`);
+  return problems;
+}
+
+test('the `high` and `fast` white-backdrop shares in row 13 match the BL106 section of docs/COLOR.md (BL106)', () => {
+  assert.deepStrictEqual(highWhiteProblems(row13, colorDoc), []);
+});
+
+test('a changed BL106 figure in row 13 or in the table is reported (BL106)', () => {
+  assert.deepStrictEqual(highWhiteProblems(row13.replace('(100.00% exactly 255 against', '(99.00% exactly 255 against'), colorDoc), ['high share: row 13 says 99.00, table gives 100.00']);
+  assert.deepStrictEqual(highWhiteProblems(row13, colorDoc.replace('| 400 px | `fast` | 6 | 1465319 | 0.00 |', '| 400 px | `fast` | 6 | 1465319 | 0.50 |')), ['fast share: row 13 says 0.00, table gives 0.50']);
+});
