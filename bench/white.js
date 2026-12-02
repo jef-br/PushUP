@@ -1,6 +1,8 @@
 'use strict';
 // Does `fast` keep a pure white (255) backdrop pure white? (BL74; docs/COLOR.md "White backdrops (BL74)")
-// Usage: node bench/white.js [--dir bench/out/sub20] [--limit 20] [--size 400|600|800] [--backdrop white|black]
+// Usage: node bench/white.js [--dir bench/out/sub20] [--limit 20] [--size 400|600|800] [--backdrop white|black] [--quality fast|high]
+//   --quality (BL106): model mode of the shipped pipeline, sets PUSHUP_QUALITY for the run (default fast; `high` runs on CPU, about 15 s per 400 px
+//   image, so use --limit); the table row and the last line are labelled with it, and a line lists the images used. Default output unchanged.
 //   --backdrop (BL105): `black` mirrors everything for a pure black (0) backdrop: the region is the near-black area connected to the border
 //   (R, G and B all <= 10), set to exactly 0 after the JPEG round trip; each statistic is taken on 255 - value, so `share exactly 255` reads
 //   share exactly 0, `share >= 252` reads share <= 3, `lowest channel value` reads highest channel value, `mean luma deficit` reads mean luma
@@ -86,7 +88,7 @@ async function main(argv) {
   const sharp = require('sharp');
   const opt = (k, d) => { const i = argv.indexOf(k); return i < 0 ? d : argv[i + 1]; };
   const fail = (msg) => { console.error(msg); process.exit(1); };
-  const flagError = checkFlags(argv, { values: ['--dir', '--limit', '--size', '--backdrop'], switches: [] });
+  const flagError = checkFlags(argv, { values: ['--dir', '--limit', '--size', '--backdrop', '--quality'], switches: [] });
   if (flagError) fail(flagError);
   { const i = process.argv.indexOf('--dir'); if (i > 0 && i === process.argv.length - 1) { console.error('--dir needs a value'); process.exit(1); } }
   const dir = path.resolve(String(opt('--dir', path.join(__dirname, 'out', 'sub20'))));
@@ -96,6 +98,8 @@ async function main(argv) {
   const backdropArg = String(opt('--backdrop', 'white'));
   if (!['white', 'black'].includes(backdropArg)) fail('--backdrop must be white or black');
   const black = backdropArg === 'black';
+  const quality = String(opt('--quality', 'fast'));
+  if (quality !== 'fast' && quality !== 'high') fail('--quality must be fast or high');
   const size = Number(sizeArg);
   let stat = null;
   try { stat = fs.statSync(dir); } catch { /* reported below */ }
@@ -104,13 +108,14 @@ async function main(argv) {
   const files = fs.readdirSync(dir).filter((f) => /\.(png|jpe?g|webp)$/i.test(f)).sort().slice(0, Number(limitArg));
   if (files.length === 0) fail(`no images in ${dir}`);
 
-  process.env.PUSHUP_QUALITY = 'fast';
+  process.env.PUSHUP_QUALITY = quality;
   process.env.PUSHUP_DEVICE = 'cpu';
   const { upscale } = require('../src/index.js');
   const { loadGt, inputAt } = require('./groundtruth');
 
   const acc = { fast: newAcc(), lanczos: newAcc() };
   let used = 0, skipped = 0, largest = 0;
+  const usedNames = [];
   for (const f of files) {
     const gt = await loadGt(path.join(dir, f));
     const inp = await inputAt(gt, size, 85);
@@ -127,6 +132,7 @@ async function main(argv) {
     addMasked(acc.fast, fastOut, ow, oh, mask, inp.w, inp.h, black);
     addMasked(acc.lanczos, lanOut, ow, oh, mask, inp.w, inp.h, black);
     used++;
+    usedNames.push(f);
     process.stderr.write('.');
   }
   process.stderr.write('\n');
@@ -141,10 +147,11 @@ async function main(argv) {
   const res = {};
   for (const m of ['fast', 'lanczos']) {
     const s = res[m] = summary(acc[m]);
-    console.log(`| ${m === 'fast' ? '`fast`' : 'Lanczos'} | ${s.pixels} | ${s.share255.toFixed(2)} | ${s.ch255.map((c) => c.toFixed(2)).join(' / ')} | ${s.share252.toFixed(2)} | ${black ? (used ? 255 - s.min : 0) : s.min} | ${s.deficit.toFixed(3)} |`);
+    console.log(`| ${m === 'fast' ? `\`${quality}\`` : 'Lanczos'} | ${s.pixels} | ${s.share255.toFixed(2)} | ${s.ch255.map((c) => c.toFixed(2)).join(' / ')} | ${s.share252.toFixed(2)} | ${black ? (used ? 255 - s.min : 0) : s.min} | ${s.deficit.toFixed(3)} |`);
   }
   const diff = res.lanczos.share255 - res.fast.share255;
-  console.log(`share exactly ${black ? 0 : 255}, Lanczos minus fast: ${diff.toFixed(2)} percentage points; fast more than 1 point below Lanczos: ${diff > 1 ? 'yes' : 'no'}`);
+  console.log(`share exactly ${black ? 0 : 255}, Lanczos minus ${quality}: ${diff.toFixed(2)} percentage points; ${quality} more than 1 point below Lanczos: ${diff > 1 ? 'yes' : 'no'}`);
+  if (quality !== 'fast') console.log(`mode: ${quality}; images used: ${usedNames.join(', ')}`);
 }
 
 if (require.main === module) main(process.argv.slice(2)).catch((e) => { console.error(e); process.exit(1); });
