@@ -331,6 +331,27 @@ test('a changed white-snap figure on the 60-image set is reported (BL107)', () =
   assert.deepStrictEqual(whiteSnap60Problems(row13, colorDoc.replace('| 0.0776 (>= -0.02) |', '| 0.0777 (>= -0.02) |')), ['PSNR 400 px: row 13 says 0.0776, table gives 0.0777']);
 });
 
+// BL108: row 13 quotes the dE2000 of (254, 254, 255) against white; it is the one in the table of the BL108 section of docs/COLOR.md.
+function whiteDeltaProblems(row, doc) {
+  const sec = section(doc, '### How visible is the white shift (BL108, 2026-12-02)');
+  const m = /is dE2000 ([\d.]+) \(BL108/.exec(row);
+  if (!m) return ['row 13 has no BL108 sentence'];
+  const r = rowsOf(sec).find((c) => c[0] === '254, 254, 255');
+  if (!r) throw new Error('BL108 table row not found: 254, 254, 255');
+  const problems = [];
+  if (Number(m[1]) !== Number(r[6])) problems.push(`dE2000: row 13 says ${m[1]}, table gives ${r[6]}`);
+  if (!new RegExp(`dE2000 of \\(254, 254, 255\\) against white is ${r[6]}, below 1: yes`).test(sec)) problems.push('the BL108 result sentence does not match the table');
+  return problems;
+}
+
+test('the dE2000 in row 13 matches the BL108 section of docs/COLOR.md (BL108)', () => {
+  assert.deepStrictEqual(whiteDeltaProblems(row13, colorDoc), []);
+});
+
+test('a changed dE2000 figure is reported (BL108)', () => {
+  assert.deepStrictEqual(whiteDeltaProblems(row13.replace('dE2000 0.568', 'dE2000 0.569'), colorDoc), ['dE2000: row 13 says 0.569, table gives 0.568']);
+});
+
 // BL105: row 13 says how many sub20 images have a near-black border region; the COLOR.md section says the same.
 function blackBackdropProblems(row, doc) {
   const sec = section(doc, '### Black backdrops (BL105, 2026-12-01)');
