@@ -41,6 +41,7 @@ saturated green, which also shifts by 10 to 14 bytes in the interior.
 - [Black backdrops (BL105, 2026-12-01)](#black-backdrops-bl105-2026-12-01): does `fast` keep a pure black (0) backdrop at 0? No black-backdrop image in the test sets
 - [White backdrops through `high` (BL106, 2026-12-01)](#white-backdrops-through-high-bl106-2026-12-01): does `high` keep a pure white backdrop at 255? (6 images, 400 px)
 - [White-snap on the 60-image set (BL107, 2026-12-02)](#white-snap-on-the-60-image-set-bl107-2026-12-02): does the white-snap step still pass the gate on 51 images, and at 600 px?
+- [How visible is the white shift (BL108, 2026-12-02)](#how-visible-is-the-white-shift-bl108-2026-12-02): CIELAB colour difference between 255 and `fast`'s (254, 254, 255)
 - [Sizes between 400 and 800 (BL75, 2026-11-27)](#sizes-between-400-and-800-bl75-2026-11-27): `fast` against Lanczos at 500, 600 and 700 px input
 - [Summary: flat coloured backdrops (BL66, 2026-11-26)](#summary-flat-coloured-backdrops-bl66-2026-11-26): one table of every coloured-backdrop condition; start here for coloured backdrops
 
@@ -693,6 +694,23 @@ Question: BL104 measured the white-snap step on 16 usable sub20 images at 400 an
 - **Result:** the step makes the backdrop exactly 255 on the 60-image set at every size (0.00% to 100.00%: yes), and it passes the quality gate at 400 px (PSNR +0.0776 dB, SSIM -0.00020, GMSD -0.00006: yes), at 600 px (PSNR +0.1488 dB, SSIM -0.00017, GMSD -0.00005: yes) and at 800 px (PSNR +0.2511 dB, SSIM -0.00014, GMSD -0.00002: yes). On sub20 at 600 px it also passes (PSNR +0.1411 dB, SSIM -0.00018, GMSD -0.00006: yes). Pixels the step changed outside the eroded backdrop region: 12.34% of all changed pixels at 400 px, 8.17% at 600 px, 5.65% at 800 px on the 60 images (7.91% at 600 px on sub20).
 - **Reading:** the sub20 result of BL104 holds on three times as many images: at 400 px the differences are within 0.0003 in SSIM and 0.0002 dB in PSNR of the BL104 figures (at 800 px the PSNR gain is larger, +0.2511 dB against +0.1922 dB), and the SSIM cost stays about a fifth of its limit. As in BL104, part of the PSNR gain comes from how the test inputs are built (the backdrop is forced to 255 in the input). This is a note for the owner (row 13), not a change.
 - **Limits:** `fast` only, JPEG q85 only, backdrop forced to exactly 255 by the script, one candidate step (>= 252, 5 x 5), quality measured over the whole image, no visual judgement; the 51 used images come from one test set, not from real uploads.
+
+### How visible is the white shift (BL108, 2026-12-02)
+
+Question: BL74 left it "not judged" whether a viewer can see `fast`'s (254, 254, 255) on a page whose background is exactly (255, 255, 255). `node bench/white-delta.js` (no model, no images) converts sRGB colours to CIELAB (6500 K daylight white point; the formulas are in the script's header) and prints the colour difference to (255, 255, 255): dE76 (Euclidean distance in Lab) and dE2000 (CIEDE2000, Sharma, Wu and Dalal 2005; the implementation reproduces nine of their test pairs to 0.0001, pinned in `test/white-delta.test.js`). A difference of about 1 is the usual just-noticeable difference for patches side by side.
+
+| colour (R, G, B) | meaning | L | a | b | dE76 | dE2000 |
+|---|---|---|---|---|---|---|
+| 254, 254, 255 | BL74's typical `fast` output | 99.68 | 0.18 | -0.48 | 0.600 | 0.568 |
+| 254, 255, 255 | R one level down | 99.93 | -0.33 | -0.12 | 0.356 | 0.503 |
+| 255, 254, 255 | G one level down | 99.75 | 0.50 | -0.36 | 0.667 | 0.834 |
+| 255, 255, 254 | B one level down | 99.98 | -0.17 | 0.48 | 0.508 | 0.537 |
+| 253, 253, 255 | two levels down in R and G | 99.36 | 0.35 | -0.95 | 1.201 | 1.125 |
+| 250, 250, 255 | a larger lift, for scale | 98.40 | 0.89 | -2.39 | 3.008 | 2.735 |
+
+- **Result:** dE2000 of (254, 254, 255) against white is 0.568, below 1: yes. The other one-level shifts are 0.503 to 0.834, also below 1; two levels in R and G (253, 253, 255) gives 1.125, and (250, 250, 255) gives 2.735.
+- **Reading:** this is a computed colour difference for flat patches, not a viewing test: it says the shift is about half of the usual just-noticeable difference, not that nobody can see it (a large flat area next to the exactly white page or a button, on a bright display, is the most demanding case). The table also corrects a direction: lowering R and G and keeping B gives b = -0.48 and a = +0.18, a very slight blue (cool) tint, not yellow as BL74 and row 13 wrote; the size of the difference does not depend on the name. This is a note for the owner (row 13), not a change.
+- **Limits:** flat patches, sRGB assumed (no display profile), the standard observer, dE2000 with kL = kC = kH = 1; one `fast` colour taken from BL74 (the measured mean was 254, 254, 255 in over 99% of the pixels); no viewing test.
 
 ### Sizes between 400 and 800 (BL75, 2026-11-27)
 

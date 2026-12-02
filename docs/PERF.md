@@ -709,6 +709,7 @@ Where the time of `npm test` goes. Measured 2026-11-19, 4 vCPU, no `PUSHUP_DEVIC
 | `bench-run-doc-tables.test.js` | 0.1 | 0.0% |
 | `owner-decisions-numbers.test.js` | 0.1 | 0.0% |
 | `bench-sizes-doc.test.js` | 0.1 | 0.0% |
+| `white-delta.test.js` | 0.1 | 0.0% |
 | `ci-os.test.js` | 0 | 0.0% |
 | **Total** | **253.9** | |
 
