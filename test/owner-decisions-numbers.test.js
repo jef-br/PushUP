@@ -352,6 +352,29 @@ test('a changed dE2000 figure is reported (BL108)', () => {
   assert.deepStrictEqual(whiteDeltaProblems(row13.replace('dE2000 0.568', 'dE2000 0.569'), colorDoc), ['dE2000: row 13 says 0.569, table gives 0.568']);
 });
 
+// BL109: row 13 quotes the mean errors at 400 px of the pixels the white-snap step changes outside the backdrop; the COLOR.md table has the same cells.
+function whiteSnapOutsideProblems(row, doc) {
+  const sec = section(doc, '### What the white-snap step changes outside the backdrop (BL109, 2026-12-02)');
+  const m = /mean absolute error ([\d.]+) before and ([\d.]+) after at 400 px \(BL109; ([\d.]+)% of them have a white reference\)/.exec(row);
+  if (!m) return ['row 13 has no BL109 sentence'];
+  const r = rowsOf(sec).find((c) => c[0] === '400 px');
+  if (!r) throw new Error('BL109 table row not found: 400 px');
+  const problems = [];
+  [['error before', m[1], r[2]], ['error after', m[2], r[3]], ['real-white share', m[3], r[5]]].forEach(([n, got, tbl]) => {
+    if (Number(got) !== Number(tbl)) problems.push(`${n}: row 13 says ${got}, table gives ${tbl}`);
+  });
+  return problems;
+}
+
+test('the BL109 figures in row 13 match the table of docs/COLOR.md (BL109)', () => {
+  assert.deepStrictEqual(whiteSnapOutsideProblems(row13, colorDoc), []);
+});
+
+test('a changed BL109 figure is reported (BL109)', () => {
+  assert.deepStrictEqual(whiteSnapOutsideProblems(row13.replace('1.109 before', '1.110 before'), colorDoc), ['error before: row 13 says 1.110, table gives 1.109']);
+  assert.deepStrictEqual(whiteSnapOutsideProblems(row13, colorDoc.replace('| 867944 | 1.109 | 0.398 |', '| 867944 | 1.109 | 0.399 |')), ['error after: row 13 says 0.398, table gives 0.399']);
+});
+
 // BL105: row 13 says how many sub20 images have a near-black border region; the COLOR.md section says the same.
 function blackBackdropProblems(row, doc) {
   const sec = section(doc, '### Black backdrops (BL105, 2026-12-01)');
