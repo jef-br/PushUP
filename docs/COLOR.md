@@ -42,6 +42,7 @@ saturated green, which also shifts by 10 to 14 bytes in the interior.
 - [White backdrops through `high` (BL106, 2026-12-01)](#white-backdrops-through-high-bl106-2026-12-01): does `high` keep a pure white backdrop at 255? (6 images, 400 px)
 - [White-snap on the 60-image set (BL107, 2026-12-02)](#white-snap-on-the-60-image-set-bl107-2026-12-02): does the white-snap step still pass the gate on 51 images, and at 600 px?
 - [How visible is the white shift (BL108, 2026-12-02)](#how-visible-is-the-white-shift-bl108-2026-12-02): CIELAB colour difference between 255 and `fast`'s (254, 254, 255)
+- [What the white-snap step changes outside the backdrop (BL109, 2026-12-02)](#what-the-white-snap-step-changes-outside-the-backdrop-bl109-2026-12-02): do the pixels it changes outside the backdrop move toward the reference?
 - [Sizes between 400 and 800 (BL75, 2026-11-27)](#sizes-between-400-and-800-bl75-2026-11-27): `fast` against Lanczos at 500, 600 and 700 px input
 - [Summary: flat coloured backdrops (BL66, 2026-11-26)](#summary-flat-coloured-backdrops-bl66-2026-11-26): one table of every coloured-backdrop condition; start here for coloured backdrops
 
@@ -711,6 +712,19 @@ Question: BL74 left it "not judged" whether a viewer can see `fast`'s (254, 254,
 - **Result:** dE2000 of (254, 254, 255) against white is 0.568, below 1: yes. The other one-level shifts are 0.503 to 0.834, also below 1; two levels in R and G (253, 253, 255) gives 1.125, and (250, 250, 255) gives 2.735.
 - **Reading:** this is a computed colour difference for flat patches, not a viewing test: it says the shift is about half of the usual just-noticeable difference, not that nobody can see it (a large flat area next to the exactly white page or a button, on a bright display, is the most demanding case). The table also corrects a direction: lowering R and G and keeping B gives b = -0.48 and a = +0.18, a very slight blue (cool) tint, not yellow as BL74 and row 13 wrote; the size of the difference does not depend on the name. This is a note for the owner (row 13), not a change.
 - **Limits:** flat patches, sRGB assumed (no display profile), the standard observer, dE2000 with kL = kC = kH = 1; one `fast` colour taken from BL74 (the measured mean was 254, 254, 255 in over 99% of the pixels); no viewing test.
+
+### What the white-snap step changes outside the backdrop (BL109, 2026-12-02)
+
+Question: BL104 found that 12.28% (400 px) and 5.28% (800 px) of the pixels the white-snap step changes lie outside the eroded backdrop region. Does the step move those pixels toward or away from the 1000 px reference? `node bench/white-snap.js --changed` and `node bench/white-snap.js --size 800 --changed` (CPU) on the 16 usable images of `bench/out/sub20` (same inputs, region, step and image counts as BL104; the counts of changed pixels equal BL104's). Error of a pixel = mean of the absolute differences to the reference over its three channels; "real white" = a reference pixel with all three channels >= 252.
+
+| input | changed pixels outside the eroded region | mean abs error before | mean abs error after | share with a larger error (%) | share with a real-white reference (%) |
+|---|---|---|---|---|---|
+| 400 px | 867944 | 1.109 | 0.398 | 8.07 | 95.21 |
+| 800 px | 378346 | 1.047 | 0.449 | 11.28 | 95.18 |
+
+- **Result:** the step moves those pixels closer to the reference on average: yes at both sizes (mean absolute error 1.109 to 0.398 at 400 px, 1.047 to 0.449 at 800 px). 8.07% (400 px) and 11.28% (800 px) of them got a larger error, and 95.21% and 95.18% of them have a real-white reference, so the pixels changed outside the eroded backdrop are mostly white or near-white areas of the reference (where they are, rim of the backdrop or white parts of the product, was not measured); a changed pixel with a non-white reference is about 4.8% of them at both sizes (4.79% and 4.82%).
+- **Reading:** on this set the changed pixels get closer to the reference on average, and where the step changes a pixel the reference is almost always white. The mean is dominated by those white-reference pixels: the error of the roughly 5% with a non-white reference (the ones that could be product pixels) was not reported separately, so this does not show that the step leaves product pixels unharmed. The pixels that got worse (about one in ten) are not located here: whether they sit on edges or on bright product parts was not measured. This is a note for the owner (row 13), not a change.
+- **Limits:** `fast` only, sub20 (16 images), JPEG q85, backdrop forced to exactly 255 by the script, 400 and 800 px, one candidate step; error is the mean absolute difference over the three channels (not a perceptual measure); no viewing test.
 
 ### Sizes between 400 and 800 (BL75, 2026-11-27)
 

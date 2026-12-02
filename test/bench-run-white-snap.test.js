@@ -8,7 +8,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const sharp = require('sharp');
-const { snap, changedSplit } = require('../bench/white-snap.js');
+const { snap, changedSplit, outsideStats } = require('../bench/white-snap.js');
 
 const SCRIPT = path.join(__dirname, '..', 'bench', 'white-snap.js');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pushup-white-snap-'));
@@ -46,6 +46,23 @@ test('changedSplit counts changed pixels inside and outside the mask', () => {
   assert.deepStrictEqual(r, { inside: 1, outside: 1 });
 });
 
+test('outsideStats judges only changed pixels outside the mask against the reference (BL109)', () => {
+  // 4 x 1 output, 2 x 1 input; mask covers the left input pixel (output pixels 0 and 1).
+  const before = Buffer.from([250, 250, 250, 250, 250, 250, 250, 250, 250, 250, 250, 250]);
+  const after = Buffer.from([255, 255, 255, 250, 250, 250, 255, 255, 255, 255, 255, 255]);
+  // reference: pixel 0 white (inside the mask, not counted), pixel 2 white (255), pixel 3 dark (100): the step moves it away from the reference.
+  const ref = Buffer.from([255, 255, 255, 255, 255, 255, 255, 255, 255, 100, 100, 100]);
+  const r = outsideStats(before, after, ref, 4, 1, 4, 1, Uint8Array.from([1, 0]), 2, 1);
+  assert.deepStrictEqual(r, { count: 2, errBefore: 5 + 150, errAfter: 0 + 155, worse: 1, realWhite: 1 });
+});
+
+test('--changed with a stray word exits 1 with one stderr line before any model loads (BL109)', () => {
+  const r = run(['--changed', 'yes']);
+  assert.strictEqual(r.status, 1);
+  assert.strictEqual(r.stderr.trim().split('\n').length, 1);
+  assert.strictEqual(r.stdout, '');
+});
+
 test('bad flags exit 1 with one stderr line before any model loads', () => {
   for (const args of [['--size', '500'], ['--size', 'x'], ['--limit', '0'], ['--bogus', '1']]) {
     const r = run(args);
@@ -81,4 +98,20 @@ test('a run on generated images prints the tables and the verdict lines', async 
   assert.match(lines[11], /^pixels changed by the step: \d+; inside the eroded backdrop region \d+; outside it \d+ \(\d+\.\d\d% of all changed\)$/);
   const pct = lines[10].match(/\((\d+\.\d\d)% -> (\d+\.\d\d)%\)/);
   assert.ok(Number(pct[2]) >= Number(pct[1]), 'the step never lowers the share of exactly 255');
+});
+
+test('a run with --changed adds the table of the pixels changed outside the backdrop (BL109)', async () => {
+  const dir = path.join(tmp, 'imgs-changed');
+  fs.mkdirSync(dir);
+  const w = 500, h = 400;
+  await sharp(image(w, h, (x, y) => (x > 150 && x < 350 && y > 120 && y < 280 ? [200, 40, 40] : [255, 255, 255])), { raw: { width: w, height: h, channels: 3 } }).png().toFile(path.join(dir, 'a.png'));
+  const plain = run(['--dir', dir]);
+  const r = run(['--dir', dir, '--changed']);
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.ok(r.stdout.startsWith(plain.stdout), 'the default output is unchanged, the new lines come after it');
+  const extra = r.stdout.slice(plain.stdout.length).trim().split('\n');
+  assert.strictEqual(extra.length, 4);
+  assert.match(extra[0], /^\| changed pixels outside the eroded region \| count \|/);
+  assert.match(extra[2], /^\| 400 px \| \d+ \| \d+\.\d{3} \| \d+\.\d{3} \| \d+\.\d\d \| \d+\.\d\d \|$/);
+  assert.match(extra[3], /^the step moves those pixels closer to the reference on average: (yes|no) \(\d+\.\d{3} -> \d+\.\d{3}\)$/);
 });

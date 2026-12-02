@@ -1,12 +1,14 @@
 'use strict';
 // Does a white-snap step restore a pure white backdrop without hurting quality? (BL104; docs/COLOR.md "White-snap (BL104)")
-// Usage: node bench/white-snap.js [--dir bench/out/sub20] [--limit 20] [--size 400|600|800]
+// Usage: node bench/white-snap.js [--dir bench/out/sub20] [--limit 20] [--size 400|600|800] [--changed]
 //   Inputs are built exactly as in bench/white.js (1000 px reference, cubic down to --size, JPEG q85, flood-filled border region set to 255;
 //   images whose region covers under 20% of the frame are skipped). Output: the shipped `fast` pipeline (CPU) at 1000 px.
 //   The candidate step (measured here only, not in src/): a pixel becomes (255, 255, 255) when all three channels of it and of every pixel in
 //   its 5 x 5 neighbourhood are >= 252 (pixels outside the image count as not >= 252). Reported: the share exactly 255 in the eroded backdrop
 //   region before and after the step; PSNR / SSIM / GMSD against the 1000 px reference over the whole image for `fast` and `fast` + step,
 //   with the quality gate's limits (docs/OVERNIGHT_RUN.md section 2); and where the step changed pixels (inside or outside the eroded region).
+//   --changed (BL109): also, for the pixels the step changes OUTSIDE the eroded region, their mean absolute error against the reference before and
+//   after the step, the share whose error got larger, and the share whose reference is a real white (>= 252 in all channels).
 const fs = require('node:fs');
 const path = require('node:path');
 const { checkFlags } = require('./flags');
@@ -47,10 +49,29 @@ function changedSplit(before, after, ow, oh, mask, iw, ih) {
   return { inside, outside };
 }
 
+// BL109: the pixels the step changed outside the eroded backdrop region, judged against the reference. before / after / ref are packed RGB of
+// cw x ch (the shared area; the output grid is ow x oh); mask is the eroded region of the iw x ih input. Error of a pixel = mean of |output - ref|
+// over its three channels. Returns the count, the summed errors before and after, how many got a larger error, and how many have a reference >= 252
+// in all channels (a real white).
+function outsideStats(before, after, ref, cw, ch, ow, oh, mask, iw, ih) {
+  const r = { count: 0, errBefore: 0, errAfter: 0, worse: 0, realWhite: 0 };
+  for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
+    const k = (y * cw + x) * 3;
+    if (before[k] === after[k] && before[k + 1] === after[k + 1] && before[k + 2] === after[k + 2]) continue;
+    if (insideMask(mask, iw, ih, ow, oh, x, y)) continue;
+    const eb = (Math.abs(before[k] - ref[k]) + Math.abs(before[k + 1] - ref[k + 1]) + Math.abs(before[k + 2] - ref[k + 2])) / 3;
+    const ea = (Math.abs(after[k] - ref[k]) + Math.abs(after[k + 1] - ref[k + 1]) + Math.abs(after[k + 2] - ref[k + 2])) / 3;
+    r.count++; r.errBefore += eb; r.errAfter += ea;
+    if (ea > eb) r.worse++;
+    if (ref[k] >= SNAP_MIN && ref[k + 1] >= SNAP_MIN && ref[k + 2] >= SNAP_MIN) r.realWhite++;
+  }
+  return r;
+}
+
 async function main(argv) {
   const opt = (k, d) => { const i = argv.indexOf(k); return i < 0 ? d : argv[i + 1]; };
   const fail = (msg) => { console.error(msg); process.exit(1); };
-  const flagError = checkFlags(argv, { values: ['--dir', '--limit', '--size'], switches: [] });
+  const flagError = checkFlags(argv, { values: ['--dir', '--limit', '--size'], switches: ['--changed'] });
   if (flagError) fail(flagError);
   { const i = process.argv.indexOf('--dir'); if (i > 0 && i === process.argv.length - 1) { console.error('--dir needs a value'); process.exit(1); } }
   const dir = path.resolve(String(opt('--dir', path.join(__dirname, 'out', 'sub20'))));
@@ -71,6 +92,8 @@ async function main(argv) {
   const { loadGt, inputAt, crop } = require('./groundtruth');
   const { psnr, ssim, gmsd } = require('./metrics');
 
+  const wantChanged = argv.includes('--changed');
+  const out = { count: 0, errBefore: 0, errAfter: 0, worse: 0, realWhite: 0 };
   const acc = { before: newAcc(), after: newAcc() };
   const sums = { fast: [0, 0, 0], snap: [0, 0, 0] };
   let used = 0, skipped = 0, changedTotal = 0, changedInside = 0, changedOutside = 0;
@@ -94,6 +117,10 @@ async function main(argv) {
     // quality over the whole image against the 1000 px reference (cropped to the shared area if the sizes differ by a pixel)
     const cw = Math.min(ow, gt.w), ch = Math.min(oh, gt.h);
     const ref = crop(gt.data, gt.w, cw, ch);
+    if (wantChanged) {
+      const o = outsideStats(crop(fastOut, ow, cw, ch), crop(snapped, ow, cw, ch), ref, cw, ch, ow, oh, mask, inp.w, inp.h);
+      for (const key of Object.keys(out)) out[key] += o[key];
+    }
     for (const [name, buf] of [['fast', fastOut], ['snap', snapped]]) {
       const o = crop(buf, ow, cw, ch);
       sums[name][0] += psnr(o, ref, cw, ch); sums[name][1] += ssim(o, ref, cw, ch); sums[name][2] += gmsd(o, ref, cw, ch);
@@ -121,7 +148,14 @@ async function main(argv) {
   console.log(`step makes the backdrop exactly 255 (share above 99%): ${sa.share255 > 99 ? 'yes' : 'no'} (${sb.share255.toFixed(2)}% -> ${sa.share255.toFixed(2)}%); passes the quality gate at ${size} px: ${pass ? 'yes' : 'no'}`);
   const share = changedTotal ? (100 * changedOutside) / changedTotal : 0;
   console.log(`pixels changed by the step: ${changedTotal}; inside the eroded backdrop region ${changedInside}; outside it ${changedOutside} (${share.toFixed(2)}% of all changed)`);
+  if (wantChanged) {
+    const n = Math.max(1, out.count);
+    console.log('| changed pixels outside the eroded region | count | mean abs error before | mean abs error after | share with a larger error (%) | share with a real-white reference (%) |');
+    console.log('|---|---|---|---|---|---|');
+    console.log(`| ${size} px | ${out.count} | ${(out.errBefore / n).toFixed(3)} | ${(out.errAfter / n).toFixed(3)} | ${((100 * out.worse) / n).toFixed(2)} | ${((100 * out.realWhite) / n).toFixed(2)} |`);
+    console.log(`the step moves those pixels closer to the reference on average: ${out.errAfter < out.errBefore ? 'yes' : 'no'} (${(out.errBefore / n).toFixed(3)} -> ${(out.errAfter / n).toFixed(3)})`);
+  }
 }
 
 if (require.main === module) main(process.argv.slice(2)).catch((e) => { console.error(e); process.exit(1); });
-module.exports = { snap, changedSplit, GATE };
+module.exports = { snap, changedSplit, outsideStats, GATE };
