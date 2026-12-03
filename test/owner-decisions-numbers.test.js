@@ -471,6 +471,9 @@ function whiteSnapVariant800Problems(row, doc) {
   });
   const exact = cells.filter((c) => /^\d+$/.test(c[0]) && Number(c[2]) === 100).length;
   if (exact !== 5) problems.push(`row 13 says five variants make the backdrop exactly 255, the table has ${exact}`);
+  const names = cells.filter((c) => /^\d+$/.test(c[0]) && Number(c[2]) === 100).map((c) => `${c[0]}/${c[1]}`).join(', ');
+  if (names !== '248/3 x 3, 248/5 x 5, 248/7 x 7, 252/3 x 3, 252/5 x 5') problems.push(`the table's exactly-255 variants are ${names}, row 13 names threshold 248 at any window and 252 with window 3 or 5`);
+  if (!row.includes('(threshold 248 at any window, threshold 252 with window 3 or 5)')) problems.push('row 13 does not name the five variants as threshold 248 at any window and 252 with window 3 or 5');
   const passing = cells.filter((c) => /^\d+$/.test(c[0]) && c[6] === 'yes').length;
   if (passing !== 9) problems.push(`row 13 says all nine variants pass the gate, the table has ${passing}`);
   return problems;
@@ -482,7 +485,8 @@ test('the BL114 figures in row 13 match the table of docs/COLOR.md (BL114)', () 
 
 test('a changed BL114 figure is reported (BL114)', () => {
   assert.deepStrictEqual(whiteSnapVariant800Problems(row13.replace('8.25% of all changed', '8.26% of all changed'), colorDoc), ['248 / 3 x 3: row 13 says 8.26, table gives 8.25']);
-  assert.deepStrictEqual(whiteSnapVariant800Problems(row13, colorDoc.replace('| 252 | 7 x 7 | 99.99 |', '| 252 | 7 x 7 | 100.00 |')), ['row 13 says five variants make the backdrop exactly 255, the table has 6']);
+  assert.deepStrictEqual(whiteSnapVariant800Problems(row13, colorDoc.replace('| 252 | 7 x 7 | 99.99 |', '| 252 | 7 x 7 | 100.00 |')), ['row 13 says five variants make the backdrop exactly 255, the table has 6', "the table's exactly-255 variants are 248/3 x 3, 248/5 x 5, 248/7 x 7, 252/3 x 3, 252/5 x 5, 252/7 x 7, row 13 names threshold 248 at any window and 252 with window 3 or 5"]);
+  assert.deepStrictEqual(whiteSnapVariant800Problems(row13.replace('252 with window 3 or 5', '252 with window 7 or 9'), colorDoc), ['row 13 does not name the five variants as threshold 248 at any window and 252 with window 3 or 5']);
   assert.deepStrictEqual(whiteSnapVariant800Problems(row13, colorDoc.replace('| 254 | 7 x 7 | 98.74 | 0.1856 | -0.00010 | -0.00002 | yes |', '| 254 | 7 x 7 | 98.74 | 0.1856 | -0.00010 | -0.00002 | no |')), ['row 13 says all nine variants pass the gate, the table has 8']);
 });
 
