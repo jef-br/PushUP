@@ -46,6 +46,7 @@ saturated green, which also shifts by 10 to 14 bytes in the interior.
 - [Where the white-snap step makes pixels worse (BL111, 2026-12-02)](#where-the-white-snap-step-makes-pixels-worse-bl111-2026-12-02)
 - [White-snap threshold and window (BL112, 2026-12-03)](#white-snap-threshold-and-window-bl112-2026-12-03): nine variants of the step: which pass the gate and make the backdrop exactly 255?
 - [Kinds of worse pixels (BL113, 2026-12-03)](#kinds-of-worse-pixels-bl113-2026-12-03): are the far worse pixels product whites or missed backdrop?
+- [White-snap threshold and window at 800 px (BL114, 2026-12-03)](#white-snap-threshold-and-window-at-800-px-bl114-2026-12-03): the nine variants at 800 px: same verdict as at 400 px?
 - [Sizes between 400 and 800 (BL75, 2026-11-27)](#sizes-between-400-and-800-bl75-2026-11-27): `fast` against Lanczos at 500, 600 and 700 px input
 - [Summary: flat coloured backdrops (BL66, 2026-11-26)](#summary-flat-coloured-backdrops-bl66-2026-11-26): one table of every coloured-backdrop condition; start here for coloured backdrops
 
@@ -796,6 +797,26 @@ Question: BL111 found that the pixels the white-snap step makes worse sit mostly
 - **Result:** most of the worse pixels over 8 px are product whites: 73.68% at 400 px and 96.46% at 800 px; missed backdrop holds 2.28% and 1.05%, and a reference below 252 holds 24.04% and 2.49%. The better pixels there are product whites too (64.22% and 95.50%), and at 400 px also missed backdrop (35.76%). Per kind, the mean error decrease of the product whites that get better (0.852 at 400 px, 0.762 at 800 px) is about twice the mean increase of those that get worse (0.444, 0.415), and 3.7 times as many get better as worse at both sizes (54365 against 14787; 63774 against 17220).
 - **Reading:** the far "worse" pixels are not mainly backdrop the flood fill missed: they are white parts of the product, where the step both helps (more pixels, larger gain) and hurts. The product whites gain more than they lose (the per-kind figures above); whether a stricter window would protect them without giving up those gains was not measured here. The 24.04% at 400 px with a reference below 252 are pixels where `fast` output was at least 252 but the reference is darker; their mean increase is the largest (0.968), and almost none of them get better (24 pixels).
 - **Limits:** `fast` only, sub20 (16 images), JPEG q85, 400 and 800 px, one candidate step (252, 5 x 5); a white product that touches the frame edge counts as missed backdrop (the border component), so the product-white share is a lower bound; "white" is judged on the 1000 px reference, which has its own noise; no viewing test.
+
+### White-snap threshold and window at 800 px (BL114, 2026-12-03)
+
+Question: BL112 measured nine variants of the white-snap step at 400 px only; the margins differ by size (BL104, BL107), so a variant that passes at 400 px is not shown to pass at 800 px. `node bench/white-snap.js --size 800 --threshold T --window W` (CPU, `fast`) for T in 248, 252, 254 and W in 3, 5, 7, on the 16 usable images of `bench/out/sub20` (4 skipped; same inputs, region and metrics as BL104 and BL112). Nine runs (the script does not share the model output across variants), about 40 s each. The 252 / 5 x 5 run is the BL104 variant and reproduces its 800 px figures (PSNR +0.1922 dB, SSIM -0.00015, GMSD 0.00000, 5.28% of the changed pixels outside the region). Plain `fast` for reference: PSNR 36.9662 dB, SSIM 0.96148, GMSD 0.04733.
+
+| threshold | window | share exactly 255 in the eroded backdrop after the step (%) | PSNR difference (dB, limit >= -0.02) | SSIM difference (limit >= -0.001) | GMSD difference (limit <= 0.001) | passes the gate | changed pixels outside the backdrop region (% of all changed) |
+|---|---|---|---|---|---|---|---|
+| 248 | 3 x 3 | 100.00 | 0.1951 | -0.00016 | 0.00041 | yes | 8.25 |
+| 248 | 5 x 5 | 100.00 | 0.1940 | -0.00015 | 0.00003 | yes | 6.62 |
+| 248 | 7 x 7 | 100.00 | 0.1901 | -0.00017 | 0.00000 | yes | 5.01 |
+| 252 | 3 x 3 | 100.00 | 0.1949 | -0.00013 | -0.00006 | yes | 6.93 |
+| 252 | 5 x 5 | 100.00 | 0.1922 | -0.00015 | 0.00000 | yes | 5.28 |
+| 252 | 7 x 7 | 99.99 | 0.1887 | -0.00015 | -0.00003 | yes | 3.64 |
+| 254 | 3 x 3 | 99.83 | 0.1894 | -0.00012 | -0.00003 | yes | 3.93 |
+| 254 | 5 x 5 | 99.41 | 0.1874 | -0.00010 | -0.00002 | yes | 2.58 |
+| 254 | 7 x 7 | 98.74 | 0.1856 | -0.00010 | -0.00002 | yes | 1.61 |
+
+- **Result:** all nine variants pass the quality gate at 800 px (PSNR +0.1856 to +0.1951 dB, SSIM -0.00010 to -0.00017, GMSD -0.00006 to +0.00041), so the set of variants that pass is the same as at 400 px (all nine). Five make the backdrop exactly 255 (100.00%): threshold 248 at every window, and threshold 252 with windows 3 and 5. At 400 px six did: here 252 / 7 x 7 leaves 0.01% off 255 (99.99%). The three with threshold 254 leave 0.17% (3 x 3), 0.59% (5 x 5) and 1.26% (7 x 7) off 255 (99.83%, 99.41%, 98.74%); the last is under the 99% line the script uses for "makes the backdrop exactly 255". The changed pixels outside the backdrop region are fewer than at 400 px for every variant: 8.25% of all changed pixels at 248 / 3 x 3, 5.28% at the BL104 variant, 1.61% at 254 / 7 x 7.
+- **Reading:** at 800 px the PSNR gain is about 0.19 dB for every variant (spread 0.010 dB), against 0.07 to 0.08 dB at 400 px, and the only GMSD rise near a limit is again 248 / 3 x 3 (+0.00041, 0.00059 inside the limit). A larger window and a higher threshold again change fewer pixels outside the backdrop, and also leave more of the backdrop off 255. If one rule has to serve both sizes, the variants that make the backdrop exactly 255 at both are threshold 248 (any window) and threshold 252 with window 3 or 5; of those, 252 / 5 x 5 (the BL104 candidate) changes fewer pixels outside the backdrop than 252 / 3 x 3 and than 248 / 5 x 5 (5.28% against 6.93% and 6.62% at 800 px). Which rule, if any, to ship is the owner's decision (row 13).
+- **Limits:** `fast` only, sub20 (16 images), JPEG q85, 800 px, backdrop forced to exactly 255 by the script, nine variants out of a continuous space; the share outside the region counts changed pixels, not whether they got better or worse; no viewing test; 600 px and the 60-image set (BL115) not covered here.
 
 ### Sizes between 400 and 800 (BL75, 2026-11-27)
 
