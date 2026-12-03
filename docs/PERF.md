@@ -589,7 +589,7 @@ runner can be much slower than this table; the 5x rule is a minimum, not a promi
 
 ## Test suite time (BL6)
 
-Where the time of `npm test` goes (refreshed by BL117). Measured 2026-12-03 with `node scripts/test-times.js`, 4 vCPU, no `PUSHUP_DEVICE` / `PUSHUP_QUALITY` set (see below): each of the 120 files runs alone in its own `node --test` process, one at a time, one run per file (the first measurement, BL6, was made by hand on 2026-11-19 with 458 tests and 172 s). A file's time includes starting Node and loading the model session. The shares are of the sum of the files, 249.2 s; `npm test` (all files together, 745 tests before this task's two new files, 8 skipped) took about 265 s the same day on the same machine, so running the files together was slower than one by one here (each model call already uses all cores, so files running at the same time slow each other down), not faster.
+Where the time of `npm test` goes (refreshed by BL117). Measured 2026-12-03 with `node scripts/test-times.js`, 4 vCPU, no `PUSHUP_DEVICE` / `PUSHUP_QUALITY` set (see below): each of the 120 files runs alone in its own `node --test` process, one at a time, one run per file (the first measurement, BL6, was made by hand on 2026-11-19 with 458 tests and 172 s). A file's time includes starting Node and loading the model session. The shares are of the sum of the files, 249.2 s; `npm test` (all files together, 745 tests, 8 skipped) took about 265 s the same day on the same machine, so running the files together was slower than one by one here (each model call already uses all cores, so files running at the same time slow each other down), not faster.
 
 | Test file | Seconds | Share |
 | --- | ---: | ---: |
@@ -718,10 +718,10 @@ Where the time of `npm test` goes (refreshed by BL117). Measured 2026-12-03 with
 
 The five slowest files take 80.2 s of 249.2 s (32%); the other 115 files take the rest, most of them under 2 s. Why each of the five is slow (read from the files):
 
-- `bench-run-grey-step.test.js` (24.5 s): starts `bench/grey-step.js` as a child process 8 times; the three real runs (`--dir` on two generated images, `--size 800`, `--quality fast`) each load the model in a fresh process and upscale two images, the bad-flag cases exit before the model loads.
-- `device.test.js` (15.2 s): `_run` is called on a 400×300 image 9 times in the file (one of them in a `before` hook for the reference), each a full `fast` or `high` model pass (the Remacri model, 67 MB, is loaded in the `high` cases).
+- `bench-run-grey-step.test.js` (24.5 s): starts `bench/grey-step.js` as a child process many times; the bad-flag cases exit before the model loads, but seven runs on two generated images (`--dir` alone, `--size 800`, `--quality fast`, `--region`, `--region --changed`, `--changed`, `--t 3`) each load the model in a fresh process and upscale both images.
+- `device.test.js` (15.2 s): `_run` appears at 9 call sites on a 400×300 image; two of them (bad `PUSHUP_QUALITY` / `PUSHUP_DEVICE` values) reject before any inference, the others each run a full model pass, and a lazy `fastRef()` helper adds one `fast` reference pass on first use; the `high` case loads Remacri (67 MB).
 - `bench-run-white-quality.test.js` (13.8 s): one child process of `bench/white.js --quality high`, which loads Remacri and runs it on CPU (the file's own comment: about 10 s).
-- `upscale.test.js` (13.5 s): 14 `upscale` calls on generated images up to 800 px, in one process (the model session is loaded once).
+- `upscale.test.js` (13.5 s): many real `upscale` calls on generated images in one process (the model session is loaded once): for example the row-padding test calls it 9 times (3 widths: one reference and two padded variants each), the concurrent-calls test runs two at once; the bad-size and bad-argument cases reject before the model runs.
 - `bench-run-pad.test.js` (13.2 s): starts `bench/pad.js` twice as a child process (`--limit 2`, `--limit 1`); each loads the model and scores the padded and unpadded variants.
 
 Do not export `PUSHUP_DEVICE=cpu` for the whole suite when you time it: `device.test.js` "a GPU that fails while running falls back to CPU and retries" fails with it set, because that test stubs a GPU attempt.
