@@ -37,6 +37,54 @@ test('snap sets pixels to 255 only when the whole 5 x 5 neighbourhood is >= 252 
   assert.strictEqual(n, changed);
 });
 
+test('snap takes a threshold and a window (BL112)', () => {
+  const w = 12, h = 12;
+  const mk = () => image(w, h, (x, y) => (x === 9 && y === 6 ? [249, 255, 255] : [250, 250, 250]));
+  const px = (d, x, y) => [...d.subarray((y * w + x) * 3, (y * w + x) * 3 + 3)];
+  const a = mk(); // defaults: 250 is below 252, nothing changes
+  assert.strictEqual(snap(a, w, h), 0);
+  assert.deepStrictEqual(px(a, 5, 5), [250, 250, 250]);
+  const b = mk(); // threshold 248, window 3: 249 counts as white too, so every pixel with a full 3 x 3 neighbourhood in the image snaps
+  assert.ok(snap(b, w, h, 248, 3) > 0);
+  assert.deepStrictEqual(px(b, 1, 1), [255, 255, 255]); // 3 x 3 fits in the image
+  assert.deepStrictEqual(px(b, 0, 1), [250, 250, 250]); // frame edge
+  const c = mk(); // threshold 250, window 3: the 249 pixel and its 3 x 3 neighbourhood stay, a pixel 2 px away snaps
+  snap(c, w, h, 250, 3);
+  assert.deepStrictEqual(px(c, 9, 6), [249, 255, 255]);
+  assert.deepStrictEqual(px(c, 8, 6), [250, 250, 250]);
+  assert.deepStrictEqual(px(c, 7, 6), [255, 255, 255]);
+  const d = mk(); // window 7 (radius 3) needs 3 px of margin: pixel (2,2) stays, (3,3) snaps unless the 249 pixel is within 3 px
+  snap(d, w, h, 250, 7);
+  assert.deepStrictEqual(px(d, 2, 2), [250, 250, 250]);
+  assert.deepStrictEqual(px(d, 3, 3), [255, 255, 255]);
+  assert.deepStrictEqual(px(d, 6, 6), [250, 250, 250]); // 3 px from the 249 pixel: its window holds it
+});
+
+test('--threshold and --window: bad values exit 1 with one stderr line before any model loads (BL112)', () => {
+  for (const args of [['--threshold', '199'], ['--threshold', '255'], ['--threshold', 'x'], ['--threshold', '2.5'], ['--window', '4'], ['--window', '2'], ['--window', '11'], ['--window', 'x'], ['--window']]) {
+    const r = run(args);
+    assert.strictEqual(r.status, 1, `${args}: status ${r.status}`);
+    assert.strictEqual(r.stderr.trim().split('\n').length, 1, `${args}: ${r.stderr}`);
+    assert.strictEqual(r.stdout, '');
+  }
+});
+
+test('a run with --threshold and --window names the variant; the defaults print the old output (BL112)', async () => {
+  const dir = path.join(tmp, 'imgs-variant');
+  fs.mkdirSync(dir);
+  const w = 500, h = 400;
+  await sharp(image(w, h, (x, y) => (x > 150 && x < 350 && y > 120 && y < 280 ? [200, 40, 40] : [255, 255, 255])), { raw: { width: w, height: h, channels: 3 } }).png().toFile(path.join(dir, 'a.png'));
+  const plain = run(['--dir', dir]);
+  const same = run(['--dir', dir, '--threshold', '252', '--window', '5']);
+  assert.strictEqual(same.status, 0, same.stderr);
+  assert.strictEqual(same.stdout, plain.stdout);
+  const v = run(['--dir', dir, '--threshold', '248', '--window', '3']);
+  assert.strictEqual(v.status, 0, v.stderr);
+  const lines = v.stdout.trim().split('\n');
+  assert.strictEqual(lines[0], 'variant: threshold 248, window 3 x 3');
+  assert.match(lines[1], /^images: 1; used: 1;/);
+});
+
 test('changedSplit counts changed pixels inside and outside the mask', () => {
   const before = Buffer.alloc(4 * 2 * 3, 250), after = Buffer.from(before);
   after.fill(255, 0, 3); // output pixel (0,0) changed
