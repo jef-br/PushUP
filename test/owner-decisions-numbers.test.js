@@ -397,6 +397,34 @@ test('a changed BL111 figure is reported (BL111)', () => {
   assert.deepStrictEqual(whiteSnapWorseProblems(row13.replace('18.39%', '18.40%'), colorDoc), ['worse share: row 13 says 18.40, table gives 18.39']);
 });
 
+// BL112: row 13 quotes the share of changed pixels outside the backdrop region for three of the nine variants; the COLOR.md table has the same cells.
+function whiteSnapVariantProblems(row, doc) {
+  const sec = section(doc, '### White-snap threshold and window (BL112, 2026-12-03)');
+  const m = /are ([\d.]+)% of all changed for 248 \/ 3 x 3, ([\d.]+)% for the 252 \/ 5 x 5 candidate and ([\d.]+)% for 254 \/ 7 x 7 \(the 254 variants leave ([\d.]+)% to ([\d.]+)% of the backdrop off 255\)/.exec(row);
+  if (!m) return ['row 13 has no BL112 sentence'];
+  const cells = rowsOf(sec);
+  const get = (t, w) => {
+    const r = cells.find((c) => c[0] === t && c[1] === w);
+    if (!r) throw new Error(`BL112 table row not found: ${t} ${w}`);
+    return r;
+  };
+  const problems = [];
+  [['248 / 3 x 3', m[1], get('248', '3 x 3')[7]], ['252 / 5 x 5', m[2], get('252', '5 x 5')[7]], ['254 / 7 x 7', m[3], get('254', '7 x 7')[7]],
+    ['254 / 3 x 3 off 255', m[4], (100 - Number(get('254', '3 x 3')[2])).toFixed(2)], ['254 / 7 x 7 off 255', m[5], (100 - Number(get('254', '7 x 7')[2])).toFixed(2)]].forEach(([n, got, tbl]) => {
+    if (Number(got) !== Number(tbl)) problems.push(`${n}: row 13 says ${got}, table gives ${tbl}`);
+  });
+  return problems;
+}
+
+test('the BL112 figures in row 13 match the table of docs/COLOR.md (BL112)', () => {
+  assert.deepStrictEqual(whiteSnapVariantProblems(row13, colorDoc), []);
+});
+
+test('a changed BL112 figure is reported (BL112)', () => {
+  assert.deepStrictEqual(whiteSnapVariantProblems(row13.replace('15.56% of all changed', '15.57% of all changed'), colorDoc), ['248 / 3 x 3: row 13 says 15.57, table gives 15.56']);
+  assert.deepStrictEqual(whiteSnapVariantProblems(row13, colorDoc.replace('| 254 | 7 x 7 | 99.22 |', '| 254 | 7 x 7 | 99.30 |')), ['254 / 7 x 7 off 255: row 13 says 0.78, table gives 0.70']);
+});
+
 // BL105: row 13 says how many sub20 images have a near-black border region; the COLOR.md section says the same.
 function blackBackdropProblems(row, doc) {
   const sec = section(doc, '### Black backdrops (BL105, 2026-12-01)');

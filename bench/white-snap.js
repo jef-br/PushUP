@@ -1,12 +1,14 @@
 'use strict';
 // Does a white-snap step restore a pure white backdrop without hurting quality? (BL104; docs/COLOR.md "White-snap (BL104)")
-// Usage: node bench/white-snap.js [--dir bench/out/sub20] [--limit 20] [--size 400|600|800] [--changed] [--worse]
+// Usage: node bench/white-snap.js [--dir bench/out/sub20] [--limit 20] [--size 400|600|800] [--changed] [--worse] [--threshold 252] [--window 5]
 //   Inputs are built exactly as in bench/white.js (1000 px reference, cubic down to --size, JPEG q85, flood-filled border region set to 255;
 //   images whose region covers under 20% of the frame are skipped). Output: the shipped `fast` pipeline (CPU) at 1000 px.
 //   The candidate step (measured here only, not in src/): a pixel becomes (255, 255, 255) when all three channels of it and of every pixel in
 //   its 5 x 5 neighbourhood are >= 252 (pixels outside the image count as not >= 252). Reported: the share exactly 255 in the eroded backdrop
 //   region before and after the step; PSNR / SSIM / GMSD against the 1000 px reference over the whole image for `fast` and `fast` + step,
 //   with the quality gate's limits (docs/OVERNIGHT_RUN.md section 2); and where the step changed pixels (inside or outside the eroded region).
+//   --threshold <n> / --window <n> (BL112): the step's channel limit (integer 200-254, default 252) and neighbourhood side (odd, 3-9, default 5); the
+//   defaults give the output above unchanged, any other value adds one line naming the variant.
 //   --worse (BL111): for those same pixels, split by distance to the eroded region (1-2, 3-8, over 8 px, Chebyshev steps on the output grid): how many got a larger
 //   error (worse) and how many a smaller one (better), and the mean change of error per bucket.
 //   --changed (BL109): also, for the pixels the step changes OUTSIDE the eroded region, their mean absolute error against the reference before and
@@ -16,14 +18,15 @@ const path = require('node:path');
 const { checkFlags } = require('./flags');
 const { borderRegion, erode, newAcc, addMasked, summary } = require('./white');
 
-const MIN_COVER = 0.2, ERODE = 4, SNAP_MIN = 252, SNAP_RADIUS = 2;
+const MIN_COVER = 0.2, ERODE = 4, SNAP_MIN = 252, SNAP_WINDOW = 5;
 const GATE = { psnr: 0.02, ssim: 0.001, gmsd: 0.001 }; // PSNR may drop, SSIM may drop, GMSD may rise, by at most this much
 
-// The white-snap step on a packed RGB buffer (w x h), in place; returns the number of pixels it changed.
-function snap(buf, w, h) {
+// The white-snap step on a packed RGB buffer (w x h), in place; returns the number of pixels it changed. threshold / window (BL112) default to
+// SNAP_MIN = 252 and SNAP_WINDOW = 5 (the radius is (window - 1) / 2).
+function snap(buf, w, h, threshold = SNAP_MIN, window = SNAP_WINDOW) {
   const ok = new Uint8Array(w * h);
-  for (let i = 0; i < w * h; i++) ok[i] = buf[i * 3] >= SNAP_MIN && buf[i * 3 + 1] >= SNAP_MIN && buf[i * 3 + 2] >= SNAP_MIN ? 1 : 0;
-  const keep = erode(ok, w, h, SNAP_RADIUS);
+  for (let i = 0; i < w * h; i++) ok[i] = buf[i * 3] >= threshold && buf[i * 3 + 1] >= threshold && buf[i * 3 + 2] >= threshold ? 1 : 0;
+  const keep = erode(ok, w, h, (window - 1) / 2);
   let changed = 0;
   for (let i = 0; i < w * h; i++) {
     if (!keep[i]) continue;
@@ -107,7 +110,7 @@ function bucketStats(before, after, ref, cw, ch, ow, oh, mask, iw, ih) {
 async function main(argv) {
   const opt = (k, d) => { const i = argv.indexOf(k); return i < 0 ? d : argv[i + 1]; };
   const fail = (msg) => { console.error(msg); process.exit(1); };
-  const flagError = checkFlags(argv, { values: ['--dir', '--limit', '--size'], switches: ['--changed', '--worse'] });
+  const flagError = checkFlags(argv, { values: ['--dir', '--limit', '--size', '--threshold', '--window'], switches: ['--changed', '--worse'] });
   if (flagError) fail(flagError);
   { const i = process.argv.indexOf('--dir'); if (i > 0 && i === process.argv.length - 1) { console.error('--dir needs a value'); process.exit(1); } }
   const dir = path.resolve(String(opt('--dir', path.join(__dirname, 'out', 'sub20'))));
@@ -115,6 +118,10 @@ async function main(argv) {
   if (!/^\d+$/.test(limitArg) || Number(limitArg) < 1) fail('--limit must be a positive integer');
   if (!['400', '600', '800'].includes(sizeArg)) fail('--size must be 400, 600 or 800');
   const size = Number(sizeArg);
+  const thrArg = String(opt('--threshold', String(SNAP_MIN))), winArg = String(opt('--window', String(SNAP_WINDOW)));
+  if (!/^\d+$/.test(thrArg) || Number(thrArg) < 200 || Number(thrArg) > 254) fail('--threshold must be an integer from 200 to 254');
+  if (!/^\d+$/.test(winArg) || Number(winArg) < 3 || Number(winArg) > 9 || Number(winArg) % 2 === 0) fail('--window must be an odd integer from 3 to 9');
+  const threshold = Number(thrArg), window = Number(winArg);
   let stat = null;
   try { stat = fs.statSync(dir); } catch { /* reported below */ }
   if (!stat) fail(`${dir} does not exist; run bash bench/fetch_testset.sh`);
@@ -146,7 +153,7 @@ async function main(argv) {
     const IL = Math.max(inp.w, inp.h), ow = Math.round((inp.w * 1000) / IL), oh = Math.round((inp.h * 1000) / IL);
     const [fastOut] = await upscale(inp.data, inp.w * 3, 1000 / IL);
     const snapped = Buffer.from(fastOut);
-    snap(snapped, ow, oh);
+    snap(snapped, ow, oh, threshold, window);
     addMasked(acc.before, fastOut, ow, oh, mask, inp.w, inp.h);
     addMasked(acc.after, snapped, ow, oh, mask, inp.w, inp.h);
     const split = changedSplit(fastOut, snapped, ow, oh, mask, inp.w, inp.h);
@@ -170,6 +177,7 @@ async function main(argv) {
     process.stderr.write('.');
   }
   process.stderr.write('\n');
+  if (threshold !== SNAP_MIN || window !== SNAP_WINDOW) console.log(`variant: threshold ${threshold}, window ${window} x ${window}`);
   console.log(`images: ${files.length}; used: ${used}; skipped (white region under 20% of the frame): ${skipped}; input ${size} px, output 1000 px`);
   console.log('| output | pixels | share exactly 255 (%) | share 255 in R / G / B (%) | mean luma deficit |');
   console.log('|---|---|---|---|---|');

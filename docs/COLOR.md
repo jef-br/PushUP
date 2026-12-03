@@ -44,6 +44,7 @@ saturated green, which also shifts by 10 to 14 bytes in the interior.
 - [How visible is the white shift (BL108, 2026-12-02)](#how-visible-is-the-white-shift-bl108-2026-12-02): CIELAB colour difference between 255 and `fast`'s (254, 254, 255)
 - [What the white-snap step changes outside the backdrop (BL109, 2026-12-02)](#what-the-white-snap-step-changes-outside-the-backdrop-bl109-2026-12-02): do the pixels it changes outside the backdrop move toward the reference?
 - [Where the white-snap step makes pixels worse (BL111, 2026-12-02)](#where-the-white-snap-step-makes-pixels-worse-bl111-2026-12-02)
+- [White-snap threshold and window (BL112, 2026-12-03)](#white-snap-threshold-and-window-bl112-2026-12-03): nine variants of the step: which pass the gate and make the backdrop exactly 255?
 - [Sizes between 400 and 800 (BL75, 2026-11-27)](#sizes-between-400-and-800-bl75-2026-11-27): `fast` against Lanczos at 500, 600 and 700 px input
 - [Summary: flat coloured backdrops (BL66, 2026-11-26)](#summary-flat-coloured-backdrops-bl66-2026-11-26): one table of every coloured-backdrop condition; start here for coloured backdrops
 
@@ -750,6 +751,26 @@ Question: BL109 found that 8.07% (400 px) and 11.28% (800 px) of the pixels the 
 - **Result:** the worse pixels are concentrated within 2 px of the backdrop region more than the better ones: no at both sizes (18.39% of the worse against 24.37% of the better at 400 px, 38.34% against 57.72% at 800 px). The worse pixels are instead farther out than the better ones: 28.64% of them lie over 8 px from the region at 400 px (better: 10.65%) and 41.82% at 800 px (better: 20.11%). So the step does not mainly cost detail in a rim around the backdrop in this set; the extra worse pixels are away from it.
 - **Reading:** this says where, not what. The pixels over 8 px away may be white or near-white parts of the product, or whites the flood fill did not reach (the step needs no mask); which of the two was not separated. The mean increase per worse pixel (0.425 to 0.885) is of the same order as the mean decrease per better pixel (0.726 to 0.975 at 400 px, 0.751 to 0.776 at 800 px), but lower in the over-8 px bucket (0.580 against 0.975 at 400 px, 0.425 against 0.776 at 800 px); means do not show whether single large errors exist. Shipping the step changes default output and needs the owner's decision (row 13).
 - **Limits:** `fast` only, sub20 (16 images), JPEG q85, backdrop forced to exactly 255 by the script, 400 and 800 px, one candidate step, distance on the output grid (not the input grid), three buckets; no viewing test.
+
+### White-snap threshold and window (BL112, 2026-12-03)
+
+Question: row 13 names one white-snap candidate (all channels >= 252 over a 5 x 5 window). Is a stricter or looser rule safer? `node bench/white-snap.js --size 400 --threshold T --window W` (CPU, `fast`) for T in 248, 252, 254 and W in 3, 5, 7, on the 16 usable images of `bench/out/sub20` (4 skipped; same inputs, region and metrics as BL104). The script does not share the model output across variants, so this is nine runs (about 13 s each after start-up, 2 minutes in all). The 252 / 5 x 5 run is the BL104 variant: its output is byte-identical to the script before the flags (`cmp` of the two outputs), and its figures equal BL104's (PSNR +0.0777 dB, SSIM -0.00022, GMSD -0.00006, 12.28% of the changed pixels outside the region). Plain `fast` for reference: PSNR 32.6202 dB, SSIM 0.91646, GMSD 0.09967, 0.00% of the backdrop exactly 255.
+
+| threshold | window | share exactly 255 in the eroded backdrop after the step (%) | PSNR difference (dB, limit >= -0.02) | SSIM difference (limit >= -0.001) | GMSD difference (limit <= 0.001) | passes the gate | changed pixels outside the backdrop region (% of all changed) |
+|---|---|---|---|---|---|---|---|
+| 248 | 3 x 3 | 100.00 | 0.0825 | -0.00025 | 0.00039 | yes | 15.56 |
+| 248 | 5 x 5 | 100.00 | 0.0801 | -0.00027 | -0.00006 | yes | 14.06 |
+| 248 | 7 x 7 | 100.00 | 0.0777 | -0.00029 | -0.00005 | yes | 12.57 |
+| 252 | 3 x 3 | 100.00 | 0.0794 | -0.00025 | -0.00003 | yes | 13.81 |
+| 252 | 5 x 5 | 100.00 | 0.0777 | -0.00022 | -0.00006 | yes | 12.28 |
+| 252 | 7 x 7 | 100.00 | 0.0757 | -0.00021 | -0.00005 | yes | 10.76 |
+| 254 | 3 x 3 | 99.83 | 0.0719 | -0.00012 | -0.00003 | yes | 8.34 |
+| 254 | 5 x 5 | 99.61 | 0.0712 | -0.00010 | -0.00003 | yes | 7.00 |
+| 254 | 7 x 7 | 99.22 | 0.0705 | -0.00010 | -0.00003 | yes | 5.82 |
+
+- **Result:** all nine variants pass the quality gate at 400 px (PSNR +0.0705 to +0.0825 dB, SSIM -0.00010 to -0.00029, GMSD -0.00006 to +0.00039). Six of them make the backdrop exactly 255 (100.00%): threshold 248 and threshold 252 at every window. The three with threshold 254 leave 0.17% (3 x 3), 0.39% (5 x 5) and 0.78% (7 x 7) of the backdrop off 255 (99.83%, 99.61%, 99.22%), so they do not remove the tint completely. Looser rules change more pixels outside the backdrop: 15.56% of all changed pixels at 248 / 3 x 3, 12.28% at the BL104 variant, 5.82% at 254 / 7 x 7; a larger window changes fewer of them at every threshold.
+- **Reading:** the sensitivity is small on these metrics: the PSNR gain varies by 0.012 dB across the nine and no SSIM or GMSD difference comes near its limit (the largest, GMSD +0.00039 at 248 / 3 x 3, is the only one where GMSD rises, 0.00061 inside the limit). The trade is between completeness of the backdrop (threshold 254 misses some) and reach into the product (threshold 248 with a small window touches the most). 252 with a 7 x 7 window keeps the backdrop exactly 255 and changes fewer pixels outside it than the BL104 variant (10.76% against 12.28%), at the cost of 0.002 dB of PSNR. Which rule, if any, to ship is the owner's decision (row 13).
+- **Limits:** `fast` only, sub20 (16 images), JPEG q85, 400 px, backdrop forced to exactly 255 by the script, nine variants out of a continuous space; the share outside the region counts changed pixels, not whether they got better or worse (BL109 and BL111 did that for the BL104 variant only); no viewing test.
 
 ### Sizes between 400 and 800 (BL75, 2026-11-27)
 
