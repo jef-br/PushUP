@@ -47,6 +47,7 @@ saturated green, which also shifts by 10 to 14 bytes in the interior.
 - [White-snap threshold and window (BL112, 2026-12-03)](#white-snap-threshold-and-window-bl112-2026-12-03): nine variants of the step: which pass the gate and make the backdrop exactly 255?
 - [Kinds of worse pixels (BL113, 2026-12-03)](#kinds-of-worse-pixels-bl113-2026-12-03): are the far worse pixels product whites or missed backdrop?
 - [White-snap threshold and window at 800 px (BL114, 2026-12-03)](#white-snap-threshold-and-window-at-800-px-bl114-2026-12-03): the nine variants at 800 px: same verdict as at 400 px?
+- [White-snap threshold and window on the 60-image set (BL115, 2026-12-03)](#white-snap-threshold-and-window-on-the-60-image-set-bl115-2026-12-03): the nine variants on 51 images: same verdict as on sub20?
 - [Sizes between 400 and 800 (BL75, 2026-11-27)](#sizes-between-400-and-800-bl75-2026-11-27): `fast` against Lanczos at 500, 600 and 700 px input
 - [Summary: flat coloured backdrops (BL66, 2026-11-26)](#summary-flat-coloured-backdrops-bl66-2026-11-26): one table of every coloured-backdrop condition; start here for coloured backdrops
 
@@ -817,6 +818,26 @@ Question: BL112 measured nine variants of the white-snap step at 400 px only; th
 - **Result:** all nine variants pass the quality gate at 800 px (PSNR +0.1856 to +0.1951 dB, SSIM -0.00010 to -0.00017, GMSD -0.00006 to +0.00041), so the set of variants that pass is the same as at 400 px (all nine). Five make the backdrop exactly 255 (100.00%): threshold 248 at every window, and threshold 252 with windows 3 and 5. At 400 px six did: here 252 / 7 x 7 leaves 0.01% off 255 (99.99%). The three with threshold 254 leave 0.17% (3 x 3), 0.59% (5 x 5) and 1.26% (7 x 7) off 255 (99.83%, 99.41%, 98.74%); the last is under the 99% line the script uses for "makes the backdrop exactly 255". The changed pixels outside the backdrop region are fewer than at 400 px for every variant: 8.25% of all changed pixels at 248 / 3 x 3, 5.28% at the BL104 variant, 1.61% at 254 / 7 x 7.
 - **Reading:** at 800 px the PSNR gain is about 0.19 dB for every variant (spread 0.010 dB), against 0.07 to 0.08 dB at 400 px, and the only GMSD rise near a limit is again 248 / 3 x 3 (+0.00041, 0.00059 inside the limit). A larger window and a higher threshold again change fewer pixels outside the backdrop; the higher thresholds (254, and 252 with window 7) also leave some of the backdrop off 255. If one rule has to serve both sizes, the variants that make the backdrop exactly 255 at both are threshold 248 (any window) and threshold 252 with window 3 or 5; among those, the share of changed pixels outside the backdrop at 800 px runs from 8.25% (248 / 3 x 3) to 5.01% (248 / 7 x 7), with 5.28% for 252 / 5 x 5 (the BL104 candidate); at 400 px the same five rows run from 15.56% to 12.28%, with 248 / 7 x 7 at 12.57% (BL112), so no one of them is lowest at both sizes. Which rule, if any, to ship is the owner's decision (row 13).
 - **Limits:** `fast` only, sub20 (16 images), JPEG q85, 800 px, backdrop forced to exactly 255 by the script, nine variants out of a continuous space; the share outside the region counts changed pixels, not whether they got better or worse; no viewing test; 600 px and the 60-image set (BL115) not covered here.
+
+### White-snap threshold and window on the 60-image set (BL115, 2026-12-03)
+
+Question: BL112 measured nine variants of the white-snap step on the 16 usable sub20 images; the margins that separate them are small (for instance GMSD +0.00039 at 248 / 3 x 3 against a limit of 0.001). Do the same variants pass, and make the backdrop exactly 255, on the 60-image set? `node bench/white-snap.js --dir bench/out/set --size 400 --threshold T --window W` (CPU, `fast`) for T in 248, 252, 254 and W in 3, 5, 7: 60 images, 51 used, 9 skipped (white region under 20% of the frame; the same 51 as BL107). Nine runs (the script does not share the model output across variants), about 45 s each. The 252 / 5 x 5 run reproduces BL107's 400 px figures (PSNR +0.0776 dB, SSIM -0.00020, GMSD -0.00006). Plain `fast` for reference: PSNR 31.4293 dB, SSIM 0.90860, GMSD 0.10936.
+
+| threshold | window | share exactly 255 in the eroded backdrop after the step (%) | PSNR difference (dB, limit >= -0.02) | SSIM difference (limit >= -0.001) | GMSD difference (limit <= 0.001) | passes the gate | changed pixels outside the backdrop region (% of all changed) |
+|---|---|---|---|---|---|---|---|
+| 248 | 3 x 3 | 100.00 | 0.0848 | -0.00025 | 0.00033 | yes | 15.48 |
+| 248 | 5 x 5 | 100.00 | 0.0818 | -0.00024 | -0.00005 | yes | 14.08 |
+| 248 | 7 x 7 | 100.00 | 0.0789 | -0.00026 | -0.00004 | yes | 12.67 |
+| 252 | 3 x 3 | 100.00 | 0.0795 | -0.00023 | -0.00003 | yes | 13.82 |
+| 252 | 5 x 5 | 100.00 | 0.0776 | -0.00020 | -0.00006 | yes | 12.34 |
+| 252 | 7 x 7 | 100.00 | 0.0756 | -0.00020 | -0.00005 | yes | 10.87 |
+| 254 | 3 x 3 | 99.82 | 0.0721 | -0.00011 | -0.00003 | yes | 8.52 |
+| 254 | 5 x 5 | 99.59 | 0.0715 | -0.00010 | -0.00003 | yes | 7.21 |
+| 254 | 7 x 7 | 99.21 | 0.0709 | -0.00009 | -0.00003 | yes | 6.04 |
+
+- **Result:** all nine variants pass the quality gate on the 60-image set (PSNR +0.0709 to +0.0848 dB, SSIM -0.00009 to -0.00026, GMSD -0.00006 to +0.00033), the same as on sub20 (BL112). The same six make the backdrop exactly 255 (100.00%): threshold 248 and threshold 252 at every window. The three with threshold 254 leave 0.18% (3 x 3), 0.41% (5 x 5) and 0.79% (7 x 7) off 255 (99.82%, 99.59%, 99.21%), against 0.17%, 0.39% and 0.78% on sub20. The changed pixels outside the backdrop region run from 15.48% of all changed pixels at 248 / 3 x 3 to 6.04% at 254 / 7 x 7, with 12.34% for the BL104 variant (sub20: 15.56%, 5.82%, 12.28%). No variant differs from sub20 in whether it passes or makes the backdrop exactly 255.
+- **Reading:** on 51 images the picture of BL112 holds: the PSNR gain varies by 0.014 dB across the nine, the largest GMSD rise is again 248 / 3 x 3 (+0.00033, 0.00067 inside the limit), and a larger window or a higher threshold changes fewer pixels outside the backdrop and, for threshold 254, leaves more of the backdrop off 255. Every figure of the table is within 0.25 percentage point of its sub20 counterpart in the two share columns and within 0.0023 dB in PSNR gain. Which rule, if any, to ship is the owner's decision (row 13).
+- **Limits:** `fast` only, 400 px only (800 px: BL114, sub20 only), JPEG q85, backdrop forced to exactly 255 by the script, nine variants out of a continuous space; the share outside the region counts changed pixels, not whether they got better or worse; no viewing test.
 
 ### Sizes between 400 and 800 (BL75, 2026-11-27)
 
