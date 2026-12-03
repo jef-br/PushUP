@@ -375,6 +375,28 @@ test('a changed BL109 figure is reported (BL109)', () => {
   assert.deepStrictEqual(whiteSnapOutsideProblems(row13, colorDoc.replace('| 867944 | 1.109 | 0.398 |', '| 867944 | 1.109 | 0.399 |')), ['error after: row 13 says 0.398, table gives 0.399']);
 });
 
+// BL111: row 13 quotes the share of worse and better pixels within 2 px of the backdrop at 400 px; the COLOR.md table has the same cells.
+function whiteSnapWorseProblems(row, doc) {
+  const sec = section(doc, '### Where the white-snap step makes pixels worse (BL111, 2026-12-02)');
+  const m = /([\d.]+)% lie within 2 px of the backdrop region at 400 px against ([\d.]+)% of the pixels it makes better \(BL111/.exec(row);
+  if (!m) return ['row 13 has no BL111 sentence'];
+  const r = rowsOf(sec).find((c) => c[0] === '1-2 px');
+  if (!r) throw new Error('BL111 table row not found: 1-2 px');
+  const problems = [];
+  [['worse share', m[1], r[2]], ['better share', m[2], r[5]]].forEach(([n, got, tbl]) => {
+    if (Number(got) !== Number(tbl)) problems.push(`${n}: row 13 says ${got}, table gives ${tbl}`);
+  });
+  return problems;
+}
+
+test('the BL111 figures in row 13 match the 400 px table of docs/COLOR.md (BL111)', () => {
+  assert.deepStrictEqual(whiteSnapWorseProblems(row13, colorDoc), []);
+});
+
+test('a changed BL111 figure is reported (BL111)', () => {
+  assert.deepStrictEqual(whiteSnapWorseProblems(row13.replace('18.39%', '18.40%'), colorDoc), ['worse share: row 13 says 18.40, table gives 18.39']);
+});
+
 // BL105: row 13 says how many sub20 images have a near-black border region; the COLOR.md section says the same.
 function blackBackdropProblems(row, doc) {
   const sec = section(doc, '### Black backdrops (BL105, 2026-12-01)');
