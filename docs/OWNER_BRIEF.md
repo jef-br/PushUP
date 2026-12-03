@@ -26,7 +26,7 @@ Two-minute version of [OWNER_DECISIONS.md](OWNER_DECISIONS.md), as of its last-u
 
 **12 — Package licences** ([row 12](OWNER_DECISIONS.md)). How should the npm package declare its licences, given that it ships the non-commercial Remacri model? The row gives options (a) to (c). Unblocks no open task. Default: unchanged.
 
-**13 — Colour noise and a post-step** ([row 13](OWNER_DECISIONS.md)). Leave it, or ship a grey-preserving post-step? Names no task; a yes to the post-step has a run write one. Default: leave it.
+**13 — Colour noise and a post-step** ([row 13](OWNER_DECISIONS.md)). Leave it, or ship a grey-preserving post-step? Unblocks no open task; a yes to the post-step has a run write a task. Default: leave it.
 
 **14 — Tile pad in `high`** ([row 14](OWNER_DECISIONS.md)). Leave it (the row's recommendation) or choose a larger pad? Unblocks no open task. Default: unchanged.
 
