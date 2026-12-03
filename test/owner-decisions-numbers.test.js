@@ -490,6 +490,38 @@ test('a changed BL114 figure is reported (BL114)', () => {
   assert.deepStrictEqual(whiteSnapVariant800Problems(row13, colorDoc.replace('| 254 | 7 x 7 | 98.74 | 0.1856 | -0.00010 | -0.00002 | yes |', '| 254 | 7 x 7 | 98.74 | 0.1856 | -0.00010 | -0.00002 | no |')), ['row 13 says all nine variants pass the gate, the table has 8']);
 });
 
+// BL115: row 13 quotes three of the nine 60-image-set variants; the COLOR.md table has the same cells, and the set of variants named is pinned.
+function whiteSnapVariantSetProblems(row, doc) {
+  const sec = section(doc, '### White-snap threshold and window on the 60-image set (BL115, 2026-12-03)');
+  const m = /on the 60-image set \(51 images used; BL115\) all nine variants pass the gate at 400 px and the same six make the backdrop exactly 255 \(threshold 248 or 252 at any window; the changed pixels outside the backdrop region are ([\d.]+)% of all changed for 248 \/ 3 x 3, ([\d.]+)% for 252 \/ 5 x 5 and ([\d.]+)% for 254 \/ 7 x 7\)/.exec(row);
+  if (!m) return ['row 13 has no BL115 sentence'];
+  const cells = rowsOf(sec).filter((c) => /^\d+$/.test(c[0]));
+  const get = (t, w) => {
+    const r = cells.find((c) => c[0] === t && c[1] === w);
+    if (!r) throw new Error(`BL115 table row not found: ${t} ${w}`);
+    return r;
+  };
+  const problems = [];
+  [['248 / 3 x 3', m[1], get('248', '3 x 3')[7]], ['252 / 5 x 5', m[2], get('252', '5 x 5')[7]], ['254 / 7 x 7', m[3], get('254', '7 x 7')[7]]].forEach(([n, got, tbl]) => {
+    if (Number(got) !== Number(tbl)) problems.push(`${n}: row 13 says ${got}, table gives ${tbl}`);
+  });
+  const names = cells.filter((c) => Number(c[2]) === 100).map((c) => `${c[0]}/${c[1]}`).join(', ');
+  if (names !== '248/3 x 3, 248/5 x 5, 248/7 x 7, 252/3 x 3, 252/5 x 5, 252/7 x 7') problems.push(`the table's exactly-255 variants are ${names}, row 13 names threshold 248 or 252 at any window`);
+  const passing = cells.filter((c) => c[6] === 'yes').length;
+  if (cells.length !== 9 || passing !== 9) problems.push(`row 13 says all nine variants pass the gate, the table has ${passing} of ${cells.length}`);
+  return problems;
+}
+
+test('the BL115 figures in row 13 match the table of docs/COLOR.md (BL115)', () => {
+  assert.deepStrictEqual(whiteSnapVariantSetProblems(row13, colorDoc), []);
+});
+
+test('a changed BL115 figure or variant set is reported (BL115)', () => {
+  assert.deepStrictEqual(whiteSnapVariantSetProblems(row13.replace('15.48% of all changed', '15.49% of all changed'), colorDoc), ['248 / 3 x 3: row 13 says 15.49, table gives 15.48']);
+  assert.deepStrictEqual(whiteSnapVariantSetProblems(row13, colorDoc.replace('| 254 | 3 x 3 | 99.82 |', '| 254 | 3 x 3 | 100.00 |')), ["the table's exactly-255 variants are 248/3 x 3, 248/5 x 5, 248/7 x 7, 252/3 x 3, 252/5 x 5, 252/7 x 7, 254/3 x 3, row 13 names threshold 248 or 252 at any window"]);
+  assert.deepStrictEqual(whiteSnapVariantSetProblems(row13.replace('threshold 248 or 252 at any window', 'threshold 248 at any window'), colorDoc), ['row 13 has no BL115 sentence']);
+});
+
 // BL105: row 13 says how many sub20 images have a near-black border region; the COLOR.md section says the same.
 function blackBackdropProblems(row, doc) {
   const sec = section(doc, '### Black backdrops (BL105, 2026-12-01)');
