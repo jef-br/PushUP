@@ -425,6 +425,35 @@ test('a changed BL112 figure is reported (BL112)', () => {
   assert.deepStrictEqual(whiteSnapVariantProblems(row13, colorDoc.replace('| 254 | 7 x 7 | 99.22 |', '| 254 | 7 x 7 | 99.30 |')), ['254 / 7 x 7 off 255: row 13 says 0.78, table gives 0.70']);
 });
 
+// BL113: row 13 quotes the share of product-white and missed-backdrop pixels among the worse ones over 8 px; the COLOR.md tables have the same cells.
+function whiteSnapKindProblems(row, doc) {
+  const sec = section(doc, '### Kinds of worse pixels (BL113, 2026-12-03)');
+  const m = /([\d.]+)% have a product-white reference at 400 px and ([\d.]+)% at 800 px, against ([\d.]+)% and ([\d.]+)% for backdrop the flood fill missed \(BL113/.exec(row);
+  if (!m) return ['row 13 has no BL113 sentence'];
+  const a = sec.indexOf('800 px input:');
+  const pick = (part, kind) => {
+    const r = rowsOf(part).find((c) => c[0] === kind);
+    if (!r) throw new Error(`BL113 table row not found: ${kind}`);
+    return r[2];
+  };
+  const p400 = sec.slice(0, a), p800 = sec.slice(a);
+  const problems = [];
+  [['product white 400', m[1], pick(p400, 'product white')], ['product white 800', m[2], pick(p800, 'product white')],
+    ['missed backdrop 400', m[3], pick(p400, 'missed backdrop')], ['missed backdrop 800', m[4], pick(p800, 'missed backdrop')]].forEach(([n, got, tbl]) => {
+    if (Number(got) !== Number(tbl)) problems.push(`${n}: row 13 says ${got}, table gives ${tbl}`);
+  });
+  return problems;
+}
+
+test('the BL113 figures in row 13 match the tables of docs/COLOR.md (BL113)', () => {
+  assert.deepStrictEqual(whiteSnapKindProblems(row13, colorDoc), []);
+});
+
+test('a changed BL113 figure is reported (BL113)', () => {
+  assert.deepStrictEqual(whiteSnapKindProblems(row13.replace('73.68%', '73.69%'), colorDoc), ['product white 400: row 13 says 73.69, table gives 73.68']);
+  assert.deepStrictEqual(whiteSnapKindProblems(row13, colorDoc.replace('| missed backdrop | 187 | 1.05 |', '| missed backdrop | 187 | 1.06 |')), ['missed backdrop 800: row 13 says 1.05, table gives 1.06']);
+});
+
 // BL105: row 13 says how many sub20 images have a near-black border region; the COLOR.md section says the same.
 function blackBackdropProblems(row, doc) {
   const sec = section(doc, '### Black backdrops (BL105, 2026-12-01)');

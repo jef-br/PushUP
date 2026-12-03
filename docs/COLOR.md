@@ -45,6 +45,7 @@ saturated green, which also shifts by 10 to 14 bytes in the interior.
 - [What the white-snap step changes outside the backdrop (BL109, 2026-12-02)](#what-the-white-snap-step-changes-outside-the-backdrop-bl109-2026-12-02): do the pixels it changes outside the backdrop move toward the reference?
 - [Where the white-snap step makes pixels worse (BL111, 2026-12-02)](#where-the-white-snap-step-makes-pixels-worse-bl111-2026-12-02)
 - [White-snap threshold and window (BL112, 2026-12-03)](#white-snap-threshold-and-window-bl112-2026-12-03): nine variants of the step: which pass the gate and make the backdrop exactly 255?
+- [Kinds of worse pixels (BL113, 2026-12-03)](#kinds-of-worse-pixels-bl113-2026-12-03): are the far worse pixels product whites or missed backdrop?
 - [Sizes between 400 and 800 (BL75, 2026-11-27)](#sizes-between-400-and-800-bl75-2026-11-27): `fast` against Lanczos at 500, 600 and 700 px input
 - [Summary: flat coloured backdrops (BL66, 2026-11-26)](#summary-flat-coloured-backdrops-bl66-2026-11-26): one table of every coloured-backdrop condition; start here for coloured backdrops
 
@@ -771,6 +772,30 @@ Question: row 13 names one white-snap candidate (all channels >= 252 over a 5 x 
 - **Result:** all nine variants pass the quality gate at 400 px (PSNR +0.0705 to +0.0825 dB, SSIM -0.00010 to -0.00029, GMSD -0.00006 to +0.00039). Six of them make the backdrop exactly 255 (100.00%): threshold 248 and threshold 252 at every window. The three with threshold 254 leave 0.17% (3 x 3), 0.39% (5 x 5) and 0.78% (7 x 7) of the backdrop off 255 (99.83%, 99.61%, 99.22%), so they do not remove the tint completely. Looser rules change more pixels outside the backdrop: 15.56% of all changed pixels at 248 / 3 x 3, 12.28% at the BL104 variant, 5.82% at 254 / 7 x 7; a larger window changes fewer of them at every threshold.
 - **Reading:** the sensitivity is small on these metrics: the PSNR gain varies by 0.012 dB across the nine and no SSIM or GMSD difference comes near its limit (the largest, GMSD +0.00039 at 248 / 3 x 3, is the only one where GMSD rises, 0.00061 inside the limit). The trade is between completeness of the backdrop (threshold 254 misses some) and reach into the product (threshold 248 with a small window touches the most). 252 with a 7 x 7 window keeps the backdrop exactly 255 and changes fewer pixels outside it than the BL104 variant (10.76% against 12.28%), at the cost of 0.002 dB of PSNR. Which rule, if any, to ship is the owner's decision (row 13).
 - **Limits:** `fast` only, sub20 (16 images), JPEG q85, 400 px, backdrop forced to exactly 255 by the script, nine variants out of a continuous space; the share outside the region counts changed pixels, not whether they got better or worse (BL109 and BL111 did that for the BL104 variant only); no viewing test.
+
+### Kinds of worse pixels (BL113, 2026-12-03)
+
+Question: BL111 found that the pixels the white-snap step makes worse sit mostly over 8 px from the backdrop region and did not separate product whites from whites the flood fill missed. `node bench/white-snap.js --worse --worse-kind` and `node bench/white-snap.js --size 800 --worse --worse-kind` (CPU, `fast`) on the 16 usable images of `bench/out/sub20` (same inputs, region, step and counts as BL111: the worse and better counts over 8 px, 20070 / 84659 at 400 px and 17852 / 66778 at 800 px, equal BL111's). For each changed pixel over 8 px from the eroded region the kind comes from its 1000 px reference pixel: **missed backdrop** = at least 252 in all channels and in the same 4-connected component of such pixels as the frame border (`borderRegion` on the reference); **product white** = at least 252 in all channels, in another component; **not a white reference** = below 252 in some channel. Error and worse/better are as in BL111.
+
+400 px input:
+
+| kind of reference pixel (over 8 px from the eroded region) | worse pixels | share of worse (%) | mean error increase | better pixels | share of better (%) | mean error decrease |
+|---|---|---|---|---|---|---|
+| missed backdrop | 458 | 2.28 | 0.897 | 30270 | 35.76 | 1.196 |
+| product white | 14787 | 73.68 | 0.444 | 54365 | 64.22 | 0.852 |
+| not a white reference | 4825 | 24.04 | 0.968 | 24 | 0.03 | 0.556 |
+
+800 px input:
+
+| kind of reference pixel (over 8 px from the eroded region) | worse pixels | share of worse (%) | mean error increase | better pixels | share of better (%) | mean error decrease |
+|---|---|---|---|---|---|---|
+| missed backdrop | 187 | 1.05 | 0.601 | 2991 | 4.48 | 1.063 |
+| product white | 17220 | 96.46 | 0.415 | 63774 | 95.50 | 0.762 |
+| not a white reference | 445 | 2.49 | 0.745 | 13 | 0.02 | 0.590 |
+
+- **Result:** most of the worse pixels over 8 px are product whites: 73.68% at 400 px and 96.46% at 800 px; missed backdrop holds 2.28% and 1.05%, and a reference below 252 holds 24.04% and 2.49%. The better pixels there are product whites too (64.22% and 95.50%), and at 400 px also missed backdrop (35.76%). Per kind, the mean error decrease of the product whites that get better (0.852 at 400 px, 0.762 at 800 px) is about twice the mean increase of those that get worse (0.444, 0.415), and 3.7 times as many get better as worse at both sizes (54365 against 14787; 63774 against 17220).
+- **Reading:** the far "worse" pixels are not mainly backdrop the flood fill missed: they are white parts of the product, where the step both helps (more pixels, larger gain) and hurts. So a stricter window would protect product whites only at the price of the gains there; the net effect on them is positive (BL109). The 24.04% at 400 px with a reference below 252 are pixels where `fast` output was at least 252 but the reference is darker; their mean increase is the largest (0.968), and almost none of them get better (24 pixels).
+- **Limits:** `fast` only, sub20 (16 images), JPEG q85, 400 and 800 px, one candidate step (252, 5 x 5); a white product that touches the frame edge counts as missed backdrop (the border component), so the product-white share is a lower bound; "white" is judged on the 1000 px reference, which has its own noise; no viewing test.
 
 ### Sizes between 400 and 800 (BL75, 2026-11-27)
 
