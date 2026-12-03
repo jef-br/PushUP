@@ -8,7 +8,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const sharp = require('sharp');
-const { snap, changedSplit, outsideStats, bucketStats } = require('../bench/white-snap.js');
+const { snap, changedSplit, outsideStats, bucketStats, kindStats } = require('../bench/white-snap.js');
 
 const SCRIPT = path.join(__dirname, '..', 'bench', 'white-snap.js');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pushup-white-snap-'));
@@ -197,4 +197,48 @@ test('a run with --worse adds the distance table after the default output (BL111
   assert.match(extra[0], /^\| distance to the eroded region \| worse pixels \|/);
   assert.match(extra[2], /^\| 1-2 px \| \d+ \| \d+\.\d\d \| \d+\.\d{3} \| \d+ \| \d+\.\d\d \| \d+\.\d{3} \|$/);
   assert.match(extra[5], /^worse pixels are concentrated within 2 px of the backdrop region more than better ones: (yes|no) \(\d+\.\d\d% against \d+\.\d\d% at 400 px\)$/);
+});
+
+test('kindStats splits the changed pixels over 8 px by the kind of reference pixel (BL113)', () => {
+  // 24 x 3 grid = 24 x 3 input; the mask is column 0 (pixel x lies x steps away; 9 and beyond count as over 8 px).
+  // Reference: dark (100) everywhere except a white island at x 10..13 in the middle row (touches no other white pixel, so it is a product white)
+  // and one white pixel at (16, 0) on the top edge (connected to the frame border: missed backdrop).
+  const w = 24, h = 3, n = w * h;
+  const ref = Buffer.alloc(n * 3, 100);
+  const setPx = (b, x, y, v) => b.fill(v, (y * w + x) * 3, (y * w + x) * 3 + 3);
+  for (let x = 10; x <= 13; x++) setPx(ref, x, 1, 255);
+  setPx(ref, 16, 0, 255);
+  const before = Buffer.alloc(n * 3, 250), after = Buffer.from(before);
+  for (const [x, y] of [[10, 1], [11, 1], [16, 0], [20, 1], [21, 1], [5, 1]]) setPx(after, x, y, 255); // (5,1) is within 8 px: not counted
+  const mask = new Uint8Array(n); mask[0] = 1;
+  const r = kindStats(before, after, ref, w, h, w, h, mask, w, h);
+  // (16,0): white edge pixel, error 5 -> 0: better, kind 0. (10,1), (11,1): island, 5 -> 0: better, kind 1.
+  // (20,1), (21,1): reference 100, error 150 -> 155: worse, kind 2.
+  assert.deepStrictEqual(r, { worse: [0, 0, 2], better: [1, 2, 0], worseSum: [0, 0, 10], betterSum: [5, 10, 0] });
+});
+
+test('--worse-kind without --worse exits 1 with one stderr line before any model loads (BL113)', () => {
+  const r = run(['--worse-kind']);
+  assert.strictEqual(r.status, 1);
+  assert.strictEqual(r.stderr.trim().split('\n').length, 1);
+  assert.strictEqual(r.stdout, '');
+  const r2 = run(['--worse', '--worse-kind', 'yes']);
+  assert.strictEqual(r2.status, 1);
+  assert.strictEqual(r2.stderr.trim().split('\n').length, 1);
+});
+
+test('a run with --worse --worse-kind adds the kind table after the --worse output (BL113)', async () => {
+  const dir = path.join(tmp, 'imgs-kind');
+  fs.mkdirSync(dir);
+  const w = 500, h = 400;
+  await sharp(image(w, h, (x, y) => (x > 150 && x < 350 && y > 120 && y < 280 ? [200, 40, 40] : [255, 255, 255])), { raw: { width: w, height: h, channels: 3 } }).png().toFile(path.join(dir, 'a.png'));
+  const worse = run(['--dir', dir, '--worse']);
+  const r = run(['--dir', dir, '--worse', '--worse-kind']);
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.ok(r.stdout.startsWith(worse.stdout), 'the --worse output is unchanged, the new lines come after it');
+  const extra = r.stdout.slice(worse.stdout.length).trim().split('\n');
+  assert.strictEqual(extra.length, 6);
+  assert.match(extra[0], /^\| kind of reference pixel \(over 8 px from the eroded region\) \| worse pixels \|/);
+  assert.match(extra[2], /^\| missed backdrop \| \d+ \| \d+\.\d\d \| \d+\.\d{3} \| \d+ \| \d+\.\d\d \| \d+\.\d{3} \|$/);
+  assert.match(extra[5], /^most worse pixels over 8 px are: (missed backdrop|product white|not a white reference) \(\d+\.\d\d% of \d+ at 400 px\)$/);
 });
