@@ -43,6 +43,7 @@ saturated green, which also shifts by 10 to 14 bytes in the interior.
 - [White-snap on the 60-image set (BL107, 2026-12-02)](#white-snap-on-the-60-image-set-bl107-2026-12-02): does the white-snap step still pass the gate on 51 images, and at 600 px?
 - [How visible is the white shift (BL108, 2026-12-02)](#how-visible-is-the-white-shift-bl108-2026-12-02): CIELAB colour difference between 255 and `fast`'s (254, 254, 255)
 - [What the white-snap step changes outside the backdrop (BL109, 2026-12-02)](#what-the-white-snap-step-changes-outside-the-backdrop-bl109-2026-12-02): do the pixels it changes outside the backdrop move toward the reference?
+- [Where the white-snap step makes pixels worse (BL111, 2026-12-02)](#where-the-white-snap-step-makes-pixels-worse-bl111-2026-12-02)
 - [Sizes between 400 and 800 (BL75, 2026-11-27)](#sizes-between-400-and-800-bl75-2026-11-27): `fast` against Lanczos at 500, 600 and 700 px input
 - [Summary: flat coloured backdrops (BL66, 2026-11-26)](#summary-flat-coloured-backdrops-bl66-2026-11-26): one table of every coloured-backdrop condition; start here for coloured backdrops
 
@@ -606,7 +607,7 @@ Question: white-background packshots are the most common e-commerce upload; do f
 | 800 px | Lanczos | 16 | 6785611 | 100.00 | 100.00 / 100.00 / 100.00 | 100.00 | 255 | 0.000 |
 
 - **Result:** the share of exactly 255 (all three channels) in the `fast` output is 0.00% at both sizes against 100.00% for Lanczos, so more than 1 point below Lanczos: yes at both sizes (100 points). Per channel the picture is not a grey 254: R and G are never 255 (0.00%), while B stays 255 in 99.92% (400 px) and 99.98% (800 px) of the counted pixels. The output is about (254, 254, 255): the mean luma deficit of 0.886 equals the R and G weights of Rec. 601 (0.299 + 0.587) times one level; no channel is below 253 and every counted pixel is within 3 levels of 255 (share >= 252: 100.00%).
-- **Reading:** the model lowers R and G of a flat area by one level and leaves B alone, a one-level shift toward yellow, not a neutral grey. A one-off check (not part of the script; `upscale` at `fast`, CPU, a uniform 400 x 300 image at factor 2.5, every byte counted per channel): input 255 gives R = 254 in 749153 of 750000 pixels (255 in 4), G = 254 in 748803 (255 in 300) and B = 255 in 749862 (254 in 125); input 240 gives R = 239 in 747506, G = 239 in 747357 and B = 240 in 747759. So this is a property of the model for flat input, not an effect of JPEG or of the mask. Whether a viewer can see a (254, 254, 255) backdrop on a page whose background is exactly (255, 255, 255) was not judged. A white-snap step (pixels >= 252 in all channels whose 5 x 5 neighbourhood is also >= 252 become 255) would remove it; it was not built in `src/`; measured in the bench script only in [White-snap (BL104)](#white-snap-bl104-2026-12-01). This is a note for the owner (row 13), not a change.
+- **Reading:** the model lowers R and G of a flat area by one level and leaves B alone, a one-level drop of R and G (a faint blue tint, see BL108), not a neutral grey. A one-off check (not part of the script; `upscale` at `fast`, CPU, a uniform 400 x 300 image at factor 2.5, every byte counted per channel): input 255 gives R = 254 in 749153 of 750000 pixels (255 in 4), G = 254 in 748803 (255 in 300) and B = 255 in 749862 (254 in 125); input 240 gives R = 239 in 747506, G = 239 in 747357 and B = 240 in 747759. So this is a property of the model for flat input, not an effect of JPEG or of the mask. Whether a viewer can see a (254, 254, 255) backdrop on a page whose background is exactly (255, 255, 255) was not judged. A white-snap step (pixels >= 252 in all channels whose 5 x 5 neighbourhood is also >= 252 become 255) would remove it; it was not built in `src/`; measured in the bench script only in [White-snap (BL104)](#white-snap-bl104-2026-12-01). This is a note for the owner (row 13), not a change.
 - **Limits:** `fast` only, JPEG q85 only, sub20 only (16 images with a white border region; the backdrop is made exactly 255 by the script, real uploads may carry 250 to 254 whites), 400 and 800 px, no visual judgement.
 
 ### White-snap (BL104, 2026-12-01)
@@ -630,7 +631,7 @@ Question: BL74 found that `fast` turns a flat 255 backdrop into about (254, 254,
 | 800 px | difference (limit) | 0.1922 (>= -0.02) | -0.00015 (>= -0.001) | 0.00000 (<= 0.001) |
 
 - **Result:** the step makes the backdrop exactly 255: yes (0.00% to 100.00% at both sizes). It passes the quality gate's limits at 400 px (PSNR +0.0777 dB, SSIM -0.00022, GMSD -0.00006) and at 800 px (PSNR +0.1922 dB, SSIM -0.00015, GMSD 0.00000): yes at both sizes. It changed 7070529 pixels at 400 px and 7163957 at 800 px; 867944 (12.28%) and 378346 (5.28%) of them lie outside the eroded backdrop region (the step needs no mask, so it also acts on near-white areas the flood fill did not reach and on white parts of the product, and within 4 input pixels of the product edge).
-- **Reading:** on this set the step costs no measured quality and removes the one-level yellow shift on a pure white page. The small SSIM drop (0.00015 to 0.00022) is inside the limit, about a fifth of it. PSNR rises because the reference here is the original photo, whose backdrop is near-white but not forced to 255 outside the script's input, so part of the gain is a property of how the test input is made, not proof that real pages look better. This is a note for the owner (row 13), not a change: shipping the step changes default output and needs the owner's decision.
+- **Reading:** on this set the step costs no measured quality and removes the one-level drop of R and G (the faint blue tint of BL108) on a pure white page. The small SSIM drop (0.00015 to 0.00022) is inside the limit, about a fifth of it. PSNR rises because the reference here is the original photo, whose backdrop is near-white but not forced to 255 outside the script's input, so part of the gain is a property of how the test input is made, not proof that real pages look better. This is a note for the owner (row 13), not a change: shipping the step changes default output and needs the owner's decision.
 - **Limits:** `fast` only, sub20 only (16 images with a white border region, so not the gate's full 20 images), JPEG q85 only, backdrop forced to exactly 255 by the script, 400 and 800 px, one candidate step (>= 252, 5 x 5), no visual judgement, quality measured over the whole image, not separately on the backdrop and the product.
 
 ### Black backdrops (BL105, 2026-12-01)
@@ -659,7 +660,7 @@ Question: BL74 measured only `fast`. `high` (Remacri, no Lanczos mix) is what `a
 | 400 px | Lanczos | 6 | 1465319 | 100.00 | 100.00 / 100.00 / 100.00 | 100.00 | 255 | 0.000 |
 
 - **Result:** the share exactly 255 in the `high` output is 100.00%, above `fast`'s 0.00% on the same images (100 points); no channel moves (R, G and B are all 255 in 100.00% of the counted pixels), `high` equals Lanczos on this measure, and the lowest channel value is 255.
-- **Reading:** the one-level shift toward yellow of BL74 and the white-snap step of BL104 concern `fast` (the LSDIR compact model with a 20% Lanczos mix) and not `high`: on a GPU machine (`auto`) a pure white backdrop stays pure white on these 6 images. This is a note for the owner (row 13), not a change.
+- **Reading:** the one-level drop of R and G (faint blue tint) of BL74 and the white-snap step of BL104 concern `fast` (the LSDIR compact model with a 20% Lanczos mix) and not `high`: on a GPU machine (`auto`) a pure white backdrop stays pure white on these 6 images. This is a note for the owner (row 13), not a change.
 - **Limits:** 6 images only (the first 8 files of sub20, 2 without a white border region), 400 px only, JPEG q85, backdrop forced to exactly 255 by the script, CPU run of `high` (a GPU provider may give different bytes), no visual judgement, flat white only (not the product edges).
 
 ### White-snap on the 60-image set (BL107, 2026-12-02)
@@ -725,6 +726,30 @@ Question: BL104 found that 12.28% (400 px) and 5.28% (800 px) of the pixels the 
 - **Result:** the step moves those pixels closer to the reference on average: yes at both sizes (mean absolute error 1.109 to 0.398 at 400 px, 1.047 to 0.449 at 800 px). 8.07% (400 px) and 11.28% (800 px) of them got a larger error, and 95.21% and 95.18% of them have a real-white reference, so the pixels changed outside the eroded backdrop are mostly white or near-white areas of the reference (where they are, rim of the backdrop or white parts of the product, was not measured); a changed pixel with a non-white reference is about 4.8% of them at both sizes (4.79% and 4.82%).
 - **Reading:** on this set the changed pixels get closer to the reference on average, and where the step changes a pixel the reference is almost always white. The mean is dominated by those white-reference pixels: the error of the roughly 5% with a non-white reference (the ones that could be product pixels) was not reported separately, so this does not show that the step leaves product pixels unharmed. The pixels that got worse (about one in ten) are not located here: whether they sit on edges or on bright product parts was not measured. This is a note for the owner (row 13), not a change.
 - **Limits:** `fast` only, sub20 (16 images), JPEG q85, backdrop forced to exactly 255 by the script, 400 and 800 px, one candidate step; error is the mean absolute difference over the three channels (not a perceptual measure); no viewing test.
+
+### Where the white-snap step makes pixels worse (BL111, 2026-12-02)
+
+Question: BL109 found that 8.07% (400 px) and 11.28% (800 px) of the pixels the white-snap step changes outside the eroded backdrop region get a larger error against the 1000 px reference, and did not say where they sit. `node bench/white-snap.js --worse` and `node bench/white-snap.js --size 800 --worse` (CPU) on the 16 usable images of `bench/out/sub20` (same inputs, region, step and counts as BL104 and BL109; the counts of changed pixels outside the region, 867944 and 378346, equal BL109's). Each such pixel gets its distance to the eroded region in Chebyshev steps on the 1000 px output grid (breadth-first from the region, capped at 9, so "over 8 px" holds distances 9 and beyond); "worse" means its error (mean absolute difference over the three channels) after the step is larger than before, "better" smaller; pixels whose error did not change are in neither column.
+
+400 px input:
+
+| distance to the eroded region | worse pixels | share of worse (%) | mean error increase | better pixels | share of better (%) | mean error decrease |
+|---|---|---|---|---|---|---|
+| 1-2 px | 12890 | 18.39 | 0.668 | 193821 | 24.37 | 0.726 |
+| 3-8 px | 37117 | 52.97 | 0.885 | 516780 | 64.98 | 0.864 |
+| over 8 px | 20070 | 28.64 | 0.580 | 84659 | 10.65 | 0.975 |
+
+800 px input:
+
+| distance to the eroded region | worse pixels | share of worse (%) | mean error increase | better pixels | share of better (%) | mean error decrease |
+|---|---|---|---|---|---|---|
+| 1-2 px | 16365 | 38.34 | 0.697 | 191656 | 57.72 | 0.751 |
+| 3-8 px | 8467 | 19.84 | 0.777 | 73625 | 22.17 | 0.761 |
+| over 8 px | 17852 | 41.82 | 0.425 | 66778 | 20.11 | 0.776 |
+
+- **Result:** the worse pixels are concentrated within 2 px of the backdrop region more than the better ones: no at both sizes (18.39% of the worse against 24.37% of the better at 400 px, 38.34% against 57.72% at 800 px). The worse pixels are instead farther out than the better ones: 28.64% of them lie over 8 px from the region at 400 px (better: 10.65%) and 41.82% at 800 px (better: 20.11%). So the step does not mainly cost detail in a rim around the backdrop in this set; the extra worse pixels are away from it.
+- **Reading:** this says where, not what. The pixels over 8 px away may be white or near-white parts of the product, or whites the flood fill did not reach (the step needs no mask); which of the two was not separated. The mean increase per worse pixel (0.425 to 0.885) is of the same order as the mean decrease per better pixel (0.726 to 0.975 at 400 px, 0.751 to 0.776 at 800 px), but lower in the over-8 px bucket (0.580 against 0.975 at 400 px, 0.425 against 0.776 at 800 px); means do not show whether single large errors exist. Shipping the step changes default output and needs the owner's decision (row 13).
+- **Limits:** `fast` only, sub20 (16 images), JPEG q85, backdrop forced to exactly 255 by the script, 400 and 800 px, one candidate step, distance on the output grid (not the input grid), three buckets; no viewing test.
 
 ### Sizes between 400 and 800 (BL75, 2026-11-27)
 

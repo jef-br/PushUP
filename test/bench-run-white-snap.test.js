@@ -8,7 +8,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const sharp = require('sharp');
-const { snap, changedSplit, outsideStats } = require('../bench/white-snap.js');
+const { snap, changedSplit, outsideStats, bucketStats } = require('../bench/white-snap.js');
 
 const SCRIPT = path.join(__dirname, '..', 'bench', 'white-snap.js');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pushup-white-snap-'));
@@ -114,4 +114,39 @@ test('a run with --changed adds the table of the pixels changed outside the back
   assert.match(extra[0], /^\| changed pixels outside the eroded region \| count \|/);
   assert.match(extra[2], /^\| 400 px \| \d+ \| \d+\.\d{3} \| \d+\.\d{3} \| \d+\.\d\d \| \d+\.\d\d \|$/);
   assert.match(extra[3], /^the step moves those pixels closer to the reference on average: (yes|no) \(\d+\.\d{3} -> \d+\.\d{3}\)$/);
+});
+
+test('bucketStats splits worse and better pixels by distance to the mask (BL111)', () => {
+  // 12 x 1 output = 12 x 1 input; the mask is pixel 0, so pixel x lies x steps away (steps beyond 9 count as "over 8 px").
+  const n = 12;
+  const before = Buffer.alloc(n * 3, 250), after = Buffer.from(before), ref = Buffer.alloc(n * 3, 250);
+  for (const x of [0, 1, 5, 11]) after.fill(255, x * 3, x * 3 + 3); // pixel 0 is inside the mask: not counted
+  ref.fill(100, 1 * 3, 1 * 3 + 3); // pixel 1: 150 -> 155, worse by 5, bucket 1-2 px
+  ref.fill(255, 5 * 3, 5 * 3 + 3); // pixel 5: 5 -> 0, better by 5, bucket 3-8 px
+  ref.fill(100, 11 * 3, 11 * 3 + 3); // pixel 11: worse by 5, bucket over 8 px
+  const mask = new Uint8Array(n); mask[0] = 1;
+  const r = bucketStats(before, after, ref, n, 1, n, 1, mask, n, 1);
+  assert.deepStrictEqual(r, { worse: [1, 0, 1], better: [0, 1, 0], worseSum: [5, 0, 5], betterSum: [0, 5, 0] });
+});
+
+test('--worse with a stray word exits 1 with one stderr line before any model loads (BL111)', () => {
+  const r = run(['--worse', 'yes']);
+  assert.strictEqual(r.status, 1);
+  assert.strictEqual(r.stderr.trim().split('\n').length, 1);
+});
+
+test('a run with --worse adds the distance table after the default output (BL111)', async () => {
+  const dir = path.join(tmp, 'imgs-worse');
+  fs.mkdirSync(dir);
+  const w = 500, h = 400;
+  await sharp(image(w, h, (x, y) => (x > 150 && x < 350 && y > 120 && y < 280 ? [200, 40, 40] : [255, 255, 255])), { raw: { width: w, height: h, channels: 3 } }).png().toFile(path.join(dir, 'a.png'));
+  const plain = run(['--dir', dir]);
+  const r = run(['--dir', dir, '--worse']);
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.ok(r.stdout.startsWith(plain.stdout), 'the default output is unchanged, the new lines come after it');
+  const extra = r.stdout.slice(plain.stdout.length).trim().split('\n');
+  assert.strictEqual(extra.length, 6);
+  assert.match(extra[0], /^\| distance to the eroded region \| worse pixels \|/);
+  assert.match(extra[2], /^\| 1-2 px \| \d+ \| \d+\.\d\d \| \d+\.\d{3} \| \d+ \| \d+\.\d\d \| \d+\.\d{3} \|$/);
+  assert.match(extra[5], /^worse pixels are concentrated within 2 px of the backdrop region more than better ones: (yes|no) \(\d+\.\d\d% against \d+\.\d\d% at 400 px\)$/);
 });

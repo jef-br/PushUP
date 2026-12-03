@@ -1,12 +1,14 @@
 'use strict';
 // Does a white-snap step restore a pure white backdrop without hurting quality? (BL104; docs/COLOR.md "White-snap (BL104)")
-// Usage: node bench/white-snap.js [--dir bench/out/sub20] [--limit 20] [--size 400|600|800] [--changed]
+// Usage: node bench/white-snap.js [--dir bench/out/sub20] [--limit 20] [--size 400|600|800] [--changed] [--worse]
 //   Inputs are built exactly as in bench/white.js (1000 px reference, cubic down to --size, JPEG q85, flood-filled border region set to 255;
 //   images whose region covers under 20% of the frame are skipped). Output: the shipped `fast` pipeline (CPU) at 1000 px.
 //   The candidate step (measured here only, not in src/): a pixel becomes (255, 255, 255) when all three channels of it and of every pixel in
 //   its 5 x 5 neighbourhood are >= 252 (pixels outside the image count as not >= 252). Reported: the share exactly 255 in the eroded backdrop
 //   region before and after the step; PSNR / SSIM / GMSD against the 1000 px reference over the whole image for `fast` and `fast` + step,
 //   with the quality gate's limits (docs/OVERNIGHT_RUN.md section 2); and where the step changed pixels (inside or outside the eroded region).
+//   --worse (BL111): for those same pixels, split by distance to the eroded region (1-2, 3-8, over 8 px, Chebyshev steps on the output grid): how many got a larger
+//   error (worse) and how many a smaller one (better), and the mean change of error per bucket.
 //   --changed (BL109): also, for the pixels the step changes OUTSIDE the eroded region, their mean absolute error against the reference before and
 //   after the step, the share whose error got larger, and the share whose reference is a real white (>= 252 in all channels).
 const fs = require('node:fs');
@@ -68,10 +70,44 @@ function outsideStats(before, after, ref, cw, ch, ow, oh, mask, iw, ih) {
   return r;
 }
 
+// BL111: distance buckets of the pixels the step changed outside the eroded region. Same inputs as outsideStats. Distance = Chebyshev steps on the
+// cw x ch output grid from the nearest pixel inside the region (breadth-first, capped at 9). Buckets: 0 = 1-2 px, 1 = 3-8 px, 2 = over 8 px.
+// Returns { worse, better, worseSum, betterSum } per bucket: counts, and summed |error change| (worse: after - before, better: before - after).
+function bucketStats(before, after, ref, cw, ch, ow, oh, mask, iw, ih) {
+  const dist = new Uint8Array(cw * ch).fill(255);
+  let frontier = [];
+  for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) if (insideMask(mask, iw, ih, ow, oh, x, y)) { dist[y * cw + x] = 0; frontier.push(y * cw + x); }
+  for (let d = 1; d <= 9 && frontier.length; d++) {
+    const next = [];
+    for (const i of frontier) {
+      const x = i % cw, y = (i - x) / cw;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= cw || ny >= ch) continue;
+        const j = ny * cw + nx;
+        if (dist[j] === 255) { dist[j] = d; next.push(j); }
+      }
+    }
+    frontier = next;
+  }
+  const r = { worse: [0, 0, 0], better: [0, 0, 0], worseSum: [0, 0, 0], betterSum: [0, 0, 0] };
+  for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
+    const k = (y * cw + x) * 3;
+    if (before[k] === after[k] && before[k + 1] === after[k + 1] && before[k + 2] === after[k + 2]) continue;
+    const d = dist[y * cw + x];
+    if (d === 0) continue;
+    const b = d <= 2 ? 0 : d <= 8 ? 1 : 2; // 255 (farther than 9) is in the last bucket
+    const eb = (Math.abs(before[k] - ref[k]) + Math.abs(before[k + 1] - ref[k + 1]) + Math.abs(before[k + 2] - ref[k + 2])) / 3;
+    const ea = (Math.abs(after[k] - ref[k]) + Math.abs(after[k + 1] - ref[k + 1]) + Math.abs(after[k + 2] - ref[k + 2])) / 3;
+    if (ea > eb) { r.worse[b]++; r.worseSum[b] += ea - eb; } else if (ea < eb) { r.better[b]++; r.betterSum[b] += eb - ea; }
+  }
+  return r;
+}
+
 async function main(argv) {
   const opt = (k, d) => { const i = argv.indexOf(k); return i < 0 ? d : argv[i + 1]; };
   const fail = (msg) => { console.error(msg); process.exit(1); };
-  const flagError = checkFlags(argv, { values: ['--dir', '--limit', '--size'], switches: ['--changed'] });
+  const flagError = checkFlags(argv, { values: ['--dir', '--limit', '--size'], switches: ['--changed', '--worse'] });
   if (flagError) fail(flagError);
   { const i = process.argv.indexOf('--dir'); if (i > 0 && i === process.argv.length - 1) { console.error('--dir needs a value'); process.exit(1); } }
   const dir = path.resolve(String(opt('--dir', path.join(__dirname, 'out', 'sub20'))));
@@ -92,7 +128,8 @@ async function main(argv) {
   const { loadGt, inputAt, crop } = require('./groundtruth');
   const { psnr, ssim, gmsd } = require('./metrics');
 
-  const wantChanged = argv.includes('--changed');
+  const wantChanged = argv.includes('--changed'), wantWorse = argv.includes('--worse');
+  const bk = { worse: [0, 0, 0], better: [0, 0, 0], worseSum: [0, 0, 0], betterSum: [0, 0, 0] };
   const out = { count: 0, errBefore: 0, errAfter: 0, worse: 0, realWhite: 0 };
   const acc = { before: newAcc(), after: newAcc() };
   const sums = { fast: [0, 0, 0], snap: [0, 0, 0] };
@@ -120,6 +157,10 @@ async function main(argv) {
     if (wantChanged) {
       const o = outsideStats(crop(fastOut, ow, cw, ch), crop(snapped, ow, cw, ch), ref, cw, ch, ow, oh, mask, inp.w, inp.h);
       for (const key of Object.keys(out)) out[key] += o[key];
+    }
+    if (wantWorse) {
+      const o = bucketStats(crop(fastOut, ow, cw, ch), crop(snapped, ow, cw, ch), ref, cw, ch, ow, oh, mask, inp.w, inp.h);
+      for (const key of Object.keys(bk)) for (let i = 0; i < 3; i++) bk[key][i] += o[key][i];
     }
     for (const [name, buf] of [['fast', fastOut], ['snap', snapped]]) {
       const o = crop(buf, ow, cw, ch);
@@ -155,7 +196,18 @@ async function main(argv) {
     console.log(`| ${size} px | ${out.count} | ${(out.errBefore / n).toFixed(3)} | ${(out.errAfter / n).toFixed(3)} | ${((100 * out.worse) / n).toFixed(2)} | ${((100 * out.realWhite) / n).toFixed(2)} |`);
     console.log(`the step moves those pixels closer to the reference on average: ${out.errAfter < out.errBefore ? 'yes' : 'no'} (${(out.errBefore / n).toFixed(3)} -> ${(out.errAfter / n).toFixed(3)})`);
   }
+  if (wantWorse) {
+    const labels = ['1-2 px', '3-8 px', 'over 8 px'];
+    const tw = bk.worse.reduce((x, y) => x + y, 0), tb = bk.better.reduce((x, y) => x + y, 0);
+    console.log('| distance to the eroded region | worse pixels | share of worse (%) | mean error increase | better pixels | share of better (%) | mean error decrease |');
+    console.log('|---|---|---|---|---|---|---|');
+    for (let i = 0; i < 3; i++) {
+      console.log(`| ${labels[i]} | ${bk.worse[i]} | ${((100 * bk.worse[i]) / Math.max(1, tw)).toFixed(2)} | ${(bk.worseSum[i] / Math.max(1, bk.worse[i])).toFixed(3)} | ${bk.better[i]} | ${((100 * bk.better[i]) / Math.max(1, tb)).toFixed(2)} | ${(bk.betterSum[i] / Math.max(1, bk.better[i])).toFixed(3)} |`);
+    }
+    const sw = (100 * bk.worse[0]) / Math.max(1, tw), sb2 = (100 * bk.better[0]) / Math.max(1, tb);
+    console.log(`worse pixels are concentrated within 2 px of the backdrop region more than better ones: ${sw > sb2 ? 'yes' : 'no'} (${sw.toFixed(2)}% against ${sb2.toFixed(2)}% at ${size} px)`);
+  }
 }
 
 if (require.main === module) main(process.argv.slice(2)).catch((e) => { console.error(e); process.exit(1); });
-module.exports = { snap, changedSplit, outsideStats, GATE };
+module.exports = { snap, changedSplit, outsideStats, bucketStats, GATE };
