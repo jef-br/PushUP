@@ -86,6 +86,7 @@ The backlog for PushUP. Scheduled overnight runs pick work from here; see
 - **Accept:** BL122–BL124 are in `TASKS.md` with a goal, verifiable acceptance criteria and a one-run scope; none is on the "never as a self-made task" list (`docs/OVERNIGHT_RUN.md` section 5).
 
 - **Done (2026-12-04):** BL122–BL124 are added by this PR (docs-only). Only `TASKS.md` changed; `npm test` passes.
+- **Left open after 2 refine rounds (2026-12-04, PR #342):** reviewer MEETS, adversary DISAGREE. Adversary points, to apply before merge: (a) BL124 Accept (1) must not say "nothing else is written to the console" (README lines ~94-97 describe a red onnxruntime error on Linux without CUDA); scope it to "PushUP itself"; (b) BL124 Goal: the warnings are pinned in `test/device-fallback.test.js` and `test/device.test.js`, not `test/quiet.test.js`; (c) BL124 Accept (2): the second message is a template literal, so say the test matches its fixed prefix; (d) BL122 Goal "fails inside the model" is really session creation, and the new test file needs a `docs/PERF.md` suite-time row.
 
 ### [ ] BL122 — No `unhandledRejection` from the public call or its internal queue (tests only)
 - **Goal:** `src/index.js` chains calls on a module-level promise (`queue`). A caller that awaits and catches every call must never see Node's `unhandledRejection` or `uncaughtException`, whether the call fails validation (`RangeError`), fails inside the model, or is followed by another call. No test watches these events today (`grep unhandledRejection test/` is empty).
