@@ -508,7 +508,15 @@ and 143 ticks, longest gap 2 ms):
   at most a handful of times during the call.
 - **Longest gap:** 3.4–3.8 s, of the same size as one bare tile run (3.9–4.1 s), so the loop is blocked for about one
   tile run at a time. The bare tile run blocks it for its whole length (0 ticks), as the bare `session.run` of `fast` does.
-- **Not measured:** 800 px input, a GPU, and thread counts other than the default. No recommendation to change code or
+- **800 px input (BL121, 2026-12-04):** `PUSHUP_DEVICE=cpu node bench/eventloop.js --sizes 800 --quality high --calls 2`, run twice (same machine, 4 vCPU, default threads; the idle control gave 141 and 139 ticks, longest gap 3 and 5 ms). Two calls per row, so two rows per case and run (call 1, call 2):
+
+  | Case | Input | Call ms (run 1: call 1 / 2; run 2: call 1 / 2) | Ticks | Longest gap ms | Blocked ms |
+  | --- | --- | ---: | ---: | ---: | ---: |
+  | `upscale()`, `high` | 800 px | 53506 / 51750; 49981 / 51172 | 29 / 28; 28 / 28 | 4625 / 4341; 4227 / 4210 | 53486 / 51731; 49964 / 51154 |
+  | `tile.run` | one 224×224 tile | 4377 / 4214; 4142 / 3859 | 0 / 0; 0 / 0 | 4377 / 4214; 4142 / 3859 | 4377 / 4214; 4142 / 3859 |
+
+  The call blocks the loop for more than 99.9% of its time (blocked time is 99.96–99.97% of the call time in all four calls), with 28–29 ticks in 50–54 s. The longest gap was 4.2–4.6 s at 800 px against 3.4–3.8 s at 400 px (above), and the bare tile run took 3.9–4.4 s against 3.9–4.1 s. The longest gap is of the size of one tile run again. Two runs, one machine.
+- **Not measured:** a GPU and thread counts other than the default. No recommendation to change code or
   defaults (owner decision, row 9 of `docs/OWNER_DECISIONS.md`).
 
 ## Worker (EL2, 2026-11-15)
