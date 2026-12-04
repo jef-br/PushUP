@@ -724,6 +724,15 @@ The five slowest files take 80.2 s of 249.2 s (32%); the other 115 files take th
 - `upscale.test.js` (13.5 s): many real `upscale` calls on generated images in one process (the model session is loaded once): for example the row-padding test calls it 9 times (3 widths: one reference and two padded variants each), the concurrent-calls test runs two at once; the bad-size and bad-argument cases reject before the model runs.
 - `bench-run-pad.test.js` (13.2 s): starts `bench/pad.js` twice as a child process (`--limit 2`, `--limit 1`); each loads the model and scores the padded and unpadded variants.
 
+**Can the slowest files be made faster without weakening a test? No (BL118, measured 2026-12-04).** Every model call in the four touchable files among the five slowest (`device.test.js` stubs the ONNX session on purpose and is off limits) has an input or a flag of its own that an assertion depends on, so none can be computed once and reused:
+
+- `bench-run-grey-step.test.js`: the seven child runs differ by flag. The `--quality fast` run exists to assert that its stdout equals the default run's, and `--changed` / `--region --changed` assert that their output starts with the plain run's; dropping or merging a run removes the assertion.
+- `bench-run-white-quality.test.js`: one `high` run, the only one in the file.
+- `bench-run-pad.test.js`: `--limit 2` and `--limit 1` score different image sets and assert different headers.
+- `upscale.test.js`: the model session is already created once per process; each call uses its own size, padding or factor. The one repeat, the reference output per width in the padding test, is already computed once per width.
+
+Running tests inside a file at the same time would not help either: `npm test` already keeps the 4 vCPUs busy (user time 852 s against 220.6 s wall, a factor of 3.9), so the total only drops if CPU work drops. One run each on the same machine, 755 tests, 747 pass, 8 skipped in both: `npm test` 220.6 s; `node --test --test-concurrency=1 test/*.test.js` 212.7 s (3.6% lower, user time 575 s; a single run each, so within noise and not a gain to build on). No test file was changed and `npm test` is unchanged.
+
 Do not export `PUSHUP_DEVICE=cpu` for the whole suite when you time it: `device.test.js` "a GPU that fails while running falls back to CPU and retries" fails with it set, because that test stubs a GPU attempt.
 
 `test/suite-time.test.js` checks that this table lists every `test/*.test.js` file (and no other name), sorted slowest first, with shares that add up to about 100%. It does not check the seconds: a new test file must be added here, and the numbers are a record of one measurement, not a limit.
