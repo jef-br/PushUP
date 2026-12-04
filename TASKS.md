@@ -108,10 +108,12 @@ The backlog for PushUP. Scheduled overnight runs pick work from here; see
 
 - **Done (2026-12-04):** BL119–BL121 are added by this PR (docs-only). Only `TASKS.md` changed; `npm test` passes.
 
-### [~] BL119 — (claimed 2026-12-04, branch overnight/2026-12-04-BL119) Does `--test-concurrency` change the `npm test` wall time? (measurement, no product code)
+### [x] BL119 — (done 2026-12-04, docs/PERF.md table, no code or test change) Does `--test-concurrency` change the `npm test` wall time? (measurement, no product code)
 - **Goal:** BL118 measured one run of `npm test` (220.6 s) and one with `--test-concurrency=1` (212.7 s, 3.6% lower, within noise). The default concurrency is not known to be best on 4 vCPU, and CI runners differ. Measure it properly so the owner can decide whether `package.json` should change.
 - **Accept:** (1) `node --test --test-concurrency=N test/*.test.js` for N = 1, 2, 4 (and the default), **three runs each**, run one after the other on the same machine with nothing else running, wall time and the `# tests` / `# pass` / `# skipped` lines of each run in a table in `docs/PERF.md` in the section "Test suite time (BL6)" below the BL117 text (median and spread per N; the default is Node's, `availableParallelism - 1`, so say its value); (2) every run passes with 755+ tests (the number on `main` at the time; say it); a failing file under some N is reported with its name, not hidden; (3) one sentence that says whether the difference between the best N and the default is larger than the spread of the repeated runs, and no recommendation to change `package.json` (that is the owner's); (4) `test/doc-tables.test.js` and `test/suite-time.test.js` pass; no change to `src/`, `package.json` or any test.
 - **Notes:** about 12 runs of about 3.5 minutes: start them in the background in one script and write the table when it ends. Do not set `PUSHUP_DEVICE`.
+
+- **Done (2026-12-04):** 12 runs (N = 1, 2, 4, default = 3 on this machine; three each, interleaved), all 755 tests / 747 pass / 8 skipped. Medians: N=1 213.6 s, N=2 209.5 s, N=4 225.4 s, default 219.8 s; the best (N=2) is 4.7% below the default and the ranges do not overlap. Table in `docs/PERF.md` "Test suite time (BL6)". No recommendation to change `package.json`.
 
 ### [ ] BL120 — Worker (EL2) with the `high` model: does the worker keep the loop free and the bytes equal? (measurement, no product code)
 - **Goal:** `docs/PERF.md` "Worker (EL2)" lists `high` mode as not measured. `bench/worker.js` runs `fast` only.
