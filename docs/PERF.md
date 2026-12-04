@@ -515,7 +515,7 @@ and 143 ticks, longest gap 2 ms):
   | `upscale()`, `high` | 800 px | 53506 / 51750; 49981 / 51172 | 29 / 28; 28 / 28 | 4625 / 4341; 4227 / 4210 | 53486 / 51731; 49964 / 51154 |
   | `tile.run` | one 224×224 tile | 4377 / 4214; 4142 / 3859 | 0 / 0; 0 / 0 | 4377 / 4214; 4142 / 3859 | 4377 / 4214; 4142 / 3859 |
 
-  The call blocks the loop for more than 99.9% of its time (blocked time is 99.96–99.97% of the call time in all four calls), with 28–29 ticks in 50–54 s. The longest gap was 4.2–4.6 s at 800 px against 3.4–3.8 s at 400 px (above), and the bare tile run took 3.9–4.4 s against 3.9–4.1 s. The longest gap is of the size of one tile run again. Two runs, one machine.
+  The call blocks the loop for more than 99.9% of its time (99.96–99.97% in all four calls, with 28–29 ticks in 50–54 s), and the longest gap was 4.2–4.6 s at 800 px against 3.4–3.8 s at 400 px (above); in each of the four calls the longest gap was 85–351 ms longer than the bare tile run measured in the same run (3.9–4.4 s). Two runs, one machine.
 - **Not measured:** a GPU and thread counts other than the default. No recommendation to change code or
   defaults (owner decision, row 9 of `docs/OWNER_DECISIONS.md`).
 
