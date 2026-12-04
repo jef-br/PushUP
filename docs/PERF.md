@@ -733,16 +733,16 @@ The five slowest files take 80.2 s of 249.2 s (32%); the other 115 files take th
 
 Running tests inside a file at the same time would not help either: `npm test` already keeps the 4 vCPUs busy (user time 852 s against 220.6 s wall, a factor of 3.9), so scheduling inside a file cannot help; the parallel run used more CPU time than the sequential one (852 s against 575 s), so some of it is contention, but the sequential run was only 3.6% faster, so removing that contention would not give a large gain either. One run each on the same machine, 755 tests, 747 pass, 8 skipped in both: `npm test` 220.6 s; `node --test --test-concurrency=1 test/*.test.js` 212.7 s (3.6% lower, user time 575 s; a single run each, so within noise and not a gain to build on). No test file was changed and `npm test` is unchanged.
 
-**Does `--test-concurrency` change the wall time? (BL119, measured 2026-12-04, 4 vCPU).** `node --test --test-concurrency=N test/*.test.js`, three runs for each N, run one after the other with nothing else running, in the order N = 1, 2, 4, default, repeated three times; `PUSHUP_DEVICE` and `PUSHUP_QUALITY` not set. The default is Node's own (`availableParallelism() - 1`, which is 3 on this machine). All 12 runs: 755 tests, 747 pass, 0 fail, 8 skipped; no file failed under any N.
+**Does `--test-concurrency` change the wall time? (BL119, measured 2026-12-04, 4 vCPU).** `node --test --test-concurrency=N test/*.test.js`, three runs for each N, run one after the other with nothing else running, in the order N = 1, 2, 4, default, repeated three times; `PUSHUP_DEVICE` and `PUSHUP_QUALITY` not set. The default is Node's own (`availableParallelism() - 1`, which is 3 on this machine). All 12 runs print `# tests 755`, `# pass 747`, `# fail 0`, `# skipped 8` (755 is the count on `main` at the time); no file failed under any N.
 
 | `--test-concurrency` | Run 1 (s) | Run 2 (s) | Run 3 (s) | Median (s) | Spread (max - min, s) |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | 1 | 213.6 | 214.9 | 212.1 | 213.6 | 2.9 |
 | 2 | 209.5 | 209.2 | 211.1 | 209.5 | 1.9 |
 | 4 | 225.4 | 224.0 | 229.7 | 225.4 | 5.6 |
-| default (3) | 219.8 | 219.1 | 220.4 | 219.8 | 1.3 |
+| default (3) | 219.8 | 219.1 | 220.4 | 219.8 | 1.2 |
 
-The best N (2, median 209.5 s) is 10.3 s (4.7%) below the default (median 219.8 s); the two ranges do not overlap, so the difference is larger than the spread of the repeated runs here. N = 4 is the slowest (225.4 s). N = 1 and N = 2 differ by 4.1 s, with ranges that do not overlap either. One machine and one day: a CI runner or another core count may differ. No change to `package.json` is proposed here; that is the owner's decision.
+The best N (2, median 209.5 s) is 10.3 s (4.7%) below the default (median 219.8 s); the two ranges do not overlap, so the difference is larger than the spread of the repeated runs here. N = 4 is the slowest (225.4 s). N = 1 and N = 2 differ by 4.0 s, with ranges that do not overlap either. One machine and one day: a CI runner or another core count may differ. No change to `package.json` is proposed here; that is the owner's decision.
 
 Do not export `PUSHUP_DEVICE=cpu` for the whole suite when you time it: `device.test.js` "a GPU that fails while running falls back to CPU and retries" fails with it set, because that test stubs a GPU attempt.
 
