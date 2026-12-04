@@ -34,8 +34,8 @@ for (const [args, flag, text] of [
 
 // BU2: an unknown or `--name=value` flag is rejected by bench/flags.js before any model loads.
 for (const [args, line] of [
-  [['--bogus', '1'], `unknown flag --bogus; allowed: --sizes, --calls`],
-  [['--sizes=400'], `unknown flag --sizes=400; use "--sizes value"; allowed: --sizes, --calls`],
+  [['--bogus', '1'], `unknown flag --bogus; allowed: --sizes, --calls, --quality`],
+  [['--sizes=400'], `unknown flag --sizes=400; use "--sizes value"; allowed: --sizes, --calls, --quality`],
 ]) {
   test(`worker.js ${args.join(' ')} is rejected as an unknown flag`, () => {
       const r = spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8', timeout: 20000 });
@@ -44,3 +44,30 @@ for (const [args, line] of [
       assert.strictEqual(r.stdout, '', 'no output: no model or child started');
   });
 }
+
+// BL120: --quality fast|high. A bad value is rejected before any child (and so any model) starts; a valid value passes this check
+// (the run then fails on --calls, which is checked after --quality). No `high` run here: it is measured in docs/PERF.md (BL120).
+for (const args of [['--quality', 'ultra'], ['--quality', ''], ['--quality', 'High'], ['--quality', 'auto']]) {
+  test(`worker.js ${args.join(' ')} exits 1 with the --quality message before any child starts`, () => {
+    const t0 = Date.now();
+    const r = spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8', timeout: 20000 });
+    const elapsed = Date.now() - t0;
+    assert.strictEqual(r.status, 1, `exit status (stderr: ${r.stderr})`);
+    assert.strictEqual(r.stderr.split('\n')[0], '--quality must be fast or high', 'first stderr line');
+    assert.strictEqual(r.stdout, '');
+    assert.ok(elapsed < 5000, `took ${elapsed} ms: no child may start`);
+  });
+}
+
+for (const q of ['fast', 'high']) {
+  test(`worker.js --quality ${q} is accepted: the run goes on to the --calls check`, () => {
+    const r = spawnSync(process.execPath, [SCRIPT, '--quality', q, '--calls', '0'], { encoding: 'utf8', timeout: 20000 });
+    assert.strictEqual(r.status, 1);
+    assert.strictEqual(r.stderr.split('\n')[0], '--calls must be an integer >= 1');
+  });
+}
+
+test('worker.js --quality is documented in the usage line', () => {
+  const head = require('node:fs').readFileSync(SCRIPT, 'utf8').split('\n').slice(0, 14).join('\n');
+  assert.match(head, /\[--quality fast\|high\]/);
+});

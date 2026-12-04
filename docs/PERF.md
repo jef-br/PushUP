@@ -545,7 +545,17 @@ numbers are for this machine and will differ elsewhere. Two runs (`node bench/wo
 - **Main loop:** with the worker the main thread's loop stays free: 190–195 ticks and a longest gap of 6 ms at 400×300,
   824–826 ticks and 7 ms at 800×600, against 5–7 ticks with a longest gap of about 0.4 s and 17–18 ticks with about
   1.7 s for the direct calls. This is the same effect EL1 found (see "Event loop (EL1, 2026-11-15)").
-- **What was not measured:** `high` mode, a GPU, several workers, a worker pool, a separate process, and large queues
+- **`high` mode (BL120, 2026-12-04):** `node bench/worker.js --sizes 400 --calls 1 --quality high`, run twice (4 vCPU, `PUSHUP_DEVICE=cpu`, one fresh process per row, factor 1.5, one call after the first; the tick and gap columns are from that one call). The cold first call includes loading the 67 MB model in both modes.
+
+  | Run | Mode | First (ms) | Median (ms) | Ticks | Longest gap (ms) | RSS (MB) | Max RSS (MB) | Bytes equal |
+  | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+  | 1 | direct | 15243 | 11476 | 8 | 3502 | 1211 | 1211 | yes |
+  | 1 | worker | 13792 | 12716 | 6089 | 8 | 1219 | 1237 | yes |
+  | 2 | direct | 13605 | 11339 | 9 | 3376 | 1211 | 1211 | yes |
+  | 2 | worker | 14227 | 12443 | 5938 | 10 | 1217 | 1227 | yes |
+
+  In both runs the worker kept the main-thread probe free during a `high` call (5938–6089 ticks and a longest gap of 8–10 ms, against 8–9 ticks and 3.4–3.5 s for the direct call) and the output bytes of the first call were equal to the direct call's. The worker's median call was 1.1–1.2 s longer than the direct one in both runs (the first call differed by -1.5 s and +0.6 s, so no sign there). Two runs, one machine. No recommendation to move inference to a worker (row 9 of `docs/OWNER_DECISIONS.md`).
+- **What was not measured:** `high` mode at 800 px, a GPU, several workers, a worker pool, a separate process, and large queues
   of concurrent calls. A worker would not remove the one-call-at-a-time rule inside one worker. No change to code or
   defaults is proposed here: whether to move inference to a worker is an owner decision (row 9 of
   `docs/OWNER_DECISIONS.md`).
