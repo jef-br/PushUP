@@ -726,9 +726,9 @@ The five slowest files take 80.2 s of 249.2 s (32%); the other 115 files take th
 
 **Can the slowest files be made faster without weakening a test? No (BL118, measured 2026-12-04).** Every model call in the four touchable files among the five slowest (`device.test.js` stubs the ONNX session on purpose and is off limits) has an input or a flag of its own that an assertion depends on, so none can be computed once and reused:
 
-- `bench-run-grey-step.test.js`: the seven child runs differ by flag. The `--quality fast` run exists to assert that its stdout equals the default run's, and `--changed` / `--region --changed` assert that their output starts with the plain run's; dropping or merging a run removes the assertion.
+- `bench-run-grey-step.test.js`: the seven child runs differ by flag. The `--quality fast` run exists to assert that its stdout equals the default run's, and `--changed` asserts that its output starts with the plain run's and `--region --changed` that its output starts with the `--region` output; dropping or merging a run removes the assertion.
 - `bench-run-white-quality.test.js`: one `high` run, the only one in the file.
-- `bench-run-pad.test.js`: `--limit 2` and `--limit 1` score different image sets and assert different headers.
+- `bench-run-pad.test.js`: `--limit 2` and `--limit 1` run on the same folder and assert different headers (2 of 2, 1 of 1).
 - `upscale.test.js`: the model session is already created once per process; each call uses its own size, padding or factor. The one repeat, the reference output per width in the padding test, is already computed once per width.
 
 Running tests inside a file at the same time would not help either: `npm test` already keeps the 4 vCPUs busy (user time 852 s against 220.6 s wall, a factor of 3.9), so the total only drops if CPU work drops. One run each on the same machine, 755 tests, 747 pass, 8 skipped in both: `npm test` 220.6 s; `node --test --test-concurrency=1 test/*.test.js` 212.7 s (3.6% lower, user time 575 s; a single run each, so within noise and not a gain to build on). No test file was changed and `npm test` is unchanged.
