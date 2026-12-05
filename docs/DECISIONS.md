@@ -187,3 +187,49 @@ Numbers: `docs/TEXTURE.md`.
   BL102 set.
 - **Not done:** no new setting (copying is not optional), and the output buffer was already a separate array
   (`test/output-ownership.test.js`).
+
+## D19 — Windows only: macOS support is dropped (owner, 2026-11-28)
+
+- **Owner rule (2026-11-28):** "MacOS support is out of the question. Windows server or desktop only."
+- **Decision:** PushUP no longer targets macOS. The CoreML provider, the macOS CI job, the macOS row of the README GPU
+  table and the tests that pin them go (task OD2). `docs/OWNER_DECISIONS.md` row 15 is answered by this. Supersedes the
+  macOS half of D17 (the Windows job stays).
+- **Not decided yet:** whether Linux stays a supported platform or only the place where the project is built and tested
+  (cloud sessions and CI run on Linux). Until the owner answers, Linux code and CI stay as they are and row 10 (GP1)
+  stays open.
+
+## D20 — Owner answers to `docs/OWNER_DECISIONS.md` rows 1–14 (owner, 2026-11-28)
+
+The owner answered in an interactive session. Each answer, and the task that carries it out (all tasks below are
+owner-written, so the limits of `docs/OVERNIGHT_RUN.md` section 5 on self-made tasks do not apply to them):
+
+- **Use of PushUP (applies to every licence question):** PushUP is never sold. The owner uses it inside their own
+  workflow, and that workflow earns money. So a model licence must allow use in a for-profit workflow; "non-commercial"
+  licences very likely do not. This reverses the premise of D7 ("the project is non-commercial").
+- **Row 1 (UltraSharpV2-Lite for `high`, T8):** first research the licence (task OD1, with the deep-research skill).
+  T8 goes ahead only if OD1 finds the licence fits the use above.
+- **Row 2 (T1a protocol):** option **(a)**: add a text-rich image source by an OCR-independent rule. T1a is ready.
+- **Row 3 (vendor hosts, T3c):** stays blocked until the owner adds the hosts in an interactive session.
+- **Row 4 (Node >= 22):** yes (task OD5). Such decisions are delegated from now on (D21).
+- **Row 5 (thread/process setting):** keep the default as it is; add a boolean toggle, off by default, in one JSON
+  config file that holds every PushUP setting; the existing settings move into it (tasks OD6, OD6b). Reopens D15.
+- **Row 6 (memory arena):** the server has about 8 GB of RAM. Measured peaks are about 1 GB (`fast`, 800 px) and 1.5 GB
+  (`high`, 800 px), so memory is not the limit: **keep the arena on** (faster). Applied by the working session from the
+  owner's figure; reopen if the multi-process toggle (OD6b) pushes peaks toward 8 GB.
+- **Row 7 (tiny factors):** `upscale_factor` below 1.0 is rejected with a `RangeError` (task OD4). Contract change.
+- **Row 8 (mirror pad):** dropped, as recommended.
+- **Row 9 (main thread):** reword the `CLAUDE.md` sentence (task OD3). No worker.
+- **Row 11 (`CLAUDE.md` step 3):** reword it (task OD3).
+- **Row 12 (package licence):** keep `"license": "MIT"`; the package is not sold. The model licences are handled by OD1.
+- **Row 13 (colour noise on neutral backdrops):** leave the pipeline as it is, document the limit in the README (task
+  OD7), pick it up again when it matters.
+- **Row 14 (tile pad):** leave it.
+- **Row 10 (GP1):** not answered; it depends on the Linux question in D19.
+
+## D21 — Runtime and tooling versions are decided by the runs (owner, 2026-11-28)
+
+- **Owner rule (2026-11-28):** on row 4 (Node >= 22): "you are allowed to make this type of decisions autonomously."
+- **Decision:** a scheduled run may decide, in a self-made task, which Node.js versions are supported (`engines`, CI
+  matrix) and routine version bumps of existing dependencies and dev tools, when the change keeps the public contract,
+  the output bytes and the default settings. Record each as a D-number as usual. Not covered (still owner-written):
+  new dependencies, model changes, default settings, contract changes.
