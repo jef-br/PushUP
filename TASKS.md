@@ -87,7 +87,7 @@ The backlog for PushUP. Scheduled overnight runs pick work from here; see
 
 - **Done (2026-12-05):** BL128–BL130 are added by this PR (docs-only). Review rounds: BL130's premise and its use of `bench/cold.js` (capped at one warm call for `high`) were corrected. Only `TASKS.md` changed; `npm test` passes.
 
-### [ ] BL128 — Fix the stale "`high` mode ... not measured" sentence in the EL1 section of `docs/PERF.md` (docs and test only)
+### [~] BL128 — (claimed 2026-12-05, branch overnight/2026-12-05-BL128) Fix the stale "`high` mode ... not measured" sentence in the EL1 section of `docs/PERF.md` (docs and test only)
 - **Goal:** the "What it means" bullet of "Event loop (EL1)" ends "`high` mode and a GPU were not measured". EL3 (section "`high` mode (EL3, 2026-11-15)") measured `high` on CPU, and BL121 added 800 px. A reader of EL1 gets a wrong "not measured" for `high` on CPU.
 - **Accept:** (1) the sentence is replaced by one that says `high` on CPU is measured in EL3 (copy the blocking share and longest-gap figures from EL3 at 400 and 800 px, do not remeasure; link to it) and that a GPU was not measured; the EL1 figures and the rest of EL1 are unchanged; (2) a test in `test/doc-tables.test.js` (extend) that fails if the EL1 section contains "`high` mode and a GPU were not measured" again (whitespace collapsed; the sentence wraps over lines); (3) `npm test` passes; no change to `src/`, no new test file (else it needs a row in the first `## Test suite time` table).
 
