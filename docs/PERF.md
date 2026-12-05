@@ -627,7 +627,30 @@ numbers are for this machine and will differ elsewhere. Two runs (`node bench/wo
   | 2 | 2 | worker | 1175 | 969 | 2.058 | 1772 | 16 | 634 | 682 | yes |
 
   Two workers gave 1.98 and 2.06 calls/s against 2.48 and 2.52 for one worker (and 2.4–2.7 for the direct rows), with a median call latency of 969–1004 ms against 378–390 ms, and a process RSS of 634–650 MB (peak 682–698 MB) against 382–388 MB. On this 4 vCPU machine two workers did not raise throughput: each call took about 2.5 times as long, the 8 calls took longer in total, and memory rose by about 250 MB. The output bytes of the first (cold) call of every lane were equal to each other and to the direct first call in every run (the 8 batch outputs were not hashed). Two runs per case, one machine; the direct rows of the two groups were separate processes and differ by up to 0.2 calls/s. No recommendation (row 9 of `docs/OWNER_DECISIONS.md`).
-- **What was not measured:** a GPU, more than two workers, a worker pool, a separate process, and large queues
+
+- **Three and four workers (BL135, 2026-12-05):** the same command with N = 1, 2, 3 and 4, two runs each, all eight in one session on the same 4 vCPU machine (`nproc` = 4; Node 22, `fast`, 400×300, factor 1.5, `--calls 8`, `PUSHUP_DEVICE=cpu`, one fresh process per row). The N = 1 and 2 rows are a re-run, in the same session as N = 3 and 4, so all four are comparable; the BL133 table above is the earlier run.
+
+  | N | Run | Mode | First (ms) | Median call (ms) | Calls/s | Ticks | Longest gap (ms) | RSS (MB) | Max RSS (MB) | Bytes equal |
+  | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+  | 1 | 1 | direct | 435 | 354 | 2.804 | 48 | 364 | 346 | 365 | yes |
+  | 1 | 1 | worker | 469 | 374 | 2.635 | 1429 | 7 | 379 | 379 | yes |
+  | 2 | 1 | direct | 412 | 366 | 2.760 | 50 | 390 | 366 | 366 | yes |
+  | 2 | 1 | worker | 957 | 911 | 2.234 | 1665 | 10 | 644 | 663 | yes |
+  | 3 | 1 | direct | 405 | 353 | 2.767 | 50 | 416 | 376 | 376 | yes |
+  | 3 | 1 | worker | 1588 | 1499 | 2.017 | 1799 | 12 | 909 | 964 | yes |
+  | 4 | 1 | direct | 463 | 370 | 2.728 | 55 | 376 | 345 | 369 | yes |
+  | 4 | 1 | worker | 2441 | 2117 | 1.858 | 1900 | 14 | 1175 | 1175 | yes |
+  | 1 | 2 | direct | 413 | 375 | 2.585 | 42 | 438 | 352 | 362 | yes |
+  | 1 | 2 | worker | 480 | 386 | 2.587 | 1454 | 8 | 391 | 391 | yes |
+  | 2 | 2 | direct | 415 | 363 | 2.673 | 51 | 426 | 360 | 360 | yes |
+  | 2 | 2 | worker | 1050 | 929 | 2.263 | 1613 | 10 | 621 | 678 | yes |
+  | 3 | 2 | direct | 448 | 360 | 2.768 | 50 | 373 | 364 | 364 | yes |
+  | 3 | 2 | worker | 1662 | 1467 | 2.049 | 1763 | 13 | 900 | 955 | yes |
+  | 4 | 2 | direct | 453 | 353 | 2.828 | 46 | 357 | 367 | 367 | yes |
+  | 4 | 2 | worker | 2406 | 2233 | 1.798 | 1974 | 9 | 1196 | 1196 | yes |
+
+  Worker rows, calls/s: 2.635 and 2.587 (1 worker), 2.234 and 2.263 (2), 2.017 and 2.049 (3), 1.858 and 1.798 (4), against 2.56–2.83 for the direct rows. Throughput fell with every added worker: three workers did not beat one, and four were about 30% below one worker. Median call latency grew about in step with N (374–386 ms, 911–929, 1467–1499, 2117–2233 ms), so the 4 CPU cores were already used by one call and extra workers only shared them. Memory rose by about 0.26 GB per extra worker (RSS 379–391 MB at N = 1, 621–644 at 2, 900–909 at 3, 1175–1196 at 4; peak 1175–1196 MB at N = 4). The longest event-loop gap stayed 7–14 ms with workers. Output bytes of the first (cold) call of every lane were equal to the direct first call in all eight runs (the batch outputs were not hashed). Two runs per case, one machine, `fast` at 400 px only. No recommendation (row 9 of `docs/OWNER_DECISIONS.md`).
+- **What was not measured:** a GPU, more than four workers, a worker pool, a separate process, and large queues
   of concurrent calls. A worker would not remove the one-call-at-a-time rule inside one worker. No change to code or
   defaults is proposed here: whether to move inference to a worker is an owner decision (row 9 of
   `docs/OWNER_DECISIONS.md`).
