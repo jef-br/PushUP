@@ -508,7 +508,15 @@ and 143 ticks, longest gap 2 ms):
   at most a handful of times during the call.
 - **Longest gap:** 3.4–3.8 s, of the same size as one bare tile run (3.9–4.1 s), so the loop is blocked for about one
   tile run at a time. The bare tile run blocks it for its whole length (0 ticks), as the bare `session.run` of `fast` does.
-- **Not measured:** 800 px input, a GPU, and thread counts other than the default. No recommendation to change code or
+- **800 px input (BL121, 2026-12-04):** `PUSHUP_DEVICE=cpu node bench/eventloop.js --sizes 800 --quality high --calls 2`, run twice (same machine, 4 vCPU, default threads; the idle control gave 141 and 139 ticks, longest gap 3 and 5 ms). Two calls per row, so two rows per case and run (call 1, call 2):
+
+  | Case | Input | Call ms (run 1: call 1 / 2; run 2: call 1 / 2) | Ticks | Longest gap ms | Blocked ms |
+  | --- | --- | ---: | ---: | ---: | ---: |
+  | `upscale()`, `high` | 800 px | 53506 / 51750; 49981 / 51172 | 29 / 28; 28 / 28 | 4625 / 4341; 4227 / 4210 | 53486 / 51731; 49964 / 51154 |
+  | `tile.run` | one 224×224 tile | 4377 / 4214; 4142 / 3859 | 0 / 0; 0 / 0 | 4377 / 4214; 4142 / 3859 | 4377 / 4214; 4142 / 3859 |
+
+  The call blocks the loop for more than 99.9% of its time (99.96–99.97% in all four calls, with 28–29 ticks in 50–54 s), and the longest gap was 4.2–4.6 s at 800 px against 3.4–3.8 s at 400 px (above); in each of the four calls the longest gap was 85–351 ms longer than the bare tile run measured in the same run (3.9–4.4 s). Two runs, one machine.
+- **Not measured:** a GPU and thread counts other than the default. No recommendation to change code or
   defaults (owner decision, row 9 of `docs/OWNER_DECISIONS.md`).
 
 ## Worker (EL2, 2026-11-15)
@@ -545,7 +553,17 @@ numbers are for this machine and will differ elsewhere. Two runs (`node bench/wo
 - **Main loop:** with the worker the main thread's loop stays free: 190–195 ticks and a longest gap of 6 ms at 400×300,
   824–826 ticks and 7 ms at 800×600, against 5–7 ticks with a longest gap of about 0.4 s and 17–18 ticks with about
   1.7 s for the direct calls. This is the same effect EL1 found (see "Event loop (EL1, 2026-11-15)").
-- **What was not measured:** `high` mode, a GPU, several workers, a worker pool, a separate process, and large queues
+- **`high` mode (BL120, 2026-12-04):** `node bench/worker.js --sizes 400 --calls 1 --quality high`, run twice (4 vCPU, `PUSHUP_DEVICE=cpu`, one fresh process per row, factor 1.5, one call after the first; the tick and gap columns are from that one call). The cold first call includes loading the 67 MB model in both modes.
+
+  | Run | Mode | First (ms) | Median (ms) | Ticks | Longest gap (ms) | RSS (MB) | Max RSS (MB) | Bytes equal |
+  | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+  | 1 | direct | 15243 | 11476 | 8 | 3502 | 1211 | 1211 | yes |
+  | 1 | worker | 13792 | 12716 | 6089 | 8 | 1219 | 1237 | yes |
+  | 2 | direct | 13605 | 11339 | 9 | 3376 | 1211 | 1211 | yes |
+  | 2 | worker | 14227 | 12443 | 5938 | 10 | 1217 | 1227 | yes |
+
+  In both runs the worker kept the main-thread probe free during a `high` call (5938–6089 ticks and a longest gap of 8–10 ms, against 8–9 ticks and 3.4–3.5 s for the direct call) and the output bytes of the first call were equal to the direct call's. The worker's median call was 1.1–1.2 s longer than the direct one in both runs (the first call differed by -1.5 s and +0.6 s, so no sign there). Two runs, one machine. No recommendation to move inference to a worker (row 9 of `docs/OWNER_DECISIONS.md`).
+- **What was not measured:** `high` mode at 800 px, a GPU, several workers, a worker pool, a separate process, and large queues
   of concurrent calls. A worker would not remove the one-call-at-a-time rule inside one worker. No change to code or
   defaults is proposed here: whether to move inference to a worker is an owner decision (row 9 of
   `docs/OWNER_DECISIONS.md`).
@@ -723,6 +741,26 @@ The five slowest files take 80.2 s of 249.2 s (32%); the other 115 files take th
 - `bench-run-white-quality.test.js` (13.8 s): one child process of `bench/white.js --quality high`, which loads Remacri and runs it on CPU (the file's own comment: about 10 s).
 - `upscale.test.js` (13.5 s): many real `upscale` calls on generated images in one process (the model session is loaded once): for example the row-padding test calls it 9 times (3 widths: one reference and two padded variants each), the concurrent-calls test runs two at once; the bad-size and bad-argument cases reject before the model runs.
 - `bench-run-pad.test.js` (13.2 s): starts `bench/pad.js` twice as a child process (`--limit 2`, `--limit 1`); each loads the model and scores the padded and unpadded variants.
+
+**Can the slowest files be made faster without weakening a test? No (BL118, measured 2026-12-04).** Every model call in the four touchable files among the five slowest (`device.test.js` stubs the ONNX session on purpose and is off limits) has an input or a flag of its own that an assertion depends on, so none can be computed once and reused:
+
+- `bench-run-grey-step.test.js`: the seven child runs differ by flag. The `--quality fast` run exists to assert that its stdout equals the default run's, and `--changed` asserts that its output starts with the plain run's and `--region --changed` that its output starts with the `--region` output; dropping or merging a run removes the assertion.
+- `bench-run-white-quality.test.js`: one `high` run, the only one in the file.
+- `bench-run-pad.test.js`: `--limit 2` and `--limit 1` run on copies of the same two images in two folders and assert different headers (2 of 2, 1 of 1).
+- `upscale.test.js`: the model session is already created once per process; almost every call has its own size, padding or factor (two pairs feed the model the same input, `400×300` at factors 2.5 and 3 and `800×600` at the default factor and 0.5, but they assert different resize paths, so they stay). The one repeat, the reference output per width in the padding test, is already computed once per width.
+
+Running tests inside a file at the same time would not help either: `npm test` already keeps the 4 vCPUs busy (user time 852 s against 220.6 s wall, a factor of 3.9), so scheduling inside a file cannot help; the parallel run used more CPU time than the sequential one (852 s against 575 s), so some of it is contention, but the sequential run was only 3.6% faster, so removing that contention would not give a large gain either. One run each on the same machine, 755 tests, 747 pass, 8 skipped in both: `npm test` 220.6 s; `node --test --test-concurrency=1 test/*.test.js` 212.7 s (3.6% lower, user time 575 s; a single run each, so within noise and not a gain to build on). No test file was changed and `npm test` is unchanged.
+
+**Does `--test-concurrency` change the wall time? (BL119, measured 2026-12-04, 4 vCPU).** `node --test --test-concurrency=N test/*.test.js`, three runs for each N, run one after the other with nothing else running, in the order N = 1, 2, 4, default, repeated three times; `PUSHUP_DEVICE` and `PUSHUP_QUALITY` not set. The default is Node's own (`availableParallelism() - 1`, which is 3 on this machine). All 12 runs print `# tests 755`, `# pass 747`, `# fail 0`, `# skipped 8` (755 is the count on `main` at the time); no file failed under any N.
+
+| `--test-concurrency` | Run 1 (s) | Run 2 (s) | Run 3 (s) | Median (s) | Spread (max - min, s) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | 213.6 | 214.9 | 212.1 | 213.6 | 2.9 |
+| 2 | 209.5 | 209.2 | 211.1 | 209.5 | 1.9 |
+| 4 | 225.4 | 224.0 | 229.7 | 225.4 | 5.6 |
+| default (3) | 219.8 | 219.1 | 220.4 | 219.8 | 1.2 |
+
+The best N (2, median 209.5 s) is 10.3 s (4.7%) below the default (median 219.8 s); the two ranges do not overlap, so the difference is larger than the spread of the repeated runs here. N = 4 is the slowest (225.4 s). N = 1 and N = 2 differ by 4.0 s, with ranges that do not overlap either. One machine and one day: a CI runner or another core count may differ. No change to `package.json` is proposed here; that is the owner's decision.
 
 Do not export `PUSHUP_DEVICE=cpu` for the whole suite when you time it: `device.test.js` "a GPU that fails while running falls back to CPU and retries" fails with it set, because that test stubs a GPU attempt.
 
