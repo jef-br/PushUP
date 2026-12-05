@@ -228,7 +228,7 @@ machine was measured; re-run on the target hardware.
 ### Summary: settled RSS
 
 One table for sizing a box (MB, `fast`/`high` on CPU, synthetic 4:3 images, factor 1.0, the machine described in this section). Every cell is copied from the
-section named in the last column; only the `high` 400×300 row is from a newer run (BL125). "First call" = RSS after the first call; "settled" = RSS after call 30 (`fast`) or after call 10 (`high` 400×300, BL125; the 800×600 `high` row has one call per process, so its settled cell says "not measured"); "max RSS" = OS peak of the same run.
+section named in the last column; only the `high` rows are from newer runs (BL125, BL134). "First call" = RSS after the first call; "settled" = RSS after call 30 (`fast`) or after call 10 (`high` 400×300, BL125; and the same after call 10 for `high` 800×600, BL134); "max RSS" = OS peak of the same run.
 
 | Mode | Input | Arena | First call | Settled | Max RSS | Source |
 | --- | --- | --- | ---: | ---: | ---: | --- |
@@ -239,10 +239,10 @@ section named in the last column; only the `high` 400×300 row is from a newer r
 | `fast` | 800×600 | on | 561 | 934 | 1022 | [M5 run 1](#does-fast-mode-creep-over-repeated-calls-m5-2026-11-14) |
 | `fast` | 800×600 | off | 222 | 258 | 597 | [M7 run 1](#does-fast-mode-creep-over-repeated-calls-m5-2026-11-14) |
 | `high` | 400×300 | on | 890 | 1258 (call 10) | 1258 | [BL125 run 1](#does-fast-mode-creep-over-repeated-calls-m5-2026-11-14) |
-| `high` | 800×600 | on | 1493 | not measured | 1493 | [M4](#high-memory-breakdown-m4-2026-11-13) |
+| `high` | 800×600 | on | 1460 | 1524 (call 10) | 1542 | [BL134 run 1](#high-at-800600-over-repeated-calls-bl134-2026-12-05) |
 
 Where each column comes from: `fast` first-call, settled and max RSS are the "after call 1", "call 30" and "max RSS" cells of run 1 of the named multi-call table
-(M6, M5, M7 and M9 sit under the M5 heading); the `high` 800×600 row comes from the M4 table ("RSS after the call", "Max RSS"), measured with one call per process, so no settled value exists for it (the M1 table below has other single-call peaks); the `high` 400×300 row is run 1 of the BL125 table (10 calls, so its "settled" is call 10, not call 30). Run-to-run noise is large at 400 px (M6 and M9 show settled values from 0.20 to 0.39 GB), and
+(M6, M5, M7 and M9 sit under the M5 heading); the `high` 400×300 row is run 1 of the BL125 table and the `high` 800×600 row is run 1 of the BL134 table (10 calls each, so "settled" is call 10, not call 30); the single-call `high` 800×600 peak of M4 (1493 MB) is in the M1 and M4 tables below. Run-to-run noise is large at 400 px (M6 and M9 show settled values from 0.20 to 0.39 GB), and
 this table does not cover other image shapes or other machines.
 
 `node bench/memory.js` runs each measurement in a **fresh process** (CPU, synthetic 4:3 image,
@@ -383,6 +383,17 @@ figure. At 600 px a third check run ended 8.9% above call 5 (210 vs 193 MB; call
 | 2 | 890 | 1213 | 1241 | 1258 | 1258 | +17 MB (+1.4%) | 10567 ms |
 
 RSS at call 10 is within 5% of RSS at call 5 in both runs (yes: +3.1% and +1.4%). Like `fast`, `high` steps up after the first call (890 to 1213–1214 MB at call 2) and then moves by a few tens of MB; ten calls is a short window, so this is not a proof that growth stops. `--quality high` was added to `bench/memory-creep.js` (default `fast` output unchanged); `src/` is unchanged.
+
+### `high` at 800×600 over repeated calls (BL134, 2026-12-05)
+
+`node bench/memory-creep.js --quality high --size 800 --calls 10`, two runs one after the other, 800×600, factor 1.0, `PUSHUP_DEVICE=cpu`, arena on, same 4 vCPU container, Node v22, MB:
+
+| Run | After call 1 | 2 | 5 | 10 | Max RSS | Call 10 vs call 5 | Median call |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 1460 | 1499 | 1503 | 1524 | 1542 | +21 MB (+1.4%) | 41616 ms |
+| 2 | 1461 | 1502 | 1545 | 1546 | 1546 | +0 MB (0.0%) | 41771 ms |
+
+The two runs agree within 2% at call 10 (1524 and 1546 MB), so the settled value is about 1.5 GB, close to the single-call figure of M4 (1493 MB). `high` at 800 px does not creep from call 5 to call 10 (within 5% in both runs); ten calls is a short window, not a proof. The median call here (41.6–41.8 s) is the same order as the 50–54 s call time that EL3 measured for `high` at 800 px ([EL3](#high-mode-el3-2026-11-15), "Call ms" column; a different harness, about 20% faster here). Run 2 settled later than run 1 (1502 MB at call 2, 1545 MB at call 5), so "flat" is a reading of calls 5 to 10 only. No owner action follows from the RSS numbers.
 
 ### `high` memory breakdown (M4, 2026-11-13)
 
