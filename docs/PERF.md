@@ -132,6 +132,22 @@ A first `fast` run of the same script gave cold − warm of 65 ms @400 and 148 m
 only (it takes about 14 s @400 and 58 s @800 per call), so its cold − warm figure is rougher;
 the 67 MB model costs roughly 1.3-3 s extra on the first call.
 
+**Repeated `high` runs (BL130, 2026-12-05).** `high` has one warm call per process (`bench/cold.js` caps it at one), so
+the cold − warm figure above is one sample. `PUSHUP_DEVICE=cpu node bench/cold.js --modes high --sizes 400 --warm 1`, run four
+times one after the other, fresh processes, 400×300, CPU, 4 vCPU Xeon, Node 22.23.5, same script and settings as the table above (ms):
+
+| Mode | Input | require | cold (1st call) | warm median | cold − warm | warm calls |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| `high` (BL130 run 1) | 400×300 | 77 | 14172 | 12976 | 1196 | 1 |
+| `high` (BL130 run 2) | 400×300 | 42 | 14995 | 13946 | 1050 | 1 |
+| `high` (BL130 run 3) | 400×300 | 30 | 12491 | 11631 | 860 | 1 |
+| `high` (BL130 run 4) | 400×300 | 33 | 12208 | 10992 | 1216 | 1 |
+
+Over these four runs and the 1331 ms above, cold − warm at 400 px has a median of 1196 ms and a range of 860–1331 ms. That is
+at or a little below the "roughly 1.3-3 s" given above for 400 px (the upper end of that range comes from 800 px, which was not
+repeated); each run has one warm call, and the warm call itself varies by 11.0–13.9 s between runs, so the figure is still rough.
+The pre-warm conclusion below does not change: about 1 s once per process, against 11-15 s per call.
+
 **Would pre-warming help?** Not for `fast`: the first call costs about 0.1 s more than later
 ones, which is below the noise of one request. For `high` it would save about 1-3 s once per
 process, small next to the 14-58 s per call, and `high` is meant for GPU machines anyway
