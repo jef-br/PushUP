@@ -87,10 +87,12 @@ The backlog for PushUP. Scheduled overnight runs pick work from here; see
 
 - **Done (2026-12-05):** BL131–BL133 are added by this PR (docs-only). Only `TASKS.md` changed; `npm test` passes.
 
-### [ ] BL131 — Fix the stale "A worker with `high` mode ... not tested" sentence in the README (docs and test only)
+### [x] BL131 — (done 2026-12-05, README.md + test/readme.test.js, no src change) Fix the stale "A worker with `high` mode ... not tested" sentence in the README (docs and test only)
 - **Goal:** README "Known limits" (Speed, near line 50) says "A worker with `high` mode and a separate process were not tested." BL120 tested a worker with `high` at 400 px (`docs/PERF.md` "Worker (EL2)": probe free, bytes equal, median call 1.1–1.2 s longer). A separate process is still not tested.
 - **Accept:** (1) the sentence says a worker with `high` was tested at 400×300 on CPU (state the three BL120 figures from PERF.md EL2 as written there: longest main-thread gap, bytes equal, extra call time; link to the section) and that a separate process and `high` at 800 px were not tested; nothing else in that paragraph changes; (2) a test in `test/readme.test.js` (extend, no existing assertion edited) that fails if the README again contains "A worker with `high` mode and a separate process were not tested" (whitespace collapsed); (3) `npm test` passes; no change to `src/`; no new test file.
 - **Notes:** row 9 of `docs/OWNER_DECISIONS.md` also says a worker with `high` was not measured; it is the owner's table and `test/owner-decisions*.test.js` pin its figures, so leave it and say in the PR that it is stale. Read the EL2 `high` rows first and copy figures, do not remeasure. If BL132 has merged, use its 800 px result and keep "not tested" only for what is still untested.
+
+- **Done (2026-12-05):** the README sentence now says a worker with `high` at 400×300 on CPU kept the loop free (longest gap 8–10 ms against 3.4–3.5 s direct), bytes were equal and the median call was 1.1–1.2 s longer (figures from EL2, linked), and that a separate process and a worker with `high` at 800×600 were not tested. New test in `test/readme.test.js` fails when the old sentence is put back (checked). Row 9 of `docs/OWNER_DECISIONS.md` still says a worker with `high` was not measured (owner's table, pinned by tests; left as is). `npm test` passes; no `src/` change.
 
 ### [ ] BL132 — Worker (EL2) with the `high` model at 800 px (measurement, no product code)
 - **Goal:** `docs/PERF.md` "Worker (EL2)" lists `high` mode at 800 px as not measured. BL120 measured `high` at 400 px only. `bench/worker.js` already takes `--quality high` and `--sizes`.
