@@ -391,7 +391,7 @@ RSS at call 10 is within 5% of RSS at call 5 in both runs (yes: +3.1% and +1.4%)
 | Run | After call 1 | 2 | 5 | 10 | Max RSS | Call 10 vs call 5 | Median call |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 1 | 1460 | 1499 | 1503 | 1524 | 1542 | +21 MB (+1.4%) | 41616 ms |
-| 2 | 1461 | 1502 | 1545 | 1546 | 1546 | +1 MB (+0.1%) | 41771 ms |
+| 2 | 1461 | 1502 | 1545 | 1546 | 1546 | +0 MB (0.0%) | 41771 ms |
 
 The two runs agree within 2% at call 10 (1524 and 1546 MB), so the settled value is about 1.5 GB, close to the single-call figure of M4 (1493 MB). `high` at 800 px does not creep over ten calls (call 10 is within 5% of call 5 in both runs); ten calls is a short window, not a proof. Not investigated: the median call here (41.6–41.8 s) is about ten times the 4.2–4.6 s that EL3 measured at 800 px for `high`; this script times calls of a synthetic noise image and EL3 used a different harness, but the cause was not checked. No owner action follows from the RSS numbers.
 
