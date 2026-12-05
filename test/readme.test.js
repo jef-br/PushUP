@@ -90,3 +90,11 @@ test('the README documents both PushupWarning messages of src/index.js', () => {
   assert.ok(readme.includes('`' + m[1] + '<error message>' + m[2] + '`'), `README.md does not contain the second message with its placeholder, in backticks: ${m[1]}<error message>${m[2]}`);
   assert.ok(readme.includes('of type `PushupWarning`'), 'README.md does not say the messages are of type `PushupWarning`');
 });
+
+// BL131: the README once said a worker with `high` mode was not tested; BL120 tested it at 400 px (docs/PERF.md,
+// "Worker (EL2)"). Guard against that stale sentence coming back (whitespace collapsed: the README wraps lines).
+test('README no longer says a worker with high mode was not tested', () => {
+  const readme = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8').replace(/\s+/g, ' ');
+  assert.ok(readme.includes('## Known limits'), 'README "Known limits" section missing: update this test');
+  assert.ok(!readme.includes('A worker with `high` mode and a separate process were not tested'), 'README has the stale "A worker with `high` mode and a separate process were not tested" sentence again; BL120 tested a worker with `high`');
+});
