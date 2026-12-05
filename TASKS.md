@@ -94,7 +94,7 @@ The backlog for PushUP. Scheduled overnight runs pick work from here; see
 
 - **Done (2026-12-05):** `test/unhandled.test.js` (1 test, child process, 0.4 s; also a model run that rejects inside the queue): a bad-size call and a failing-session-creation call are caught, then a good 400 px call; no `unhandledRejection` / `uncaughtException`, exit 0, empty stdout and stderr. No real unhandled rejection found, so no `src/` change. Row added to the `docs/PERF.md` suite-time table (Total 249.6). `npm test`: 763 tests, 755 pass, 8 skipped.
 
-### [ ] BL123 — Refresh the slow-test run in `docs/PERF.md` for the current suite (measurement, no product code)
+### [~] BL123 (claimed 2026-12-05, branch overnight/2026-12-05-BL123) — Refresh the slow-test run in `docs/PERF.md` for the current suite (measurement, no product code)
 - **Goal:** `docs/PERF.md` "Opt-in slow tests (BL20)" records `npm run test:slow` runs from 2026-11-20 to 11-24 (483 tests, 0 fail, 0 skipped). The suite has grown to about 755 tests since, and no run is recorded for it. A skip or a slow group could hide a failure that appeared in between.
 - **Accept:** (1) run `npm run test:slow` (not `PUSHUP_SLOW_TESTS=1 npm test`: the parallel form fails by design, see BL21) on `main`; needs `bench/out/set` or `bench/out/sub20` (fetch per `docs/OVERNIGHT_RUN.md` section 0 if absent, or record exactly which groups could not run and why); (2) update that section of `docs/PERF.md` (no duplicate section) with the date, wall time, pass/skip/fail counts and test total; (3) if a test fails, add a task `F-<date>-<HHMM>` to `TASKS.md` with the failing output and do not change the test; (4) `npm test` passes.
 
