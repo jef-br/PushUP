@@ -298,7 +298,8 @@ case, so the model always gets the full-size input.
 - **Text on packaging** (ingredient lists, labels) is handled by the general model;
   there is no text-specific path. Whether one is needed has not been measured yet: the
   planned OCR test found too few text lines in the benchmark set (7 usable crops,
-  15 needed) and is waiting on a decision about the test data. A text detector plus a
+  15 needed); the owner chose to add text-rich images to the test data, and the test is
+  queued (task T1a). A text detector plus a
   text-specific upscaler is a possible next step.
 - **Hard edges** (garment edge, thin line, small dark shape): on synthetic edges `fast` overshoots
   more than plain Lanczos in every case, by 2 to 18 bytes on a 175-byte contrast (worst: a 1 px
