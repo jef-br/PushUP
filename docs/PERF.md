@@ -212,7 +212,7 @@ machine was measured; re-run on the target hardware.
 ### Summary: settled RSS
 
 One table for sizing a box (MB, `fast`/`high` on CPU, synthetic 4:3 images, factor 1.0, the machine described in this section). Every cell is copied from the
-section named in the last column; nothing here is a new run. "First call" = RSS after the first call; "settled" = RSS after call 30 (`fast`) (`high` has one call per process, so its settled cell says "not measured"); "max RSS" = OS peak of the same run.
+section named in the last column; only the `high` 400×300 row is from a newer run (BL125). "First call" = RSS after the first call; "settled" = RSS after call 30 (`fast`) or after call 10 (`high` 400×300, BL125; the 800×600 `high` row has one call per process, so its settled cell says "not measured"); "max RSS" = OS peak of the same run.
 
 | Mode | Input | Arena | First call | Settled | Max RSS | Source |
 | --- | --- | --- | ---: | ---: | ---: | --- |
@@ -222,11 +222,11 @@ section named in the last column; nothing here is a new run. "First call" = RSS 
 | `fast` | 600×450 | off | 172 | 193 | 374 | [M9 run 1](#does-fast-mode-creep-over-repeated-calls-m5-2026-11-14) |
 | `fast` | 800×600 | on | 561 | 934 | 1022 | [M5 run 1](#does-fast-mode-creep-over-repeated-calls-m5-2026-11-14) |
 | `fast` | 800×600 | off | 222 | 258 | 597 | [M7 run 1](#does-fast-mode-creep-over-repeated-calls-m5-2026-11-14) |
-| `high` | 400×300 | on | 886 | not measured | 895 | [M4](#high-memory-breakdown-m4-2026-11-13) |
+| `high` | 400×300 | on | 890 | 1258 (call 10) | 1258 | [BL125 run 1](#does-fast-mode-creep-over-repeated-calls-m5-2026-11-14) |
 | `high` | 800×600 | on | 1493 | not measured | 1493 | [M4](#high-memory-breakdown-m4-2026-11-13) |
 
 Where each column comes from: `fast` first-call, settled and max RSS are the "after call 1", "call 30" and "max RSS" cells of run 1 of the named multi-call table
-(M6, M5, M7 and M9 sit under the M5 heading); `high` rows come from the M4 table ("RSS after the call", "Max RSS"), and `high` was measured with one call per process, so no other settled value exists (the M1 table below has other single-call peaks). Run-to-run noise is large at 400 px (M6 and M9 show settled values from 0.20 to 0.39 GB), and
+(M6, M5, M7 and M9 sit under the M5 heading); the `high` 800×600 row comes from the M4 table ("RSS after the call", "Max RSS"), measured with one call per process, so no settled value exists for it (the M1 table below has other single-call peaks); the `high` 400×300 row is run 1 of the BL125 table (10 calls, so its "settled" is call 10, not call 30). Run-to-run noise is large at 400 px (M6 and M9 show settled values from 0.20 to 0.39 GB), and
 this table does not cover other image shapes or other machines.
 
 `node bench/memory.js` runs each measurement in a **fresh process** (CPU, synthetic 4:3 image,
@@ -358,6 +358,15 @@ So the arena explains most of the memory the `fast` process keeps at 600 px (abo
 where a smaller step still remains with the arena off. The settled value with the arena off is not stable at 400 px: the two runs above settle at 0.20 and 0.23 GB,
 and two further check runs by the reviewer settled at 0.26 and 0.39 GB (the latter equal to the arena-on value), so "about 0.17 GB less at 400 px" is not a firm
 figure. At 600 px a third check run ended 8.9% above call 5 (210 vs 193 MB; call 20 was 229 MB), so the "flat" reading rests on two clean runs. No default is proposed (owner decision).
+
+**`high` over repeated calls (BL125, 2026-12-05).** `node bench/memory-creep.js --quality high --size 400 --calls 10`, two runs one after the other, 400×300, factor 1.0, `PUSHUP_DEVICE=cpu`, arena on, same 4 vCPU container as above, Node v22.23.5, MB:
+
+| Run | After call 1 | 2 | 5 | 10 | Max RSS | Call 10 vs call 5 | Median call |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 890 | 1214 | 1221 | 1258 | 1258 | +38 MB (+3.1%) | 10645 ms |
+| 2 | 890 | 1213 | 1241 | 1258 | 1258 | +17 MB (+1.4%) | 10567 ms |
+
+RSS at call 10 is within 5% of RSS at call 5 in both runs (yes: +3.1% and +1.4%). Like `fast`, `high` steps up after the first call (890 to 1213–1214 MB at call 2) and then moves by a few tens of MB; ten calls is a short window, so this is not a proof that growth stops. `--quality high` was added to `bench/memory-creep.js` (default `fast` output unchanged); `src/` is unchanged.
 
 ### `high` memory breakdown (M4, 2026-11-13)
 
