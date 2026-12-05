@@ -96,8 +96,8 @@ library ... libonnxruntime_providers_shared.so"). It is harmless: PushUP catches
 the CPU (the attempt costs ~nothing and happens once per process). Set
 `PUSHUP_DEVICE=cpu` on CPU-only servers to skip the attempt and the message.
 
-PushUP itself writes nothing to the console. Its only messages are two Node warnings of
-type `PushupWarning`, shown once and only on the GPU path:
+PushUP itself writes nothing to the console. Its only messages are two Node warnings
+of type `PushupWarning`, shown once and only on the GPU path:
 
 - `PUSHUP_DEVICE=gpu but no GPU provider could load; using CPU` (you asked for a GPU and none could load);
 - `GPU inference failed (<error message>); falling back to CPU` (a GPU run failed; PushUP
