@@ -321,7 +321,7 @@ case, so the model always gets the full-size input.
 
 ```bash
 npm install                           # if the CUDA download fails: npm install --onnxruntime-node-install-cuda=skip
-npm test                              # unit + contract tests (node --test); CI also runs them on Windows and macOS (CPU runners without a GPU; the macOS job is pinned to PUSHUP_DEVICE=cpu, see docs/DECISIONS.md D17)
+npm test                              # unit + contract tests (node --test); CI also runs them on Windows (CPU runner without a GPU); macOS is not supported or tested, see docs/DECISIONS.md D19
 npm run bench -- bench/out/set --methods lanczos,sr-full   # compare methods on the test set (same as node bench/bench.js ...; set: bash bench/fetch_testset.sh)
 bash scripts/pack-smoke.sh            # pack the package, install it in a temp dir, run one upscale there
 node scripts/test-times.js           # wall time of each test file, one at a time (several minutes; --only <name> for one file; results: docs/PERF.md "Test suite time")

@@ -10,6 +10,7 @@ new block on Monday).
 
 ## 2026-W49 (Nov 30–Dec 6)
 
+- **No macOS:** the owner does not support macOS; the macOS CI job is removed and a test keeps it out. Answers owner row 15. — D19, `docs/DECISIONS.md`
 - **Input copy:** `upscale` copies the caller's array once when the call starts, so the caller may reuse it at once; output bytes unchanged, +2–7 MB peak RSS at 800 px. — D18, `docs/DECISIONS.md`
 
 ## 2026-W48 (Nov 23–29)

@@ -149,3 +149,4 @@ setting (mode choice, Lanczos mix), adding a model or any new dependency, or edi
   if the rules block the task, that's a blocker to record, not to route around.
 - Never merge without the reviewer + adversary alignment above, and never merge a PR you
   had to weaken a test for.
+- Don't add macOS (or any `macos-*` runner) to CI: macOS is not supported (owner, D19).
