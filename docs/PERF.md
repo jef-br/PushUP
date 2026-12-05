@@ -602,7 +602,21 @@ numbers are for this machine and will differ elsewhere. Two runs (`node bench/wo
   | 2 | worker | 44856 | 42547 | 20390 | 9 | 1530 | 1541 | yes |
 
   In both runs the worker kept the main-thread probe free during an 800 px `high` call (20390–22263 ticks and a longest gap of 7–9 ms, against 26 ticks and 3.6 s for the direct call) and the output bytes of the first call were equal to the direct call's. The worker's median call was 1958 ms longer than direct in run 1 and 2843 ms shorter in run 2, so there is no consistent change in call time (the first call differed by +2400 and -1286 ms); RSS was 10–15 MB higher in the worker. Two runs, one machine. No recommendation to move inference to a worker (row 9 of `docs/OWNER_DECISIONS.md`).
-- **What was not measured:** a GPU, several workers, a worker pool, a separate process, and large queues
+- **Several workers (BL133, 2026-12-05):** `PUSHUP_DEVICE=cpu node bench/worker.js --sizes 400 --calls 8 --workers N` with N = 1 and 2, two runs each (4 vCPU Xeon, Node 22.23.5, `fast`, 400×300, factor 1.5, one fresh process per row). With `--workers`, the "direct" row has one lane (`upscale()` on the main thread) and the "worker" row has N lanes, one worker each, every worker with its own session and all CPU threads. Each lane first makes one cold call on the same input (all lanes at once: "first"); then the 8 calls are shared out, a lane taking the next call as soon as it is free, so N calls run at once. Calls/s = 8 / batch seconds with one wall-clock timer around the 8 calls; median = latency per call; ticks and longest gap are from one probe over the whole batch; RSS is the process after the batch; max RSS is the OS peak. `src/` still queues calls inside one process, so one worker is serial by design.
+
+  | N | Run | Mode | First (ms) | Median call (ms) | Calls/s | Ticks | Longest gap (ms) | RSS (MB) | Max RSS (MB) | Bytes equal |
+  | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+  | 1 | 1 | direct | 436 | 376 | 2.658 | 49 | 402 | 349 | 349 | yes |
+  | 1 | 1 | worker | 510 | 378 | 2.483 | 1522 | 7 | 382 | 382 | yes |
+  | 1 | 2 | direct | 453 | 385 | 2.442 | 51 | 501 | 365 | 365 | yes |
+  | 1 | 2 | worker | 593 | 390 | 2.516 | 1510 | 9 | 388 | 388 | yes |
+  | 2 | 1 | direct | 419 | 392 | 2.608 | 51 | 415 | 359 | 359 | yes |
+  | 2 | 1 | worker | 1085 | 1004 | 1.983 | 1859 | 10 | 650 | 698 | yes |
+  | 2 | 2 | direct | 479 | 404 | 2.500 | 50 | 462 | 376 | 376 | yes |
+  | 2 | 2 | worker | 1175 | 969 | 2.058 | 1772 | 16 | 634 | 682 | yes |
+
+  Two workers gave 1.98 and 2.06 calls/s against 2.48 and 2.52 for one worker (and 2.4–2.7 for the direct rows), with a median call latency of 969–1004 ms against 378–390 ms, and a process RSS of 634–650 MB (peak 682–698 MB) against 382–388 MB. On this 4 vCPU machine two workers did not raise throughput: each call took about 2.5 times as long, the 8 calls took longer in total, and memory rose by about 250 MB. The output bytes of the first (cold) call of every lane were equal to each other and to the direct first call in every run (the 8 batch outputs were not hashed). Two runs per case, one machine; the direct rows of the two groups were separate processes and differ by up to 0.2 calls/s. No recommendation (row 9 of `docs/OWNER_DECISIONS.md`).
+- **What was not measured:** a GPU, more than two workers, a worker pool, a separate process, and large queues
   of concurrent calls. A worker would not remove the one-call-at-a-time rule inside one worker. No change to code or
   defaults is proposed here: whether to move inference to a worker is an owner decision (row 9 of
   `docs/OWNER_DECISIONS.md`).
