@@ -93,7 +93,7 @@ The backlog for PushUP. Scheduled overnight runs pick work from here; see
 
 - **Done (2026-12-05):** the EL1 "What it means" bullet now says `high` on CPU blocks the loop for more than 99.9% of the call, longest gap 3.4–3.8 s at 400 px and 4.2–4.6 s at 800 px (copied from EL3, linked), and that a GPU was not measured. New test in `test/doc-tables.test.js` fails when the old sentence is put back (checked). No new test file, so no suite-time row. `npm test` passes; no `src/` change.
 
-### [ ] BL129 — Fix the stale "cause was not investigated" sentence in the M5 section of `docs/PERF.md` (docs and test only)
+### [~] BL129 — (claimed 2026-12-05, branch overnight/2026-12-05-BL129) Fix the stale "cause was not investigated" sentence in the M5 section of `docs/PERF.md` (docs and test only)
 - **Goal:** M5 says the extra ~0.35–0.45 GB after call 2 "was not investigated (it could be ONNX Runtime keeping buffers ... but that was not measured for `fast`)". P6 and M7 measured it: with the arena off the step disappears at 800 px and 600 px (README "Memory" says so). The sentence is wrong.
 - **Accept:** (1) the sentence is replaced by one that states what M7/P6 measured (copy the figures from those sections, link them; keep "shrinks but does not disappear at 400 px"); other M5 text and figures unchanged; (2) a guard test in `test/doc-tables.test.js` that fails if the M5 section again contains "was not investigated" (whitespace collapsed); (3) `npm test` passes; no change to `src/`.
 - **Notes:** read P6 and M7 first; if one claim is still unmeasured after reading, keep "not measured" for that one only and say which.
