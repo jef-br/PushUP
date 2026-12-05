@@ -399,9 +399,12 @@ again with `enableCpuMemArena: false` and `enableMemPattern: false` added, max R
 With the arena off the 400 → 800 px growth drops from about 540–570 MB to about 60–90 MB (two
 runs), and the 800 px peak from about 1.45 GB to about 0.7 GB (ORT inference alone; the full call
 adds the sharp and output buffers, estimated at a few tens of MB from the arrays above). So the extra memory is blocks the
-arena keeps while tiles of varying shapes run; it is not any one array. Not measured: whether
-turning the arena off costs latency, whether it changes output bytes, and what it does for
-`fast` mode. `src/` is unchanged and no default is proposed here: changing the session options
+arena keeps while tiles of varying shapes run; it is not any one array. The questions this
+section left open were measured afterwards: with the arena off the output bytes are equal in all
+three cases and the model call is about 1.2× (`high` 400 px) to 1.8× (`fast` 800 px) slower
+([Arena (P6)](#arena-p6-2026-11-13)), and `fast` mode's memory step after the first call disappears at 800 px
+(about 0.26 GB instead of 0.93 GB settled at 800 px, [M7](#does-fast-mode-creep-over-repeated-calls-m5-2026-11-14)).
+`src/` is unchanged and no default is proposed here: changing the session options
 is an owner decision (see the note on task M4 in `docs/TASKS_DONE.md`). Until then: budget about 1.5 GB per
 `high` process at 800 px and expect it to stay allocated.
 
