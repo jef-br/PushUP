@@ -616,7 +616,7 @@ numbers are for this machine and will differ elsewhere. Two runs (`node bench/wo
   | 2 | 2 | worker | 1175 | 969 | 2.058 | 1772 | 16 | 634 | 682 | yes |
 
   Two workers gave 1.98 and 2.06 calls/s against 2.48 and 2.52 for one worker (and 2.4–2.7 for the direct rows), with a median call latency of 969–1004 ms against 378–390 ms, and a process RSS of 634–650 MB (peak 682–698 MB) against 382–388 MB. On this 4 vCPU machine two workers did not raise throughput: each call took about 2.5 times as long, the 8 calls took longer in total, and memory rose by about 250 MB. The output bytes of all lanes were equal to each other and to the direct output in every run. Two runs per case, one machine; the direct rows of the two groups were separate processes and differ by up to 0.2 calls/s. No recommendation (row 9 of `docs/OWNER_DECISIONS.md`).
-- **What was not measured:** a GPU, a worker pool, a separate process, and large queues
+- **What was not measured:** a GPU, more than two workers, a worker pool, a separate process, and large queues
   of concurrent calls. A worker would not remove the one-call-at-a-time rule inside one worker. No change to code or
   defaults is proposed here: whether to move inference to a worker is an owner decision (row 9 of
   `docs/OWNER_DECISIONS.md`).
