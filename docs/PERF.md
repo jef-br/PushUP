@@ -592,7 +592,17 @@ numbers are for this machine and will differ elsewhere. Two runs (`node bench/wo
   | 2 | worker | 14227 | 12443 | 5938 | 10 | 1217 | 1227 | yes |
 
   In both runs the worker kept the main-thread probe free during a `high` call (5938–6089 ticks and a longest gap of 8–10 ms, against 8–9 ticks and 3.4–3.5 s for the direct call) and the output bytes of the first call were equal to the direct call's. The worker's median call was 1.1–1.2 s longer than the direct one in both runs (the first call differed by -1.5 s and +0.6 s, so no sign there). Two runs, one machine. No recommendation to move inference to a worker (row 9 of `docs/OWNER_DECISIONS.md`).
-- **What was not measured:** `high` mode at 800 px, a GPU, several workers, a worker pool, a separate process, and large queues
+- **`high` mode at 800 px (BL132, 2026-12-05):** `PUSHUP_DEVICE=cpu node bench/worker.js --quality high --sizes 800 --calls 1`, run twice (4 vCPU Xeon, Node 22.23.5, one fresh process per row, factor 1.5; one call after the first, so the tick and gap columns are from that one call; the cold first call includes loading the 67 MB model).
+
+  | Run | Mode | First (ms) | Median (ms) | Ticks | Longest gap (ms) | RSS (MB) | Max RSS (MB) | Bytes equal |
+  | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+  | 1 | direct | 45888 | 44565 | 26 | 3584 | 1515 | 1521 | yes |
+  | 1 | worker | 48288 | 46523 | 22263 | 7 | 1525 | 1540 | yes |
+  | 2 | direct | 46143 | 45389 | 26 | 3635 | 1515 | 1521 | yes |
+  | 2 | worker | 44856 | 42547 | 20390 | 9 | 1530 | 1541 | yes |
+
+  In both runs the worker kept the main-thread probe free during an 800 px `high` call (20390–22263 ticks and a longest gap of 7–9 ms, against 26 ticks and 3.6 s for the direct call) and the output bytes of the first call were equal to the direct call's. The worker's median call was 1958 ms longer than direct in run 1 and 2843 ms shorter in run 2, so there is no consistent change in call time (the first call differed by +2400 and -1286 ms); RSS was 10–16 MB higher in the worker. Two runs, one machine. No recommendation to move inference to a worker (row 9 of `docs/OWNER_DECISIONS.md`).
+- **What was not measured:** a GPU, several workers, a worker pool, a separate process, and large queues
   of concurrent calls. A worker would not remove the one-call-at-a-time rule inside one worker. No change to code or
   defaults is proposed here: whether to move inference to a worker is an owner decision (row 9 of
   `docs/OWNER_DECISIONS.md`).
