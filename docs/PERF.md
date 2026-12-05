@@ -556,7 +556,7 @@ and 143 ticks, longest gap 2 ms):
   | `tile.run` | one 224×224 tile | 4377 / 4214; 4142 / 3859 | 0 / 0; 0 / 0 | 4377 / 4214; 4142 / 3859 | 4377 / 4214; 4142 / 3859 |
 
   The call blocks the loop for more than 99.9% of its time (99.96–99.97% in all four calls, with 28–29 ticks in 50–54 s), and the longest gap was 4.2–4.6 s at 800 px against 3.4–3.8 s at 400 px (above); in each of the four calls the longest gap was 85–351 ms longer than the bare tile run measured in the same run (3.9–4.4 s). Two runs, one machine.
-- **Not measured:** a GPU and thread counts other than the default. No recommendation to change code or
+- **Not measured:** a GPU, and thread counts other than the default with the event-loop probe or in `high` mode (thread counts were measured for `fast` latency and throughput only, see [Threads (P3)](#threads-p3-2026-11-11) and P4). No recommendation to change code or
   defaults (owner decision, row 9 of `docs/OWNER_DECISIONS.md`).
 
 ## Worker (EL2, 2026-11-15)
@@ -649,7 +649,7 @@ numbers are for this machine and will differ elsewhere. Two runs (`node bench/wo
   | 4 | 2 | direct | 453 | 353 | 2.828 | 46 | 357 | 367 | 367 | yes |
   | 4 | 2 | worker | 2406 | 2233 | 1.798 | 1974 | 9 | 1196 | 1196 | yes |
 
-  Worker rows, calls/s: 2.635 and 2.587 (1 worker), 2.234 and 2.263 (2), 2.017 and 2.049 (3), 1.858 and 1.798 (4), against 2.59–2.83 for the direct rows. Throughput fell with every added worker: three workers did not beat one, and four were about 30% below one worker. Median call latency grew about in step with N (374–386 ms, 911–929, 1467–1499, 2117–2233 ms), which is consistent with one call already using the 4 cores and extra workers adding contention (CPU use and thread counts were not measured). Memory rose by about 0.26 GB per extra worker (RSS 379–391 MB at N = 1, 621–644 at 2, 900–909 at 3, 1175–1196 at 4; peak 1175–1196 MB at N = 4). The longest event-loop gap stayed 7–14 ms with workers. Output bytes of the first (cold) call of every lane were equal to the direct first call in all eight runs (the batch outputs were not hashed). Two runs per case, one machine, `fast` at 400 px only. No recommendation (row 9 of `docs/OWNER_DECISIONS.md`).
+  Worker rows, calls/s: 2.635 and 2.587 (1 worker), 2.234 and 2.263 (2), 2.017 and 2.049 (3), 1.858 and 1.798 (4), against 2.59–2.83 for the direct rows. Throughput fell with every added worker: three workers did not beat one, and four were about 30% below one worker. Median call latency grew faster than N (374–386 ms, 911–929, 1467–1499, 2117–2233 ms: about 2.4, 3.9 and 5.7 times the one-worker latency at N = 2, 3, 4), which is consistent with one call already using the 4 cores and extra workers adding contention (CPU use and thread counts were not measured). Memory rose by about 0.26 GB per extra worker (RSS 379–391 MB at N = 1, 621–644 at 2, 900–909 at 3, 1175–1196 at 4; peak 1175–1196 MB at N = 4). The longest event-loop gap stayed 7–14 ms with workers. Output bytes of the first (cold) call of every lane were equal to the direct first call in all eight runs (the batch outputs were not hashed). Two runs per case, one machine, `fast` at 400 px only. No recommendation (row 9 of `docs/OWNER_DECISIONS.md`).
 - **What was not measured:** a GPU, more than four workers, a worker pool, a separate process, and large queues
   of concurrent calls. A worker would not remove the one-call-at-a-time rule inside one worker. No change to code or
   defaults is proposed here: whether to move inference to a worker is an owner decision (row 9 of
