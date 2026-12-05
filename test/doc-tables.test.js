@@ -38,3 +38,12 @@ test('the checker accepts good tables and reports short rows, long rows and skip
   assert.deepStrictEqual(checkTables('f.md', fenced), { tables: 0, rows: 0, bad: [] });
   assert.match(checkTables('f.md', '| a | b |\n|---|\n').bad[0], /f\.md:2 separator has 1 cells, header has 2/);
 });
+
+// BL126: the M4 section of docs/PERF.md once said the arena's effect on latency, output bytes and `fast` mode
+// was "not measured"; P6 and M7 measured all three. Guard against that stale sentence coming back (whitespace
+// collapsed: the sentence wraps over two lines in the file).
+test('docs/PERF.md M4 no longer says the arena effects are not measured', () => {
+  const perf = fs.readFileSync(path.join(root, 'docs', 'PERF.md'), 'utf8').replace(/\s+/g, ' ');
+  assert.ok(perf.includes('## Arena (P6'), 'P6 section missing: update this test');
+  assert.ok(!perf.includes('Not measured: whether turning the arena off'), 'docs/PERF.md has the stale "Not measured: whether turning the arena off ..." sentence again; P6 and M7 measured it');
+});
