@@ -601,7 +601,7 @@ numbers are for this machine and will differ elsewhere. Two runs (`node bench/wo
   | 2 | direct | 46143 | 45389 | 26 | 3635 | 1515 | 1521 | yes |
   | 2 | worker | 44856 | 42547 | 20390 | 9 | 1530 | 1541 | yes |
 
-  In both runs the worker kept the main-thread probe free during an 800 px `high` call (20390–22263 ticks and a longest gap of 7–9 ms, against 26 ticks and 3.6 s for the direct call) and the output bytes of the first call were equal to the direct call's. The worker's median call was 1958 ms longer than direct in run 1 and 2843 ms shorter in run 2, so there is no consistent change in call time (the first call differed by +2400 and -1286 ms); RSS was 10–16 MB higher in the worker. Two runs, one machine. No recommendation to move inference to a worker (row 9 of `docs/OWNER_DECISIONS.md`).
+  In both runs the worker kept the main-thread probe free during an 800 px `high` call (20390–22263 ticks and a longest gap of 7–9 ms, against 26 ticks and 3.6 s for the direct call) and the output bytes of the first call were equal to the direct call's. The worker's median call was 1958 ms longer than direct in run 1 and 2843 ms shorter in run 2, so there is no consistent change in call time (the first call differed by +2400 and -1286 ms); RSS was 10–15 MB higher in the worker. Two runs, one machine. No recommendation to move inference to a worker (row 9 of `docs/OWNER_DECISIONS.md`).
 - **What was not measured:** a GPU, several workers, a worker pool, a separate process, and large queues
   of concurrent calls. A worker would not remove the one-call-at-a-time rule inside one worker. No change to code or
   defaults is proposed here: whether to move inference to a worker is an owner decision (row 9 of
