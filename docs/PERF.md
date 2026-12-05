@@ -393,7 +393,7 @@ RSS at call 10 is within 5% of RSS at call 5 in both runs (yes: +3.1% and +1.4%)
 | 1 | 1460 | 1499 | 1503 | 1524 | 1542 | +21 MB (+1.4%) | 41616 ms |
 | 2 | 1461 | 1502 | 1545 | 1546 | 1546 | +0 MB (0.0%) | 41771 ms |
 
-The two runs agree within 2% at call 10 (1524 and 1546 MB), so the settled value is about 1.5 GB, close to the single-call figure of M4 (1493 MB). `high` at 800 px does not creep over ten calls (call 10 is within 5% of call 5 in both runs); ten calls is a short window, not a proof. Not investigated: the median call here (41.6–41.8 s) is about ten times the 4.2–4.6 s that EL3 measured at 800 px for `high`; this script times calls of a synthetic noise image and EL3 used a different harness, but the cause was not checked. No owner action follows from the RSS numbers.
+The two runs agree within 2% at call 10 (1524 and 1546 MB), so the settled value is about 1.5 GB, close to the single-call figure of M4 (1493 MB). `high` at 800 px does not creep from call 5 to call 10 (within 5% in both runs); ten calls is a short window, not a proof. The median call here (41.6–41.8 s) is the same order as the 50–54 s call time that EL3 measured for `high` at 800 px ([EL3](#high-mode-el3-2026-11-15), "Call ms" column; a different harness, about 20% faster here). Run 2 settled later than run 1 (1502 MB at call 2, 1545 MB at call 5), so "flat" is a reading of calls 5 to 10 only. No owner action follows from the RSS numbers.
 
 ### `high` memory breakdown (M4, 2026-11-13)
 
