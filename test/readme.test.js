@@ -71,3 +71,22 @@ test('undocumentedScripts reports a missing script, and accepts a documented one
   assert.deepStrictEqual(undocumentedScripts({ test: 'x', bench: 'x' }, 'npm run test:slow\nnpm run benchmark'), ['test', 'bench']);
   assert.deepStrictEqual(undocumentedScripts({ test: 'x' }, 'npm run test'), []);
 });
+
+// BL124: the two PushupWarning messages that src/index.js can emit are documented in the README, so the text
+// cannot drift. The second message is a template literal: its fixed prefix and suffix are matched.
+test('the README documents both PushupWarning messages of src/index.js', () => {
+  const root = path.join(__dirname, '..');
+  const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
+  const src = fs.readFileSync(path.join(root, 'src', 'index.js'), 'utf8');
+
+  const calls = [...src.matchAll(/process\.emitWarning\(\s*(['`])([\s\S]*?)\1\s*,\s*'PushupWarning'\s*\)/g)];
+  assert.strictEqual(calls.length, 2, `expected 2 PushupWarning emitWarning calls in src/index.js, found ${calls.length}: update this test and the README`);
+
+  const [first, second] = calls.map((m) => m[2]);
+  assert.ok(readme.includes('`' + first + '`'), `README.md does not contain the message in backticks: ${first}`);
+  const m = /^(.*)\$\{[^}]*\}(.*)$/.exec(second);
+  assert.ok(m, `second message is no longer "prefix\${...}suffix": ${second}`);
+  assert.ok(m[1].length > 0 && m[2].length > 0);
+  assert.ok(readme.includes('`' + m[1] + '<error message>' + m[2] + '`'), `README.md does not contain the second message with its placeholder, in backticks: ${m[1]}<error message>${m[2]}`);
+  assert.ok(readme.includes('of type `PushupWarning`'), 'README.md does not say the messages are of type `PushupWarning`');
+});
