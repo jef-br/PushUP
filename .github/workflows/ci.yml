@@ -29,8 +29,9 @@ jobs:
       - run: npm ci
       - run: npm test
 
-  # BL77: the same tests on Windows and macOS (CPU runners, no GPU). `auto` + `fast` stays on CPU; this checks
-  # that the package installs and the tests pass there. npm does not download CUDA on these systems.
+  # BL77: the same tests on Windows (CPU runner, no GPU). `auto` + `fast` stays on CPU; this checks that the package
+  # installs and the tests pass there. npm does not download CUDA on Windows.
+  # No macOS job: the owner does not support macOS (docs/DECISIONS.md D19). Do not add one back.
   test-os:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
@@ -40,10 +41,6 @@ jobs:
         include:
           - os: windows-latest
             device: auto
-          # macOS: with `auto` the default call tries CoreML (Remacri `high`), whose output is not the CPU output the
-          # byte-exact and colour tests assume (BL77: tiled-vs-whole and colour-shift tests failed). Pinned to CPU.
-          - os: macos-latest
-            device: cpu
     env:
       PUSHUP_DEVICE: ${{ matrix.device }}
     steps:

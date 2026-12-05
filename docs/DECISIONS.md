@@ -151,7 +151,7 @@ Numbers: `docs/TEXTURE.md`.
 - **Would reopen it:** a report that a warning hidden by this was needed, or an owner wish for a PushUP-specific
   setting (new option, owner decision).
 
-## D17 — CI also runs the tests on Windows and macOS; the macOS job is pinned to `PUSHUP_DEVICE=cpu` (2026-11-28, BL77)
+## D17 — (macOS part superseded by D19) CI also runs the tests on Windows and macOS; the macOS job is pinned to `PUSHUP_DEVICE=cpu` (2026-11-28, BL77)
 
 - **Context:** CI ran on Ubuntu only, while the README names Windows (DirectML) and macOS arm64 (CoreML). BL77 added a
   `test-os` job (`windows-latest`, `macos-latest`, Node 22, `npm ci`, `npm test`).
@@ -187,3 +187,14 @@ Numbers: `docs/TEXTURE.md`.
   BL102 set.
 - **Not done:** no new setting (copying is not optional), and the output buffer was already a separate array
   (`test/output-ownership.test.js`).
+
+## D19 — No macOS in CI; macOS is not supported (2026-12-02, owner)
+
+- **Context:** D17 added a `macos-latest` entry to the `test-os` CI job. It kept failing runs (CoreML output differs from
+  the CPU path the tests assume; see D17 and `docs/OWNER_DECISIONS.md` row 15).
+- **Decision (owner):** PushUP does not support macOS. CI runs on Ubuntu (`test`, `pack-smoke`) and Windows (`test-os`)
+  only. `test/ci-os.test.js` fails if any workflow in `.github/workflows/` names a macOS runner, so a run cannot add one
+  back by accident.
+- **Not changed:** the CoreML provider code in `src/index.js` and the README GPU table stay as they are; removing them is
+  a separate change the owner has not asked for.
+- **Would reopen it:** only the owner saying macOS should be supported.
