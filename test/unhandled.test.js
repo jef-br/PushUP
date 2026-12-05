@@ -1,6 +1,6 @@
 'use strict';
 // BL122: a caller that awaits and catches every call must never see Node's `unhandledRejection` or
-// `uncaughtException`, whether the call fails validation (RangeError), fails at session creation, or is
+// `uncaughtException`, whether the call fails validation (RangeError), fails at session creation, fails inside the queue (a model run that rejects), or is
 // followed by another call. The chain is `queue` in src/index.js (`serialize`). Runs in a child so that the
 // process-level handlers see only what the library does.
 const test = require('node:test');
@@ -26,9 +26,19 @@ const fail = (code, msg) => { process.stderr.write(msg + '\\n'); process.exit(co
   // 2. failing session creation: caught (the first create fails, later ones are real)
   const realCreate = ort.InferenceSession.create;
   let creates = 0;
-  ort.InferenceSession.create = (p, o) => (++creates === 1 ? Promise.reject(new Error('simulated session creation failure')) : realCreate.call(ort.InferenceSession, p, o));
+  let runs = 0;
+  ort.InferenceSession.create = async (p, o) => {
+    if (++creates === 1) throw new Error('simulated session creation failure');
+    const sess = await realCreate.call(ort.InferenceSession, p, o);
+    const realRun = sess.run.bind(sess);
+    // the first run fails: this rejection happens inside the queue (serialize), not before it
+    sess.run = (...a) => (++runs === 1 ? Promise.reject(new Error('simulated run failure')) : realRun(...a));
+    return sess;
+  };
   await upscale(img(400), 400 * 3, 1).then(() => fail(5, 'failing session did not reject'), (e) => { if (!/simulated/.test(e.message)) fail(6, 'wrong error: ' + e.message); });
-  // 3. a good call after the failures
+  // 3. failing model run inside the queue: caught
+  await upscale(img(400), 400 * 3, 1).then(() => fail(9, 'failing run did not reject'), (e) => { if (!/simulated run failure/.test(e.message)) fail(10, 'wrong error: ' + e.message); });
+  // 4. a good call after the failures
   const [out] = await upscale(img(400), 400 * 3, 1);
   if (out.length !== 400 * 4 * 3) fail(7, 'wrong output length ' + out.length);
   // let any late rejection surface before exiting

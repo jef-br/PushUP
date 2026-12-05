@@ -735,7 +735,7 @@ Where the time of `npm test` goes (refreshed by BL117). Measured 2026-12-03 with
 | `white-direction.test.js` | 0.1 | 0.0% |
 | **Total** | **249.6** | |
 
-The five slowest files take 80.2 s of 249.2 s (32%); the other 115 files take the rest, most of them under 2 s. Why each of the five is slow (read from the files):
+The five slowest files take 80.2 s of 249.6 s (32%); the other 115 files take the rest, most of them under 2 s. Why each of the five is slow (read from the files):
 
 - `bench-run-grey-step.test.js` (24.5 s): starts `bench/grey-step.js` as a child process many times; the bad-flag cases exit before the model loads, but seven runs on two generated images (`--dir` alone, `--size 800`, `--quality fast`, `--region`, `--region --changed`, `--changed`, `--t 3`) each load the model in a fresh process and upscale both images.
 - `device.test.js` (15.2 s): `_run` appears at 9 call sites on a 400×300 image; two of them (bad `PUSHUP_QUALITY` / `PUSHUP_DEVICE` values) reject before any inference, the others each run a full model pass, and a lazy `fastRef()` helper adds one `fast` reference pass on first use; the `high` case loads Remacri (67 MB).
