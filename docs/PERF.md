@@ -281,8 +281,8 @@ table shows instead is a **warm-up step**: RSS after the first call is 473–561
 rows above measure), after the second call it is 908 MB in both runs, and it then stays at about
 0.91–0.93 GB (max RSS 1.02–1.04 GB). So a `fast` process serving 800 px images settles at roughly
 **0.93 GB resident (about 1 GB peak), not 0.57 GB**: the first-call figure understates a server that
-has handled more than one call. The cause of the extra ~0.35–0.45 GB after call 2 was not investigated
-(it could be ONNX Runtime keeping buffers, as M4 found for `high`, but that was not measured for `fast`). Only 800×600 was run here (400 and 600 px: see M6 below). How to run
+has handled more than one call. The extra ~0.35–0.45 GB after call 2 is the ONNX Runtime memory arena
+(M7 below: with the arena off the step disappears at 800 px, 222 → 231 MB instead of 473–561 → 908 MB, and at 600 px; at 400 px it shrinks but does not disappear, M9 below), at a cost in speed (about 1.65× slower per call at 800 px in M7, 1.75–1.86× for the model call alone in [Arena (P6)](#arena-p6-2026-11-13)). Only 800×600 was run here (400 and 600 px: see M6 below). How to run
 (about 1 minute): `node bench/memory-creep.js [--calls 30] [--size 800]`.
 
 **Smaller sizes (M6, 2026-11-14).** `node bench/memory-creep.js --size 400` and `--size 600`, two runs each,

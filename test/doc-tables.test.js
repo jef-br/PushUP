@@ -56,3 +56,13 @@ test('docs/PERF.md EL1 no longer says high mode was not measured', () => {
   assert.ok(perf.includes('### `high` mode (EL3'), 'EL3 section missing: update this test');
   assert.ok(!perf.includes('`high` mode and a GPU were not measured'), 'docs/PERF.md has the stale "`high` mode and a GPU were not measured" sentence again; EL3 measured `high` on CPU');
 });
+
+// BL129: the M5 section of docs/PERF.md once said the cause of the `fast` memory step after call 2 "was not
+// investigated"; M7, M9 and P6 measured it (the ONNX Runtime arena). Guard against that sentence coming back
+// (whitespace collapsed: it wraps in the file).
+test('docs/PERF.md M5 no longer says the cause of the memory step was not investigated', () => {
+  const perf = fs.readFileSync(path.join(root, 'docs', 'PERF.md'), 'utf8').replace(/\s+/g, ' ');
+  assert.ok(perf.includes('### Does `fast` mode creep over repeated calls? (M5'), 'M5 section missing: update this test');
+  assert.ok(perf.includes('**Is the call-2 step the ONNX Runtime arena? (M7'), 'M7 paragraph missing: update this test');
+  assert.ok(!perf.includes('after call 2 was not investigated'), 'docs/PERF.md has the stale "after call 2 was not investigated" sentence again; M7 and M9 measured it');
+});
