@@ -87,9 +87,11 @@ The backlog for PushUP. Scheduled overnight runs pick work from here; see
 
 - **Done (2026-12-05):** BL128–BL130 are added by this PR (docs-only). Review rounds: BL130's premise and its use of `bench/cold.js` (capped at one warm call for `high`) were corrected. Only `TASKS.md` changed; `npm test` passes.
 
-### [ ] BL128 — Fix the stale "`high` mode ... not measured" sentence in the EL1 section of `docs/PERF.md` (docs and test only)
+### [x] BL128 — (done 2026-12-05, docs/PERF.md + test/doc-tables.test.js, no src change) Fix the stale "`high` mode ... not measured" sentence in the EL1 section of `docs/PERF.md` (docs and test only)
 - **Goal:** the "What it means" bullet of "Event loop (EL1)" ends "`high` mode and a GPU were not measured". EL3 (section "`high` mode (EL3, 2026-11-15)") measured `high` on CPU, and BL121 added 800 px. A reader of EL1 gets a wrong "not measured" for `high` on CPU.
 - **Accept:** (1) the sentence is replaced by one that says `high` on CPU is measured in EL3 (copy the blocking share and longest-gap figures from EL3 at 400 and 800 px, do not remeasure; link to it) and that a GPU was not measured; the EL1 figures and the rest of EL1 are unchanged; (2) a test in `test/doc-tables.test.js` (extend) that fails if the EL1 section contains "`high` mode and a GPU were not measured" again (whitespace collapsed; the sentence wraps over lines); (3) `npm test` passes; no change to `src/`, no new test file (else it needs a row in the first `## Test suite time` table).
+
+- **Done (2026-12-05):** the EL1 "What it means" bullet now says `high` on CPU blocks the loop for more than 99.9% of the call, longest gap 3.4–3.8 s at 400 px and 4.2–4.6 s at 800 px (copied from EL3, linked), and that a GPU was not measured. New test in `test/doc-tables.test.js` fails when the old sentence is put back (checked). No new test file, so no suite-time row. `npm test` passes; no `src/` change.
 
 ### [ ] BL129 — Fix the stale "cause was not investigated" sentence in the M5 section of `docs/PERF.md` (docs and test only)
 - **Goal:** M5 says the extra ~0.35–0.45 GB after call 2 "was not investigated (it could be ONNX Runtime keeping buffers ... but that was not measured for `fast`)". P6 and M7 measured it: with the arena off the step disappears at 800 px and 600 px (README "Memory" says so). The sentence is wrong.

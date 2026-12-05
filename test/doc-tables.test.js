@@ -47,3 +47,12 @@ test('docs/PERF.md M4 no longer says the arena effects are not measured', () => 
   assert.ok(perf.includes('## Arena (P6'), 'P6 section missing: update this test');
   assert.ok(!perf.includes('Not measured: whether turning the arena off'), 'docs/PERF.md has the stale "Not measured: whether turning the arena off ..." sentence again; P6 and M7 measured it');
 });
+
+// BL128: the EL1 section of docs/PERF.md once said `high` mode was not measured; EL3 measured it on CPU
+// (400 and 800 px). Guard against that stale sentence coming back (whitespace collapsed: it wraps in the file).
+test('docs/PERF.md EL1 no longer says high mode was not measured', () => {
+  const perf = fs.readFileSync(path.join(root, 'docs', 'PERF.md'), 'utf8').replace(/\s+/g, ' ');
+  assert.ok(perf.includes('## Event loop (EL1'), 'EL1 section missing: update this test');
+  assert.ok(perf.includes('### `high` mode (EL3'), 'EL3 section missing: update this test');
+  assert.ok(!perf.includes('`high` mode and a GPU were not measured'), 'docs/PERF.md has the stale "`high` mode and a GPU were not measured" sentence again; EL3 measured `high` on CPU');
+});
