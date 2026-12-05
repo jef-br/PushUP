@@ -618,7 +618,7 @@ Where the time of `npm test` goes (refreshed by BL117). Measured 2026-12-03 with
 | `bench-run-pad.test.js` | 13.2 | 5.3% |
 | `bench-run-white-snap.test.js` | 11.8 | 4.7% |
 | `aspect.test.js` | 11.7 | 4.7% |
-| `bench-run-thin-real.test.js` | 8.6 | 3.5% |
+| `bench-run-thin-real.test.js` | 8.6 | 3.4% |
 | `device-fallback.test.js` | 7.3 | 2.9% |
 | `bench-run-arena-eventloop-worker.test.js` | 6.4 | 2.6% |
 | `bench-run-neutral-real.test.js` | 5.8 | 2.3% |
@@ -674,6 +674,7 @@ Where the time of `npm test` goes (refreshed by BL117). Measured 2026-12-03 with
 | `bench-run-seams.test.js` | 0.4 | 0.2% |
 | `ort-loglevel.test.js` | 0.4 | 0.2% |
 | `model-input.test.js` | 0.4 | 0.2% |
+| `unhandled.test.js` | 0.4 | 0.2% |
 | `quiet.test.js` | 0.3 | 0.1% |
 | `mixed-queue.test.js` | 0.3 | 0.1% |
 | `degrade.test.js` | 0.3 | 0.1% |
@@ -732,7 +733,7 @@ Where the time of `npm test` goes (refreshed by BL117). Measured 2026-12-03 with
 | `node-versions.test.js` | 0.1 | 0.0% |
 | `bench-method.test.js` | 0.1 | 0.0% |
 | `white-direction.test.js` | 0.1 | 0.0% |
-| **Total** | **249.2** | |
+| **Total** | **249.6** | |
 
 The five slowest files take 80.2 s of 249.2 s (32%); the other 115 files take the rest, most of them under 2 s. Why each of the five is slow (read from the files):
 
