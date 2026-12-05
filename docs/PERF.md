@@ -790,3 +790,5 @@ The `bench-run-doc-tables.test.js` row (BL45) was measured on 2026-11-24, one ru
 | 3 | 233.8 | 53.6 |
 
 The case keeps its 120 s cap (about 2.2x the slowest of these runs) and all its assertions.
+
+**Refresh (BL123, 2026-12-05).** `npm run test:slow` (`PUSHUP_SLOW_TESTS=1 node --test --test-concurrency=1 test/*.test.js`) on `main` at `1c4f471`, 4 vCPU, `PUSHUP_DEVICE` / `PUSHUP_QUALITY` unset, `bench/out/set` and `bench/out/sub20` freshly fetched with `bench/fetch_testset.sh`, one run: 763 tests, 763 pass, 0 fail, 0 skipped, whole run 378.9 s (the default suite skips 8 tests, all 8 ran). No group was left out. The earlier runs above (483 tests) predate the current suite size.
