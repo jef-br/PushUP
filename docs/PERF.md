@@ -556,7 +556,7 @@ and 143 ticks, longest gap 2 ms):
   | `tile.run` | one 224×224 tile | 4377 / 4214; 4142 / 3859 | 0 / 0; 0 / 0 | 4377 / 4214; 4142 / 3859 | 4377 / 4214; 4142 / 3859 |
 
   The call blocks the loop for more than 99.9% of its time (99.96–99.97% in all four calls, with 28–29 ticks in 50–54 s), and the longest gap was 4.2–4.6 s at 800 px against 3.4–3.8 s at 400 px (above); in each of the four calls the longest gap was 85–351 ms longer than the bare tile run measured in the same run (3.9–4.4 s). Two runs, one machine.
-- **Not measured:** a GPU, and thread counts other than the default with the event-loop probe or in `high` mode (thread counts were measured for `fast` latency and throughput only, see [Threads (P3)](#threads-p3-2026-11-11) and P4). No recommendation to change code or
+- **Not measured:** a GPU, and thread counts other than the default for `upscale()` with the event-loop probe or in `high` mode. Thread counts were measured for `fast` only: latency and throughput in [P3](#threads-p3-2026-11-11) and P4, and the probe at one thread for `session.run` in EL1. No recommendation to change code or
   defaults (owner decision, row 9 of `docs/OWNER_DECISIONS.md`).
 
 ## Worker (EL2, 2026-11-15)
