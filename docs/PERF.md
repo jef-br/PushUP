@@ -590,7 +590,17 @@ and 143 ticks, longest gap 2 ms):
   | `tile.run` | one 224×224 tile | 4377 / 4214; 4142 / 3859 | 0 / 0; 0 / 0 | 4377 / 4214; 4142 / 3859 | 4377 / 4214; 4142 / 3859 |
 
   The call blocks the loop for more than 99.9% of its time (99.96–99.97% in all four calls, with 28–29 ticks in 50–54 s), and the longest gap was 4.2–4.6 s at 800 px against 3.4–3.8 s at 400 px (above); in each of the four calls the longest gap was 85–351 ms longer than the bare tile run measured in the same run (3.9–4.4 s). Two runs, one machine.
-- **Not measured:** a GPU, and thread counts other than the default for `upscale()` with the event-loop probe. Thread counts were measured for `fast`: latency and throughput in [P3](#threads-p3-2026-11-11) and P4, and the probe at one thread for `session.run` in EL1; for `high`, latency per tile (P3, BL139) and throughput per tile for process layouts ([P4 `high`](#high-process-layouts-p4-bl140-2026-12-06), BL140), not the probe. No recommendation to change code or
+- **Thread counts with the probe (BL142, 2026-12-06):** `node bench/eventloop.js --quality high --sizes 400 --calls 1 --threads 1,2,4` (same machine, 4 vCPU, one run; the idle control gave 141 ticks, longest gap 3 ms). `--threads` applies to the bare `tile.run` rows only; the `upscale()` row always uses the default thread count (4), so it is the same case as the table above.
+
+  | Case | Threads | Call ms | Ticks | Longest gap ms | Blocked ms |
+  | --- | ---: | ---: | ---: | ---: | ---: |
+  | `upscale()`, `high` (400×300) | default (4) | 12335 | 9 | 3776 | 12326 |
+  | `tile.run` (224×224) | 1 | 15601 | 0 | 15601 | 15601 |
+  | `tile.run` (224×224) | 2 | 7860 | 0 | 7860 | 7860 |
+  | `tile.run` (224×224) | 4 | 4370 | 0 | 4370 | 4370 |
+
+  The bare tile run blocked the loop for its whole length at every thread count (0 ticks, blocked time equal to the call time), so the longest gap is the run time itself (blocked share 100% at every count; 99.93% for the `upscale()` row, 12326 of 12335 ms): it grew from 4.4 s at 4 threads to 7.9 s at 2 and 15.6 s at 1 (3.57× and 1.80×, close to the P3 latency ratios). One run; the 1-thread tile took 15.6 s here against 12.4 s per tile in P3 (a different harness and a different crop), so compare the ratios, not the absolute times.
+- **Not measured:** a GPU, and `upscale()` (the whole call) with a thread count other than the default under the event-loop probe (`bench/eventloop.js --threads` does not change it). Thread counts were measured for `fast`: latency and throughput in [P3](#threads-p3-2026-11-11) and P4, and the probe at one thread for `session.run` in EL1; for `high`, latency per tile (P3, BL139), throughput per tile for process layouts ([P4 `high`](#high-process-layouts-p4-bl140-2026-12-06), BL140) and the probe on a bare tile run at 1, 2 and 4 threads (above, BL142). No recommendation to change code or
   defaults (owner decision, row 9 of `docs/OWNER_DECISIONS.md`).
 
 ## Worker (EL2, 2026-11-15)
