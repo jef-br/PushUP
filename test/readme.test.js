@@ -98,3 +98,11 @@ test('README no longer says a worker with high mode was not tested', () => {
   assert.ok(readme.includes('## Known limits'), 'README "Known limits" section missing: update this test');
   assert.ok(!readme.includes('A worker with `high` mode and a separate process were not tested'), 'README has the stale "A worker with `high` mode and a separate process were not tested" sentence again; BL120 tested a worker with `high`');
 });
+
+// BL138: the README once said a separate process was not tested; BL138 measured one for `fast` (docs/PERF.md, "Worker (EL2)").
+// Guard against that sentence coming back (whitespace collapsed: the README wraps lines).
+test('README no longer says a separate process was not tested', () => {
+  const readme = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8').replace(/\s+/g, ' ');
+  assert.ok(readme.includes('A separate process (`child_process.fork`'), 'README sentence about the BL138 separate-process measurement missing: update this test');
+  assert.ok(!readme.includes('A separate process was not tested'), 'README has the stale "A separate process was not tested" sentence again; BL138 measured one');
+});
