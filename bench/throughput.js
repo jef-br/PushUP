@@ -1,7 +1,10 @@
 'use strict';
 // Task P4: throughput of one process using all N cores vs several processes with fewer threads
 // each, `fast` model, CPU.
-// Usage: node bench/throughput.js [--seconds 30 (number >= 0.5)] [--sizes 400,800 (integers 100-800)]
+// Usage: node bench/throughput.js [--seconds 30 (number >= 0.5)] [--sizes 400,800 (integers 100-800)] [--quality fast|high]
+// BL140: with `--quality high` the model is the Remacri model of src/index.js and the timed unit is ONE interior tile
+// (a 224x224 crop = tile 192 + 2 x 16 px padding, as bench/threads.js --quality high does); --sizes then only sets the image
+// the crop is cut from, so it does not change the work per run. Counts and rates are then tiles, not images.
 // Configurations (N = os.availableParallelism()): 1 process x N threads, N processes x 1 thread,
 // and N/2 processes x 2 threads when N >= 4. Each process creates one CPU session
 // (_sessionOptions from src/index.js, only intraOpNumThreads changed), does 1 warm-up run, waits
@@ -17,6 +20,7 @@ const arg = (n, d) => {
   const i = process.argv.indexOf('--' + n);
   return i > 0 ? process.argv[i + 1] : d;
 };
+const CROP = 224; // `high` unit: tile 192 + 2 x 16 px padding (DEFAULT_TILE_PAD in src/index.js)
 const now = () => Number(process.hrtime.bigint()) / 1e6;
 const median = (a) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
 
@@ -49,9 +53,11 @@ async function child() {
   const { _toTensor, _MODES, _sessionOptions } = require('../src/index.js');
   const threads = Number(process.env.P4_THREADS);
   const { b, w, h } = synth(Number(process.env.P4_SIZE));
-  const session = await ort.InferenceSession.create(_MODES.fast.modelPath,
+  const high = process.argv[3] === 'high';
+  const cw = high ? CROP : w, ch = high ? CROP : h;
+  const session = await ort.InferenceSession.create(_MODES[high ? 'high' : 'fast'].modelPath,
     { ..._sessionOptions(['cpu']), intraOpNumThreads: threads });
-  const feed = () => ({ [session.inputNames[0]]: _toTensor(b, w, 0, 0, w, h) });
+  const feed = () => ({ [session.inputNames[0]]: _toTensor(b, w, 0, 0, cw, ch) });
   await session.run(feed()); // warm-up
   if (failMe === 'run') throw new Error('forced crash after warm-up');
   process.send({ ready: true });
@@ -70,10 +76,10 @@ async function child() {
   process.exit(0);
 }
 
-async function runConfig(procs, threads, size, seconds) {
+async function runConfig(procs, threads, size, seconds, quality) {
   const kids = [];
   for (let i = 0; i < procs; i++) {
-    kids.push(fork(__filename, ['--child'], {
+    kids.push(fork(__filename, ['--child', quality], {
       env: { ...process.env, P5_CHILD_INDEX: String(i), P4_THREADS: String(threads), P4_SIZE: String(size) },
     }));
   }
@@ -114,12 +120,14 @@ async function measure(kids, deaths, seconds) {
 async function main() {
   // A rejected flag prints one line naming it and exits 1, before any child starts (test/throughput-breakdown-args.test.js).
   const fail = (msg) => { console.error(msg); process.exit(1); };
-  const flagError = checkFlags(process.argv.slice(2), { values: ['--seconds', '--sizes'] });
+  const flagError = checkFlags(process.argv.slice(2), { values: ['--seconds', '--sizes', '--quality'] });
   if (flagError) fail(flagError);
   const secondsArg = String(arg('seconds', 30));
   const sizesArg = String(arg('sizes', '400,800'));
   if (!/^\d+(\.\d+)?$/.test(secondsArg) || Number(secondsArg) < 0.5) fail('--seconds must be a number >= 0.5');
   if (sizesArg.split(',').some((v) => !/^\d+$/.test(v) || Number(v) < 100 || Number(v) > 800)) fail('--sizes must be a comma list of integers from 100 to 800');
+  const quality = String(arg('quality', 'fast'));
+  if (quality !== 'fast' && quality !== 'high') fail('--quality must be fast or high');
   const seconds = Number(secondsArg);
   const sizes = sizesArg.split(',').map(Number);
   const N = os.availableParallelism();
@@ -127,13 +135,15 @@ async function main() {
   if (N >= 4) configs.splice(1, 0, [Math.floor(N / 2), 2]);
   const ver = require('onnxruntime-node/package.json').version;
   console.log(`cpu="${os.cpus()[0].model}" N=${N} node=${process.version} onnxruntime-node=${ver} ` +
-    `seconds=${seconds} model=${path.basename(require('../src/index.js')._MODES.fast.modelPath)}`);
-  console.log('input     procs x threads  images  wall_s  images/s  vs_1xN  median_ms');
+    `seconds=${seconds} model=${path.basename(require('../src/index.js')._MODES[quality].modelPath)}` +
+    (quality === 'high' ? ` unit=one ${CROP}x${CROP} tile` : ''));
+  console.log(quality === 'high' ? 'input     procs x threads   tiles  wall_s   tiles/s  vs_1xN  median_ms'
+    : 'input     procs x threads  images  wall_s  images/s  vs_1xN  median_ms');
   for (const L of sizes) {
     const h = Math.round(L * 0.75);
     let base;
     for (const [p, t] of configs) {
-      const r = await runConfig(p, t, L, seconds);
+      const r = await runConfig(p, t, L, seconds, quality);
       if (!base) base = r.ips;
       console.log(`${(L + 'x' + h).padEnd(9)} ${(p + ' x ' + t).padStart(15)}  ${String(r.images).padStart(6)}  ` +
         `${r.wall.toFixed(1).padStart(6)}  ${r.ips.toFixed(2).padStart(8)}  ${(r.ips / base).toFixed(2).padStart(5)}x  ` +

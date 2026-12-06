@@ -75,7 +75,7 @@ test.after(() => fs.rmSync(dir, { recursive: true, force: true }));
 const B = (f) => path.join(__dirname, '..', 'bench', f);
 const SCRIPTS = {
   'bench.js': { pre: () => [dir, '--methods', 'lanczos'], allowed: '--methods, --sizes, --limit, --save, --by-source, --by-aspect, --json' },
-  'throughput.js': { pre: () => [], allowed: '--seconds, --sizes' },
+  'throughput.js': { pre: () => [], allowed: '--seconds, --sizes, --quality' },
   'memory.js': { pre: () => [], allowed: '--sizes, --factors, --high-sizes' },
   'memory-breakdown.js': { pre: () => [], allowed: '--sizes, --arena' },
 };

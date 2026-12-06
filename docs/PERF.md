@@ -200,7 +200,8 @@ the ms are per tile. Median of 3 runs after one warm-up:
 
 `high` scales about as `fast` did: 2 threads are 1.83× and 1 thread 3.57× slower than 4 (`fast`: 1.77–1.86× and 3.2–3.6×),
 so no smaller count is close to N, and the bytes of the tile are identical at every thread count. One run, one tile size,
-a 4-vCPU machine; throughput with several processes and the event-loop probe were not measured for `high`. No change to
+a 4-vCPU machine; throughput with several processes is in [P4 `high` (BL140)](#high-process-layouts-p4-bl140-2026-12-06). The event-loop probe
+with other thread counts was not measured for `high` (the probe at the default count is in EL3). No change to
 the thread default (D15; owner decision).
 
 ## Throughput (P4, 2026-11-11)
@@ -239,6 +240,22 @@ default (one process, all cores, one call at a time) is the right choice for int
 where latency matters. A batch user who wants the extra ~10% would need a way to set the
 thread count, which PushUP doesn't offer; adding one is an owner decision. Only one 4-vCPU
 machine was measured; re-run on the target hardware.
+
+### `high` process layouts (P4, BL140, 2026-12-06)
+
+`node bench/throughput.js --quality high --sizes 400 --seconds 60`, one run on the final code, Intel Xeon @ 2.10 GHz, N = 4 vCPU, Node 22.23.5,
+onnxruntime-node 1.31.1, CPU. The unit is one interior 224×224 tile (192 + 2×16 px padding), not an image; `--sizes` only sets the
+image it is cut from, so the work per run is the same at every size.
+
+| procs x threads | tiles | wall s | tiles/s | vs 1 x 4 | median ms per tile |
+| --- | --- | --- | --- | --- | --- |
+| 1 x 4 | 15 | 62.4 | 0.24 | 1.00× | 4132 |
+| 2 x 2 | 16 | 64.6 | 0.25 | 1.03× | 8013 |
+| 4 x 1 | 16 | 62.9 | 0.25 | 1.06× | 15586 |
+
+Two or four processes gave 3–6% more tiles per second than one process with four threads, a smaller gain than `fast` showed
+(about 5–15%), and the latency per tile grew about 1.9× and 3.8×. A first run with the same flags (the quality still passed to the child by an environment variable) gave 0.24, 0.26 and 0.26 tiles/s. One run only, and the counts are 15–16 tiles, so a 3–8% difference
+is within what one tile more or less changes; it is not a result. No recommendation (D15, thread default: owner decision).
 
 ## Memory (M1, 2026-11-12)
 
@@ -573,7 +590,7 @@ and 143 ticks, longest gap 2 ms):
   | `tile.run` | one 224×224 tile | 4377 / 4214; 4142 / 3859 | 0 / 0; 0 / 0 | 4377 / 4214; 4142 / 3859 | 4377 / 4214; 4142 / 3859 |
 
   The call blocks the loop for more than 99.9% of its time (99.96–99.97% in all four calls, with 28–29 ticks in 50–54 s), and the longest gap was 4.2–4.6 s at 800 px against 3.4–3.8 s at 400 px (above); in each of the four calls the longest gap was 85–351 ms longer than the bare tile run measured in the same run (3.9–4.4 s). Two runs, one machine.
-- **Not measured:** a GPU, and thread counts other than the default for `upscale()` with the event-loop probe. Thread counts were measured for `fast`: latency and throughput in [P3](#threads-p3-2026-11-11) and P4, and the probe at one thread for `session.run` in EL1; for `high`, latency per tile only (P3, BL139), not throughput and not the probe. No recommendation to change code or
+- **Not measured:** a GPU, and thread counts other than the default for `upscale()` with the event-loop probe. Thread counts were measured for `fast`: latency and throughput in [P3](#threads-p3-2026-11-11) and P4, and the probe at one thread for `session.run` in EL1; for `high`, latency per tile (P3, BL139) and throughput per tile for process layouts ([P4 `high`](#high-process-layouts-p4-bl140-2026-12-06), BL140), not the probe. No recommendation to change code or
   defaults (owner decision, row 9 of `docs/OWNER_DECISIONS.md`).
 
 ## Worker (EL2, 2026-11-15)

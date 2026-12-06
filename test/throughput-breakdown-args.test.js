@@ -8,6 +8,7 @@ const { spawnSync } = require('node:child_process');
 
 const SECONDS = '--seconds must be a number >= 0.5';
 const TSIZES = '--sizes must be a comma list of integers from 100 to 800';
+const QUALITY = '--quality must be fast or high';
 const MSIZES = '--sizes must be a comma list of integers from 400 to 800';
 
 const CASES = {
@@ -33,6 +34,11 @@ const CASES = {
     [['--sizes', '100', '--seconds', 'x'], SECONDS],
     [['--sizes', '200', '--seconds', 'x'], SECONDS],
     [['--sizes', '800', '--seconds', 'x'], SECONDS],
+    // BL140
+    [['--quality', 'x'], QUALITY],
+    [['--quality', ''], QUALITY],
+    [['--quality'], QUALITY],
+    [['--quality', 'HIGH'], QUALITY],
   ],
   'memory-breakdown.js': [
     [['--sizes', '399'], MSIZES],
