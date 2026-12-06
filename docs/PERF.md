@@ -243,18 +243,18 @@ machine was measured; re-run on the target hardware.
 
 ### `high` process layouts (P4, BL140, 2026-12-06)
 
-`node bench/throughput.js --quality high --sizes 400 --seconds 60`, one run, Intel Xeon @ 2.10 GHz, N = 4 vCPU, Node 22.23.5,
+`node bench/throughput.js --quality high --sizes 400 --seconds 60`, one run on the final code, Intel Xeon @ 2.10 GHz, N = 4 vCPU, Node 22.23.5,
 onnxruntime-node 1.31.1, CPU. The unit is one interior 224×224 tile (192 + 2×16 px padding), not an image; `--sizes` only sets the
 image it is cut from, so the work per run is the same at every size.
 
 | procs x threads | tiles | wall s | tiles/s | vs 1 x 4 | median ms per tile |
 | --- | --- | --- | --- | --- | --- |
-| 1 x 4 | 15 | 61.2 | 0.24 | 1.00× | 4034 |
-| 2 x 2 | 16 | 62.5 | 0.26 | 1.05× | 7766 |
-| 4 x 1 | 16 | 62.5 | 0.26 | 1.04× | 15518 |
+| 1 x 4 | 15 | 62.4 | 0.24 | 1.00× | 4132 |
+| 2 x 2 | 16 | 64.6 | 0.25 | 1.03× | 8013 |
+| 4 x 1 | 16 | 62.9 | 0.25 | 1.06× | 15586 |
 
-Two or four processes gave 4–5% more tiles per second than one process with four threads, a smaller gain than `fast` showed
-(about 10–15%), and the latency per tile grew about 1.9× and 3.8×. One run only, and the counts are 15–16 tiles, so a 4–5% difference
+Two or four processes gave 3–6% more tiles per second than one process with four threads, a smaller gain than `fast` showed
+(about 10–15%), and the latency per tile grew about 1.9× and 3.8×. A first run with the same flags (the quality still passed to the child by an environment variable) gave 0.24, 0.26 and 0.26 tiles/s. One run only, and the counts are 15–16 tiles, so a 4–5% difference
 is within what one tile more or less changes; it is not a result. No recommendation (D15, thread default: owner decision).
 
 ## Memory (M1, 2026-11-12)
