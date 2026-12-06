@@ -187,7 +187,7 @@ so re-run the script there. For several processes per host, see the throughput i
 "Follow-up ideas".
 
 **`high` mode (BL139, 2026-12-06).** `node bench/threads.js --quality high --sizes 400 --runs 3 --threads 1,2,4`
-(same machine, Node v22.23.5, onnxruntime-node 1.31.1, one run). The model is `4x_foolhardy_Remacri.onnx` with the
+(same machine type, Node v22.23.5, onnxruntime-node 1.31.1, one run). The model is `4x_foolhardy_Remacri.onnx` with the
 session options of `src/index.js`. The timed unit is **one interior tile**, a 224×224 crop (tile 192 + 16 px padding on each
 side) from the top-left of the synthetic 400×300 image, not a whole image (a whole `high` image is several such tiles), so
 the ms are per tile. Median of 3 runs after one warm-up:
