@@ -327,7 +327,7 @@ bash scripts/pack-smoke.sh            # pack the package, install it in a temp d
 node scripts/test-times.js           # wall time of each test file, one at a time (several minutes; --only <name> for one file; results: docs/PERF.md "Test suite time")
 node bench/profile.js                 # per-stage latency of the fast pipeline (synthetic images)
 node bench/cold.js --modes fast       # first-call vs warm latency, each in a fresh process
-node bench/threads.js                 # inference time vs ONNX Runtime thread count
+node bench/threads.js                 # inference time vs ONNX Runtime thread count (--quality high: Remacri, one tile)
 node bench/throughput.js              # model calls per second: one N-thread process vs several smaller ones
 node bench/memory.js                  # peak memory (RSS) of one call, each size in a fresh process
 node bench/memory-breakdown.js        # where `high` mode's extra memory comes from (add --arena for the arena test)

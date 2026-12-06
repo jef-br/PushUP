@@ -9,6 +9,7 @@ const { spawnSync } = require('node:child_process');
 const RUNS = '--runs must be an integer >= 1';
 const SIZES = '--sizes must be a comma list of integers from 400 to 800';
 const THREADS = '--threads must be a comma list of integers >= 1';
+const QUALITY = '--quality must be fast or high';
 const FACTOR = '--factor must be a positive number';
 
 const CASES = {
@@ -27,6 +28,9 @@ const CASES = {
     [['--threads', '2.5'], '--threads', THREADS],
     [['--threads', ''], '--threads', THREADS],
     [['--threads'], '--threads', THREADS],
+    [['--quality', 'bogus'], '--quality', QUALITY],
+    [['--quality', ''], '--quality', QUALITY],
+    [['--quality'], '--quality', QUALITY],
     // Valid --runs and --sizes pass their checks: this run is stopped by --threads, not by them.
     [['--runs', '3', '--sizes', '400,800', '--threads', '0'], '--threads', THREADS],
   ],
@@ -67,8 +71,8 @@ for (const [script, cases] of Object.entries(CASES)) {
 
 // BU2: an unknown or `--name=value` flag is rejected by bench/flags.js before any model loads.
 for (const [args, line] of [
-  [['--bogus', '1'], `unknown flag --bogus; allowed: --runs, --sizes, --threads`],
-  [['--sizes=400'], `unknown flag --sizes=400; use "--sizes value"; allowed: --runs, --sizes, --threads`],
+  [['--bogus', '1'], `unknown flag --bogus; allowed: --runs, --sizes, --threads, --quality`],
+  [['--sizes=400'], `unknown flag --sizes=400; use "--sizes value"; allowed: --runs, --sizes, --threads, --quality`],
 ]) {
   test(`threads.js ${args.join(' ')} is rejected as an unknown flag`, () => {
       const r = spawnSync(process.execPath, [path.join(__dirname, '..', 'bench', 'threads.js'), ...args], { encoding: 'utf8', timeout: 20000 });

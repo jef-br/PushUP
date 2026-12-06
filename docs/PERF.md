@@ -156,7 +156,7 @@ there is no case for it now.
 
 ## Threads (P3, 2026-11-11)
 
-`node bench/threads.js [--runs 5] [--sizes 400,800] [--threads 1,2,4]` creates one CPU session
+`node bench/threads.js [--runs 5] [--sizes 400,800] [--threads 1,2,4] [--quality fast|high]` creates one CPU session
 of the `fast` model (`4xLSDIRCompactC3.onnx`) per `intraOpNumThreads` value. By default the
 values are {1, 2, N/2, N}, N = `os.availableParallelism()`, with duplicates removed; the other
 session options are as in `src/index.js`. It times `session.run` on a deterministic synthetic
@@ -185,6 +185,23 @@ for one call. The output bytes are identical at every thread count, so the threa
 change results. Only a 4-vCPU machine was measured; on many-core hosts the curve may flatten,
 so re-run the script there. For several processes per host, see the throughput idea under
 "Follow-up ideas".
+
+**`high` mode (BL139, 2026-12-06).** `node bench/threads.js --quality high --sizes 400 --runs 3 --threads 1,2,4`
+(same machine type, Node v22.23.5, onnxruntime-node 1.31.1, one run). The model is `4x_foolhardy_Remacri.onnx` with the
+session options of `src/index.js`. The timed unit is **one interior tile**, a 224×224 crop (tile 192 + 16 px padding on each
+side) from the top-left of the synthetic 400×300 image, not a whole image (a whole `high` image is several such tiles), so
+the ms are per tile. Median of 3 runs after one warm-up:
+
+| Threads | ms per tile | vs N | Bytes equal to N | Max abs byte diff |
+| ---: | ---: | ---: | --- | ---: |
+| 1 | 12445 | 3.57× | yes | 0 |
+| 2 | 6363 | 1.83× | yes | 0 |
+| 4 (N) | 3483 | 1.00× | — | — |
+
+`high` scales about as `fast` did: 2 threads are 1.83× and 1 thread 3.57× slower than 4 (`fast`: 1.77–1.86× and 3.2–3.6×),
+so no smaller count is close to N, and the bytes of the tile are identical at every thread count. One run, one tile size,
+a 4-vCPU machine; throughput with several processes and the event-loop probe were not measured for `high`. No change to
+the thread default (D15; owner decision).
 
 ## Throughput (P4, 2026-11-11)
 
@@ -556,7 +573,7 @@ and 143 ticks, longest gap 2 ms):
   | `tile.run` | one 224×224 tile | 4377 / 4214; 4142 / 3859 | 0 / 0; 0 / 0 | 4377 / 4214; 4142 / 3859 | 4377 / 4214; 4142 / 3859 |
 
   The call blocks the loop for more than 99.9% of its time (99.96–99.97% in all four calls, with 28–29 ticks in 50–54 s), and the longest gap was 4.2–4.6 s at 800 px against 3.4–3.8 s at 400 px (above); in each of the four calls the longest gap was 85–351 ms longer than the bare tile run measured in the same run (3.9–4.4 s). Two runs, one machine.
-- **Not measured:** a GPU, and thread counts other than the default for `upscale()` with the event-loop probe or in `high` mode. Thread counts were measured for `fast` only: latency and throughput in [P3](#threads-p3-2026-11-11) and P4, and the probe at one thread for `session.run` in EL1. No recommendation to change code or
+- **Not measured:** a GPU, and thread counts other than the default for `upscale()` with the event-loop probe. Thread counts were measured for `fast`: latency and throughput in [P3](#threads-p3-2026-11-11) and P4, and the probe at one thread for `session.run` in EL1; for `high`, latency per tile only (P3, BL139), not throughput and not the probe. No recommendation to change code or
   defaults (owner decision, row 9 of `docs/OWNER_DECISIONS.md`).
 
 ## Worker (EL2, 2026-11-15)

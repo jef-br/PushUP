@@ -66,3 +66,11 @@ test('docs/PERF.md M5 no longer says the cause of the memory step was not invest
   assert.ok(perf.includes('**Is the call-2 step the ONNX Runtime arena? (M7'), 'M7 paragraph missing: update this test');
   assert.ok(!perf.includes('after call 2 was not investigated'), 'docs/PERF.md has the stale "after call 2 was not investigated" sentence again; M7 and M9 measured it');
 });
+
+// BL139: the EL3 "Not measured" line of docs/PERF.md once said thread counts were measured for `fast` only; BL139
+// measured `high` per tile (P3). Guard against the old wording coming back (whitespace collapsed).
+test('docs/PERF.md EL3 no longer says thread counts were measured for `fast` only', () => {
+  const perf = fs.readFileSync(path.join(root, 'docs', 'PERF.md'), 'utf8').replace(/\s+/g, ' ');
+  assert.ok(perf.includes('**`high` mode (BL139'), 'P3 `high` paragraph missing: update this test');
+  assert.ok(!perf.includes('Thread counts were measured for `fast` only'), 'docs/PERF.md has the stale "Thread counts were measured for `fast` only" sentence again; BL139 measured `high`');
+});
