@@ -18,6 +18,9 @@ for (const [args, flag, text] of [
   [['--calls', '0'], '--calls', CALLS],
   [['--calls', 'x'], '--calls', CALLS],
   [['--calls', '1.5'], '--calls', CALLS],
+  [['--isolation', 'bogus'], '--isolation', '--isolation must be worker or process'],
+  [['--isolation', ''], '--isolation', '--isolation must be worker or process'],
+  [['--isolation', 'process', '--workers', '2'], '--isolation', '--isolation process cannot be combined with --workers'],
   // Valid --sizes passes its check: this run fails on --calls (checked after --sizes), not on --sizes.
   [['--sizes', '400,800', '--calls', '0'], '--calls', CALLS],
 ]) {
@@ -34,8 +37,8 @@ for (const [args, flag, text] of [
 
 // BU2: an unknown or `--name=value` flag is rejected by bench/flags.js before any model loads.
 for (const [args, line] of [
-  [['--bogus', '1'], `unknown flag --bogus; allowed: --sizes, --calls, --quality, --workers`],
-  [['--sizes=400'], `unknown flag --sizes=400; use "--sizes value"; allowed: --sizes, --calls, --quality, --workers`],
+  [['--bogus', '1'], `unknown flag --bogus; allowed: --sizes, --calls, --quality, --workers, --isolation`],
+  [['--sizes=400'], `unknown flag --sizes=400; use "--sizes value"; allowed: --sizes, --calls, --quality, --workers, --isolation`],
 ]) {
   test(`worker.js ${args.join(' ')} is rejected as an unknown flag`, () => {
       const r = spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8', timeout: 20000 });

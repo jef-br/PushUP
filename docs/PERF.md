@@ -676,7 +676,21 @@ numbers are for this machine and will differ elsewhere. Two runs (`node bench/wo
   | 200 | 826 | 1011 | 1368 | 1620 | 1448 | 290.6 |
 
   Waiting calls added no memory that RSS can show at 50 calls (-20 MB in both runs) and 185 MB at 200 calls (0.93 MB per call, less than the 1.37 MB input), so the figure is not a clean per-call cost: the baseline differs between rows (621 and 826 MB, the 200-call run had made 150 more input arrays first) and the process RSS also moves with the ONNX Runtime arena. The peak was 1.2 GB at 50 calls and 1.6 GB at 200 calls; RSS grew by 0.45 GB (50 calls) and 0.54 GB (200 calls) between the warm-up and the end, which is the same kind of step after the first calls as in M5 (the arena), but this run did not separate it from the queue. The per-call time did not grow with queue length (1.45 s at both lengths). One run of the 200-call row and two of the 50-call row; this is the measurement only (row 9 of `docs/OWNER_DECISIONS.md`).
-- **What was not measured:** a GPU, more than four workers, a worker pool, and a separate process.
+- **Separate process (BL138, 2026-12-06):** `PUSHUP_DEVICE=cpu node bench/worker.js --isolation process --sizes 400,800 --calls 5`, twice (4 vCPU Xeon, Node 22.23.5, `fast`, factor 1.5, one fresh process per row). The second row, "process", runs `upscale()` in a `child_process.fork` of the script with an IPC channel and `serialization: 'advanced'`; the input and the output travel by IPC (structured clone, one copy each way), nothing goes through a temp file. The RSS column is the main process only; the child's own RSS was not read.
+
+  | Size | Run | Row | first ms | median ms | probe ticks (median) | longest gap ms | main RSS MB | bytes equal |
+  | --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | --- |
+  | 400×300 | 1 | direct | 473 | 356 | 6 | 342 | 349 | |
+  | 400×300 | 1 | process | 470 | 404 | 190 | 5 | 58 | yes |
+  | 400×300 | 2 | direct | 454 | 370 | 7 | 352 | 342 | |
+  | 400×300 | 2 | process | 498 | 394 | 187 | 6 | 58 | yes |
+  | 800×600 | 1 | direct | 1567 | 1557 | 17 | 1520 | 945 | |
+  | 800×600 | 1 | process | 1743 | 1521 | 723 | 5 | 65 | yes |
+  | 800×600 | 2 | direct | 1675 | 1571 | 17 | 1533 | 944 | |
+  | 800×600 | 2 | process | 1745 | 1574 | 751 | 7 | 70 | yes |
+
+  A separate process kept the main-thread probe free (longest gap 5–7 ms against 342–1533 ms direct) and the output bytes of the first call were equal to the direct ones in all four runs. The median call was 24 and 48 ms longer at 400 px and 36 ms shorter and 3 ms longer at 800 px (two runs each; a separate 2-call check at 400 px gave 16 ms shorter, so no consistent change in call time), the first call was 3 ms shorter to 176 ms longer, and the main process held 58–70 MB instead of 342–945 MB because the model session lives in the child. Only `fast` was measured, two runs per size, one machine; `high` in a process, the child's own memory and startup time, and a process pool were not measured. No recommendation (row 9 of `docs/OWNER_DECISIONS.md`).
+- **What was not measured:** a GPU, more than four workers, a worker pool, and `high` or a pool of separate processes.
   A worker would not remove the one-call-at-a-time rule inside one worker. No change to code or
   defaults is proposed here: whether to move inference to a worker is an owner decision (row 9 of
   `docs/OWNER_DECISIONS.md`).

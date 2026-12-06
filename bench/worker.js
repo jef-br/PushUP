@@ -6,14 +6,17 @@
 // sees them, the main-thread timer probe (EL1: 2 ms setInterval) during each call, and RSS of the process after
 // the last call (main thread + worker share one process). The sha256 of the output of the first call must be equal
 // in both modes (printed as "bytes equal"; exit status 1 if not).
-// Usage: node bench/worker.js [--sizes 400,800] [--calls 5] [--quality fast|high] [--workers N]   (--sizes: integers 400-800, the contract range;
+// Usage: node bench/worker.js [--sizes 400,800] [--calls 5] [--quality fast|high] [--workers N] [--isolation worker|process]   (--sizes: integers 400-800, the contract range;
 // --quality: the model, default fast; `high` loads the 67 MB model and takes about 12-15 s per call at 400 px on CPU, so use a small --calls;
-// --workers: integer 1-4, BL133: batch mode, the worker row runs the --calls calls on N workers at once and prints calls/s; without it the output is as before)
+// --workers: integer 1-4, BL133: batch mode, the worker row runs the --calls calls on N workers at once and prints calls/s; without it the output is as before;
+// --isolation: BL138, default worker; `process` runs the second row's upscale() in a child_process.fork with an IPC channel instead of a worker thread:
+// input and output travel by IPC with 'advanced' (structured clone) serialization, a copy each way; the RSS column is the main process only;
+// not allowed together with --workers)
 // The input copy for each call is made before its timer starts (a transfer detaches the buffer); the output copy
 // into a transferable ArrayBuffer is inside the timed call.
 const { Worker, isMainThread, parentPort } = require('node:worker_threads');
 const crypto = require('node:crypto');
-const { spawnSync } = require('node:child_process');
+const { spawnSync, fork } = require('node:child_process');
 const { checkFlags } = require('./flags');
 
 const FACTOR = 1.5;
@@ -32,6 +35,16 @@ function synth(longest) {
     b[i] = ((i / 3) % w) * 255 / w + (s >> 16) % 16;
   }
   return { b, w, h };
+}
+
+// ---- process lane side (BL138): `--lane` child of a `process` row; answers IPC messages with upscale() results.
+if (process.argv[2] === '--lane') {
+  const { upscale } = require('../src/index.js');
+  process.on('message', async ({ buf, stride, factor }) => {
+    const [out, outStride] = await upscale(buf, stride, factor);
+    process.send({ out: new Uint8Array(out), outStride });
+  });
+  return;
 }
 
 // ---- worker side: answer {buf, stride, factor} messages with upscale() results.
@@ -60,6 +73,21 @@ function makeWorker(stride) {
   return { worker, call };
 }
 
+// BL138: one separate process (child_process.fork of this file with --lane) with the same call() interface as makeWorker.
+function makeProcess(stride) {
+  const proc = fork(__filename, ['--lane'], { serialization: 'advanced' });
+  let pending = null;
+  const settle = (fn) => { const p = pending; pending = null; if (p) fn(p); };
+  proc.on('message', ({ out, outStride }) => settle((p) => p.resolve([Buffer.from(out.buffer, out.byteOffset, out.byteLength), outStride])));
+  proc.on('error', (e) => settle((p) => p.reject(e)));
+  proc.on('exit', (code) => settle((p) => p.reject(new Error(`lane process exited with code ${code}`))));
+  const call = (copy) => new Promise((resolve, reject) => {
+    pending = { resolve, reject };
+    proc.send({ buf: copy, stride, factor: FACTOR });
+  });
+  return { worker: { terminate: async () => { proc.kill(); } }, call };
+}
+
 // ---- child side: one mode, one size, one fresh process; prints one JSON line.
 async function child(mode, size, calls, quality) {
   process.env.PUSHUP_QUALITY = quality;
@@ -70,6 +98,8 @@ async function child(mode, size, calls, quality) {
   let worker;
   if (mode === 'worker') {
     ({ worker, call } = makeWorker(stride));
+  } else if (mode === 'process') {
+    ({ worker, call } = makeProcess(stride));
   } else {
     const { upscale } = require('../src/index.js');
     call = (copy) => upscale(copy, stride, FACTOR);
@@ -153,7 +183,7 @@ if (process.argv[2] === '--child') {
   run.catch((e) => { console.error(e); process.exit(2); });
 } else {
   // ---- parent side: validate, then one fresh child process per (size, mode).
-  const flagError = checkFlags(process.argv.slice(2), { values: ['--sizes', '--calls', '--quality', '--workers'] });
+  const flagError = checkFlags(process.argv.slice(2), { values: ['--sizes', '--calls', '--quality', '--workers', '--isolation'] });
   if (flagError) fail(flagError);
   const sizes = String(arg('sizes', '400,800')).split(',').map((s) => (/^\d+$/.test(s) ? Number(s) : NaN));
   const callsArg = String(arg('calls', '5'));
@@ -162,9 +192,12 @@ if (process.argv[2] === '--child') {
   const quality = String(arg('quality', 'fast'));
   if (quality !== 'fast' && quality !== 'high') fail('--quality must be fast or high');
   const calls = Number(callsArg);
+  const isolation = String(arg('isolation', 'worker'));
+  if (isolation !== 'worker' && isolation !== 'process') fail('--isolation must be worker or process');
   const workersArg = process.argv.includes('--workers') ? String(arg('workers', '')) : null;
   if (workersArg !== null && !/^[1-4]$/.test(workersArg)) fail('--workers must be an integer from 1 to 4');
   const workers = workersArg === null ? null : Number(workersArg);
+  if (isolation === 'process' && workers !== null) fail('--isolation process cannot be combined with --workers');
   const f = (v, d = 0) => v.toFixed(d);
   console.log(`${quality}, CPU, factor ${FACTOR}, ${calls} calls after the first; probe every ${TICK_MS} ms on the main thread; one fresh process per row`);
   if (workers !== null) console.log(`batch mode (BL133): ${workers} worker(s); first_ms = all lanes' cold call at once; median_ms = latency per call; ticks and max_gap_ms over the whole batch; calls/s = ${calls} / batch seconds`);
@@ -173,7 +206,7 @@ if (process.argv[2] === '--child') {
   let ok = true;
   for (const size of sizes) {
     const rows = {};
-    for (const mode of ['direct', 'worker']) {
+    for (const mode of ['direct', isolation]) {
       const childArgs = [__filename, '--child', mode, String(size), String(calls), quality];
       if (workers !== null) childArgs.push(String(workers));
       const r = spawnSync(process.execPath, childArgs, { encoding: 'utf8', timeout: 300000 });
@@ -188,14 +221,14 @@ if (process.argv[2] === '--child') {
       console.log([mode.padEnd(7), String(size).padStart(5), f(o.firstMs).padStart(9), f(o.medMs).padStart(10), String(o.medTicks).padStart(11),
         f(o.medMaxGap).padStart(16), f(o.rssMB).padStart(7), f(o.maxRssMB).padStart(10)].join(' '));
     }
-    const equal = rows.direct.digest === rows.worker.digest;
+    const equal = rows.direct.digest === rows[isolation].digest;
     if (!equal) ok = false;
     if (workers !== null) {
       console.log(`  ${size}: bytes equal: ${equal ? 'yes' : 'NO'}; ${workers} worker(s): ${f(rows.worker.callsPerS, 3)} calls/s against ${f(rows.direct.callsPerS, 3)} direct`);
       continue;
     }
-    console.log(`  ${size}: bytes equal: ${equal ? 'yes' : 'NO'}; worker − direct: first ${f(rows.worker.firstMs - rows.direct.firstMs)} ms, ` +
-      `median ${f(rows.worker.medMs - rows.direct.medMs)} ms, RSS ${f(rows.worker.rssMB - rows.direct.rssMB)} MB`);
+    console.log(`  ${size}: bytes equal: ${equal ? 'yes' : 'NO'}; ${isolation} − direct: first ${f(rows[isolation].firstMs - rows.direct.firstMs)} ms, ` +
+      `median ${f(rows[isolation].medMs - rows.direct.medMs)} ms, RSS ${f(rows[isolation].rssMB - rows.direct.rssMB)} MB`);
   }
   if (!ok) process.exitCode = 1;
 }
