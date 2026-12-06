@@ -81,3 +81,12 @@ test('docs/PERF.md P3 no longer says throughput with several processes was not m
   assert.ok(perf.includes('### `high` process layouts (P4, BL140'), 'P4 `high` section missing: update this test');
   assert.ok(!perf.includes('throughput with several processes and the event-loop probe were not measured for `high`'), 'docs/PERF.md has the stale P3 "throughput with several processes ... not measured for `high`" sentence again; BL140 measured it');
 });
+
+// BL142: the EL3 "Not measured" line of docs/PERF.md once named thread counts for the event-loop probe as unmeasured
+// for `high`; BL142 measured the bare tile run at 1, 2 and 4 threads. Guard against the old wording coming back.
+test('docs/PERF.md EL3 no longer says the probe at other thread counts was not measured for `high`', () => {
+  const perf = fs.readFileSync(path.join(root, 'docs', 'PERF.md'), 'utf8').replace(/\s+/g, ' ');
+  assert.ok(perf.includes('**Thread counts with the probe (BL142'), 'BL142 paragraph missing: update this test');
+  assert.ok(!perf.includes('and thread counts other than the default for `upscale()` with the event-loop probe'), 'docs/PERF.md has the stale EL3 "thread counts other than the default ... with the event-loop probe" line again; BL142 measured it');
+  assert.ok(!perf.includes('latency per tile (P3, BL139) and throughput per tile for process layouts ([P4 `high`](#high-process-layouts-p4-bl140-2026-12-06), BL140), not the probe.'), 'docs/PERF.md has the stale "not the probe" wording again');
+});
