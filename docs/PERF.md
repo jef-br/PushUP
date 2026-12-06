@@ -254,7 +254,7 @@ image it is cut from, so the work per run is the same at every size.
 | 4 x 1 | 16 | 62.9 | 0.25 | 1.06× | 15586 |
 
 Two or four processes gave 3–6% more tiles per second than one process with four threads, a smaller gain than `fast` showed
-(about 10–15%), and the latency per tile grew about 1.9× and 3.8×. A first run with the same flags (the quality still passed to the child by an environment variable) gave 0.24, 0.26 and 0.26 tiles/s. One run only, and the counts are 15–16 tiles, so a 4–5% difference
+(about 5–15%), and the latency per tile grew about 1.9× and 3.8×. A first run with the same flags (the quality still passed to the child by an environment variable) gave 0.24, 0.26 and 0.26 tiles/s. One run only, and the counts are 15–16 tiles, so a 3–8% difference
 is within what one tile more or less changes; it is not a result. No recommendation (D15, thread default: owner decision).
 
 ## Memory (M1, 2026-11-12)
