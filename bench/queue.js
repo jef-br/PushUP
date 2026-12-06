@@ -1,7 +1,8 @@
 'use strict';
 // Task BL137: many calls waiting at once. One fresh process, `fast` on CPU, the public upscale() on a synthetic image
 // at factor 1.0. One warm-up call, then --calls calls started at once (not awaited one by one), each with its own input.
-// Usage: node bench/queue.js [--calls 50] [--size 800]   (--calls: integer >= 1; --size: integer 400-800, the contract range)
+// Usage: node bench/queue.js [--calls 50] [--size 800] [--quality fast|high]   (--calls: integer >= 1; --size: integer 400-800, the contract range;
+// --quality high (BL140/BL141): the Remacri model, CPU, about 30x slower per call, so use few calls and --size 400)
 // src/index.js runs calls one at a time and copies each caller's array when upscale() is called (D18), so N waiting calls
 // hold N input copies. The N input arrays are made BEFORE the baseline RSS is read, so "added" is what the library holds
 // for the waiting calls (copies, queue), not the script's own arrays. Each result is dropped as soon as it settles
@@ -10,19 +11,21 @@
 // wall time per call (from the end of the previous call to the end of this one: calls run one at a time) and whether
 // the results arrived in start order.
 process.env.PUSHUP_DEVICE = 'cpu';
-process.env.PUSHUP_QUALITY = 'fast';
 
 const { checkFlags } = require('./flags');
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i > 0 ? process.argv[i + 1] : d; };
 const MB = (b) => b / 1048576;
 // A rejected flag prints one line naming it and exits 1, before any model loads (test/queue-args.test.js).
 const fail = (msg) => { console.error(msg); process.exit(1); };
-const flagError = checkFlags(process.argv.slice(2), { values: ['--calls', '--size'] });
+const flagError = checkFlags(process.argv.slice(2), { values: ['--calls', '--size', '--quality'] });
 if (flagError) fail(flagError);
 const callsArg = String(arg('calls', '50'));
 const sizeArg = String(arg('size', '800'));
 if (!/^\d+$/.test(callsArg) || Number(callsArg) < 1) fail('--calls must be an integer >= 1');
 if (!/^\d+$/.test(sizeArg) || Number(sizeArg) < 400 || Number(sizeArg) > 800) fail('--size must be an integer from 400 to 800');
+const quality = String(arg('quality', 'fast'));
+if (quality !== 'fast' && quality !== 'high') fail('--quality must be fast or high');
+process.env.PUSHUP_QUALITY = quality;
 const calls = Number(callsArg);
 const size = Number(sizeArg);
 
@@ -56,7 +59,7 @@ function synth(longest, seed) {
   const settled = process.memoryUsage().rss;
   const inOrder = order.every((v, i) => v === i);
   const gaps = done.map((t, i) => t - (i === 0 ? t0 : done[i - 1])).sort((a, c) => a - c);
-  console.log(`fast, CPU, ${w}x${h}, factor 1.0, ${calls} calls started at once (MB)`);
+  console.log(`${quality}, CPU, ${w}x${h}, factor 1.0, ${calls} calls started at once (MB)`);
   console.log(`RSS after warm-up      ${MB(base).toFixed(0).padStart(7)}`);
   console.log(`RSS all calls started  ${MB(waiting).toFixed(0).padStart(7)}  (added ${MB(waiting - base).toFixed(0)} MB, ${(MB(waiting - base) / calls).toFixed(2)} MB per call; input ${MB(w * h * 3).toFixed(2)} MB)`);
   console.log(`RSS after all settled  ${MB(settled).toFixed(0).padStart(7)}`);
