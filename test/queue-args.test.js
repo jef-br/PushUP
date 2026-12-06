@@ -15,8 +15,11 @@ for (const [args, text] of [
   [['--size', '399'], '--size must be an integer from 400 to 800'],
   [['--size', '801'], '--size must be an integer from 400 to 800'],
   [['--size', 'abc'], '--size must be an integer from 400 to 800'],
-  [['--bogus', '1'], 'unknown flag --bogus; allowed: --calls, --size'],
-  [['--calls=5'], 'unknown flag --calls=5; use "--calls value"; allowed: --calls, --size'],
+  [['--quality', 'x'], '--quality must be fast or high'],
+  [['--quality', ''], '--quality must be fast or high'],
+  [['--quality'], '--quality must be fast or high'],
+  [['--bogus', '1'], 'unknown flag --bogus; allowed: --calls, --size, --quality'],
+  [['--calls=5'], 'unknown flag --calls=5; use "--calls value"; allowed: --calls, --size, --quality'],
 ]) {
   test(`queue.js ${args.join(' ')} exits 1 with a one-line message`, () => {
     const t0 = Date.now();
