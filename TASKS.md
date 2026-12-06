@@ -91,7 +91,7 @@ The backlog for PushUP. Scheduled overnight runs pick work from here; see
 
 - **Done (2026-12-06):** BL143–BL145 are added by this PR (docs-only). Reviewer MEETS, adversary AGREE; their wording notes (multi-tile image, assert heights) were applied. Only `TASKS.md` changed; `npm test` passes (805 tests, 797 pass, 0 fail, 8 skipped).
 
-### [ ] BL143 — `high` mode: the caller's input is not modified, with and without row padding (tests only)
+### [~] BL143 — (claimed 2026-12-06, branch overnight/2026-12-06-BL143) `high` mode: the caller's input is not modified, with and without row padding (tests only)
 - **Goal:** `test/input.test.js` and `test/input-reuse.test.js` pin that `upscale()` leaves the caller's array untouched (padding 0 and 2) and that it may be reused at once (D18). It is not clear they run in `high` mode, where the tile path reads the input differently.
 - **Accept:** (1) first grep which existing tests set `PUSHUP_QUALITY=high`; if one already covers "input unchanged, padding 0 and 2" and "input reusable at once" in `high`, say which in the PR and mark the task done with no change; (2) otherwise add a test (new file `test/input-high.test.js`) with `PUSHUP_QUALITY=high PUSHUP_DEVICE=cpu`, a small legal image that needs at least two tiles (for example 400x200), padding 0 and 2: the array is byte-equal after the call, and overwriting it right after the call starts does not change the output bytes (compare with a call on an untouched copy); (3) the test uses the smallest image that meets (2) so the added suite time stays under 60 s (put the measured time in the PR); (4) `npm test` passes; no change to `src/`.
 - **Notes:** a failure is a finding (a `src/` bug, task `F-<date>-<HHMM>`), not a reason to loosen the test.
