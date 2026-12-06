@@ -333,6 +333,7 @@ node bench/memory.js                  # peak memory (RSS) of one call, each size
 node bench/memory-breakdown.js        # where `high` mode's extra memory comes from (add --arena for the arena test)
 node bench/arena.js                   # latency, memory and output bytes with the ONNX Runtime CPU arena on vs off
 node bench/memory-creep.js            # does memory keep growing over repeated `fast` calls? (30 calls, one process)
+node bench/queue.js                   # memory and order with many calls started at once (50 calls, `fast`, one process)
 node bench/edges.js                   # overshoot and edge width on synthetic hard edges, `fast` vs plain Lanczos (--quality high: Remacri)
 node bench/colors.js                  # how far flat colours move through `fast` (27 colours; model vs mix; border vs interior)
 node bench/colors-real.js              # colour bias of `fast` vs plain Lanczos on real photos (needs bench/out/sub20; results: docs/COLOR.md "Real photos (BL13)")
@@ -379,4 +380,4 @@ node bench/worker.js                  # cost of running `upscale` in a worker_th
   (`lanczos`, `sr-full`, `sr-<max input px>`, `sr:<model path>`, each with optional `#<tile>` and `@<mix 0-1>`): a typo such as
   `sr-ful` ends in one line, exit 1, instead of a row of meaningless numbers. The checks are kept true by `test/flags.test.js` and the
   `test/*-args.test.js` files (`bench-args`, `memory-args`, `throughput-breakdown-args`, `arena-cold-args`,
-  `threads-profile-args`, `eventloop-args`, `worker-args`, `memory-creep-args`, `edges-args`, `pad-args`).
+  `threads-profile-args`, `eventloop-args`, `worker-args`, `memory-creep-args`, `queue-args`, `edges-args`, `pad-args`).
