@@ -74,3 +74,10 @@ test('docs/PERF.md EL3 no longer says thread counts were measured for `fast` onl
   assert.ok(perf.includes('**`high` mode (BL139'), 'P3 `high` paragraph missing: update this test');
   assert.ok(!perf.includes('Thread counts were measured for `fast` only'), 'docs/PERF.md has the stale "Thread counts were measured for `fast` only" sentence again; BL139 measured `high`');
 });
+
+// BL140: the P3 `high` paragraph once said throughput with several processes was not measured for `high`; BL140 measured it.
+test('docs/PERF.md P3 no longer says throughput with several processes was not measured for `high`', () => {
+  const perf = fs.readFileSync(path.join(root, 'docs', 'PERF.md'), 'utf8').replace(/\s+/g, ' ');
+  assert.ok(perf.includes('### `high` process layouts (P4, BL140'), 'P4 `high` section missing: update this test');
+  assert.ok(!perf.includes('throughput with several processes and the event-loop probe were not measured for `high`'), 'docs/PERF.md has the stale P3 "throughput with several processes ... not measured for `high`" sentence again; BL140 measured it');
+});
