@@ -650,8 +650,17 @@ numbers are for this machine and will differ elsewhere. Two runs (`node bench/wo
   | 4 | 2 | worker | 2406 | 2233 | 1.798 | 1974 | 9 | 1196 | 1196 | yes |
 
   Worker rows, calls/s: 2.635 and 2.587 (1 worker), 2.234 and 2.263 (2), 2.017 and 2.049 (3), 1.858 and 1.798 (4), against 2.59–2.83 for the direct rows. Throughput fell with every added worker: three workers did not beat one, and four were about 30% below one worker. Median call latency grew faster than N (374–386 ms, 911–929, 1467–1499, 2117–2233 ms: about 2.4, 3.9 and 5.7 times the one-worker latency at N = 2, 3, 4), which is consistent with one call already using the 4 cores and extra workers adding contention (CPU use and thread counts were not measured). Memory rose by about 0.26 GB per extra worker (RSS 379–391 MB at N = 1, 621–644 at 2, 900–909 at 3, 1175–1196 at 4; peak 1175–1196 MB at N = 4). The longest event-loop gap stayed 7–14 ms with workers. Output bytes of the first (cold) call of every lane were equal to the direct first call in all eight runs (the batch outputs were not hashed). Two runs per case, one machine, `fast` at 400 px only. No recommendation (row 9 of `docs/OWNER_DECISIONS.md`).
-- **What was not measured:** a GPU, more than four workers, a worker pool, a separate process, and large queues
-  of concurrent calls. A worker would not remove the one-call-at-a-time rule inside one worker. No change to code or
+- **Large queue (BL137, 2026-12-06):** `node bench/queue.js --calls N --size 800` (4 vCPU, Node 22, `fast`, CPU, 800×600, factor 1.0, one fresh process per row). One warm-up call, then N calls started at once, each with its own input array (made before the baseline RSS is read); each result is dropped as it settles, so the script holds no outputs. Results in start order: yes in every run.
+
+  | Calls | RSS after warm-up (MB) | RSS all started (MB) | RSS after all settled (MB) | max RSS (MB) | median call (ms) | total (s) |
+  | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+  | 50 (run 1) | 621 | 600 | 1068 | 1205 | 1454 | 72.7 |
+  | 50 (run 2) | 620 | 600 | 1067 | 1204 | 1449 | 72.7 |
+  | 200 | 826 | 1011 | 1368 | 1620 | 1448 | 290.6 |
+
+  Waiting calls added no memory that RSS can show at 50 calls (-20 MB in both runs) and 185 MB at 200 calls (0.93 MB per call, less than the 1.37 MB input), so the figure is not a clean per-call cost: the baseline differs between rows (621 and 826 MB, the 200-call run had made 150 more input arrays first) and the process RSS also moves with the ONNX Runtime arena. The peak was 1.2 GB at 50 calls and 1.6 GB at 200 calls; RSS grew by 0.45 GB (50 calls) and 0.54 GB (200 calls) between the warm-up and the end, which is the same kind of step after the first calls as in M5 (the arena), but this run did not separate it from the queue. The per-call time did not grow with queue length (1.45 s at both lengths). One run of the 200-call row and two of the 50-call row; this is the measurement only (row 9 of `docs/OWNER_DECISIONS.md`).
+- **What was not measured:** a GPU, more than four workers, a worker pool, and a separate process.
+  A worker would not remove the one-call-at-a-time rule inside one worker. No change to code or
   defaults is proposed here: whether to move inference to a worker is an owner decision (row 9 of
   `docs/OWNER_DECISIONS.md`).
 
@@ -694,7 +703,7 @@ runner can be much slower than this table; the 5x rule is a minimum, not a promi
 
 ## Test suite time (BL6)
 
-Where the time of `npm test` goes (refreshed by BL117). Measured 2026-12-03 with `node scripts/test-times.js`, 4 vCPU, no `PUSHUP_DEVICE` / `PUSHUP_QUALITY` set (see below): each of the 120 files runs alone in its own `node --test` process, one at a time, one run per file (the first measurement, BL6, was made by hand on 2026-11-19 with 458 tests and 172 s). A file's time includes starting Node and loading the model session. The shares are of the sum of the files, 249.2 s; `npm test` (all files together, 745 tests, 8 skipped) took about 265 s the same day on the same machine, so running the files together was slower than one by one here (each model call already uses all cores, so files running at the same time slow each other down), not faster.
+Where the time of `npm test` goes (refreshed by BL117). Measured 2026-12-03 with `node scripts/test-times.js`, 4 vCPU, no `PUSHUP_DEVICE` / `PUSHUP_QUALITY` set (see below): each of the 120 files runs alone in its own `node --test` process, one at a time, one run per file (the first measurement, BL6, was made by hand on 2026-11-19 with 458 tests and 172 s). A file's time includes starting Node and loading the model session. The shares are of the sum of the files, 249.9 s; `npm test` (all files together, 745 tests, 8 skipped) took about 265 s the same day on the same machine, so running the files together was slower than one by one here (each model call already uses all cores, so files running at the same time slow each other down), not faster.
 
 | Test file | Seconds | Share |
 | --- | ---: | ---: |
@@ -771,6 +780,7 @@ Where the time of `npm test` goes (refreshed by BL117). Measured 2026-12-03 with
 | `worker-args.test.js` | 0.3 | 0.1% |
 | `esm.test.js` | 0.3 | 0.1% |
 | `memory-creep-args.test.js` | 0.3 | 0.1% |
+| `queue-args.test.js` | 0.3 | 0.1% |
 | `session-retry.test.js` | 0.3 | 0.1% |
 | `env-per-call.test.js` | 0.2 | 0.1% |
 | `tiny-factor.test.js` | 0.2 | 0.1% |
@@ -820,9 +830,9 @@ Where the time of `npm test` goes (refreshed by BL117). Measured 2026-12-03 with
 | `node-versions.test.js` | 0.1 | 0.0% |
 | `bench-method.test.js` | 0.1 | 0.0% |
 | `white-direction.test.js` | 0.1 | 0.0% |
-| **Total** | **249.6** | |
+| **Total** | **249.9** | |
 
-The five slowest files take 80.2 s of 249.6 s (32%); the other 117 files take the rest, most of them under 2 s. Why each of the five is slow (read from the files):
+The five slowest files take 80.2 s of 249.9 s (32%); the other 117 files take the rest, most of them under 2 s. Why each of the five is slow (read from the files):
 
 - `bench-run-grey-step.test.js` (24.5 s): starts `bench/grey-step.js` as a child process many times; the bad-flag cases exit before the model loads, but seven runs on two generated images (`--dir` alone, `--size 800`, `--quality fast`, `--region`, `--region --changed`, `--changed`, `--t 3`) each load the model in a fresh process and upscale both images.
 - `device.test.js` (15.2 s): `_run` appears at 9 call sites on a 400×300 image; two of them (bad `PUSHUP_QUALITY` / `PUSHUP_DEVICE` values) reject before any inference, the others each run a full model pass, and a lazy `fastRef()` helper adds one `fast` reference pass on first use; the `high` case loads Remacri (67 MB).
