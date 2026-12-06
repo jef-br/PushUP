@@ -2,7 +2,7 @@
 // Task BL137: many calls waiting at once. One fresh process, `fast` on CPU, the public upscale() on a synthetic image
 // at factor 1.0. One warm-up call, then --calls calls started at once (not awaited one by one), each with its own input.
 // Usage: node bench/queue.js [--calls 50] [--size 800]   (--calls: integer >= 1; --size: integer 400-800, the contract range)
-// src/index.js runs calls one at a time and copies each caller's array when the call starts (D18), so N waiting calls
+// src/index.js runs calls one at a time and copies each caller's array when upscale() is called (D18), so N waiting calls
 // hold N input copies. The N input arrays are made BEFORE the baseline RSS is read, so "added" is what the library holds
 // for the waiting calls (copies, queue), not the script's own arrays. Each result is dropped as soon as it settles
 // (only its length is checked), so no output is held by the script.
