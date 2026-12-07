@@ -7,7 +7,17 @@ const assert = require('node:assert');
 
 process.env.PUSHUP_DEVICE = 'cpu';
 process.env.PUSHUP_QUALITY = 'high';
-const { upscale } = require('../src');
+const ort = require('onnxruntime-node');
+const { upscale, _reset, _MODES } = require('../src');
+
+// Record which model files get a session, so the test shows the `high` (Remacri) path ran and not `fast`.
+const created = [];
+const realCreate = ort.InferenceSession.create;
+_reset();
+ort.InferenceSession.create = function (modelPath, ...rest) {
+  created.push(modelPath);
+  return realCreate.call(ort.InferenceSession, modelPath, ...rest);
+};
 
 function image(w, h) {
   const arr = new Uint8Array(w * h * 3);
@@ -37,3 +47,9 @@ for (const [w, h, factor] of [[4, 800, 1], [800, 4, 1], [1, 400, 1.5]]) {
     assert.ok(out.some((v) => v !== out[0]), 'output is not one constant value');
   });
 }
+
+test('high: these calls used the high model and never the fast one', () => {
+  ort.InferenceSession.create = realCreate;
+  assert.ok(created.includes(_MODES.high.modelPath), 'a session was created for the high model');
+  assert.ok(!created.includes(_MODES.fast.modelPath), 'no session was created for the fast model');
+});
