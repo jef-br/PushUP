@@ -22,6 +22,7 @@ function image(w, h) {
 const cases = [
   [400, 4, 1.0, 400, 4],
   [400, 4, 2.5, 1000, 10], // 400 * 2.5 = 1000: at the cap
+  [400, 4, 3.0, 1000, 10], // 1200 would be the uncapped size: the cap applies
   [401, 3, 1.5, 602, 5],   // round(601.5) = 602; height round(3 * 602 / 401) = round(4.504) = 5
 ];
 
