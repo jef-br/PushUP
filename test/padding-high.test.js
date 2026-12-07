@@ -9,7 +9,7 @@ process.env.PUSHUP_DEVICE = 'cpu';
 process.env.PUSHUP_QUALITY = 'high';
 const { upscale } = require('../src');
 
-const W = 401, H = 4; // odd width, thin: one tile, cheap
+const W = 401, H = 4; // odd width, thin (several 192 px tiles across, one row of tiles): cheap
 
 function make(pad) {
   const stride = W * 3 + pad, arr = new Uint8Array(stride * H).fill(255); // pad bytes would show if read
