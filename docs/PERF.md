@@ -771,50 +771,51 @@ runner can be much slower than this table; the 5x rule is a minimum, not a promi
 
 ## Test suite time (BL6)
 
-Where the time of `npm test` goes (refreshed by BL117). Measured 2026-12-03 with `node scripts/test-times.js`, 4 vCPU, no `PUSHUP_DEVICE` / `PUSHUP_QUALITY` set (see below): each of the 121 files runs alone in its own `node --test` process, one at a time, one run per file (the first measurement, BL6, was made by hand on 2026-11-19 with 458 tests and 172 s). A file's time includes starting Node and loading the model session. The shares are of the sum of the files, 285.9 s; `npm test` (all files together, 745 tests, 8 skipped) took about 265 s the same day on the same machine, so running the files together was slower than one by one here (each model call already uses all cores, so files running at the same time slow each other down), not faster.
+Where the time of `npm test` goes (refreshed by BL117). Measured 2026-12-03 with `node scripts/test-times.js`, 4 vCPU, no `PUSHUP_DEVICE` / `PUSHUP_QUALITY` set (see below): each of the 122 files runs alone in its own `node --test` process, one at a time, one run per file (the first measurement, BL6, was made by hand on 2026-11-19 with 458 tests and 172 s). A file's time includes starting Node and loading the model session. The shares are of the sum of the files, 310.5 s; `npm test` (all files together, 745 tests, 8 skipped) took about 265 s the same day on the same machine, so running the files together was slower than one by one here (each model call already uses all cores, so files running at the same time slow each other down), not faster.
 
 | Test file | Seconds | Share |
 | --- | ---: | ---: |
-| `input-high.test.js` | 36.0 | 12.6% |
-| `bench-run-grey-step.test.js` | 24.5 | 8.6% |
-| `device.test.js` | 15.2 | 5.3% |
-| `bench-run-white-quality.test.js` | 13.8 | 4.8% |
-| `upscale.test.js` | 13.5 | 4.7% |
-| `bench-run-pad.test.js` | 13.2 | 4.6% |
-| `bench-run-white-snap.test.js` | 11.8 | 4.1% |
-| `aspect.test.js` | 11.7 | 4.1% |
-| `bench-run-thin-real.test.js` | 8.6 | 3.0% |
-| `device-fallback.test.js` | 7.3 | 2.6% |
-| `bench-run-arena-eventloop-worker.test.js` | 6.4 | 2.2% |
-| `bench-run-neutral-real.test.js` | 5.8 | 2.0% |
-| `convert.test.js` | 5.3 | 1.9% |
-| `bench-run-profile-threads.test.js` | 5.2 | 1.8% |
-| `install-path.test.js` | 5.1 | 1.8% |
-| `bench-json.test.js` | 5.0 | 1.7% |
-| `package.test.js` | 4.9 | 1.7% |
-| `determinism.test.js` | 4.5 | 1.6% |
-| `bench-run-chroma-real.test.js` | 4.5 | 1.6% |
-| `extremes.test.js` | 4.2 | 1.5% |
-| `bench-run-memory.test.js` | 3.8 | 1.3% |
-| `pack-run.test.js` | 3.6 | 1.3% |
-| `downscale.test.js` | 3.5 | 1.2% |
-| `bench-run-throughput-cold.test.js` | 3.3 | 1.2% |
-| `queue.test.js` | 3.2 | 1.1% |
-| `input.test.js` | 3.2 | 1.1% |
-| `colors-real-args.test.js` | 3.2 | 1.1% |
-| `output-ownership.test.js` | 3.1 | 1.1% |
+| `input-high.test.js` | 36.0 | 11.6% |
+| `determinism-high.test.js` | 24.6 | 7.9% |
+| `bench-run-grey-step.test.js` | 24.5 | 7.9% |
+| `device.test.js` | 15.2 | 4.9% |
+| `bench-run-white-quality.test.js` | 13.8 | 4.4% |
+| `upscale.test.js` | 13.5 | 4.3% |
+| `bench-run-pad.test.js` | 13.2 | 4.3% |
+| `bench-run-white-snap.test.js` | 11.8 | 3.8% |
+| `aspect.test.js` | 11.7 | 3.8% |
+| `bench-run-thin-real.test.js` | 8.6 | 2.8% |
+| `device-fallback.test.js` | 7.3 | 2.4% |
+| `bench-run-arena-eventloop-worker.test.js` | 6.4 | 2.1% |
+| `bench-run-neutral-real.test.js` | 5.8 | 1.9% |
+| `convert.test.js` | 5.3 | 1.7% |
+| `bench-run-profile-threads.test.js` | 5.2 | 1.7% |
+| `install-path.test.js` | 5.1 | 1.6% |
+| `bench-json.test.js` | 5.0 | 1.6% |
+| `package.test.js` | 4.9 | 1.6% |
+| `determinism.test.js` | 4.5 | 1.4% |
+| `bench-run-chroma-real.test.js` | 4.5 | 1.4% |
+| `extremes.test.js` | 4.2 | 1.4% |
+| `bench-run-memory.test.js` | 3.8 | 1.2% |
+| `pack-run.test.js` | 3.6 | 1.2% |
+| `downscale.test.js` | 3.5 | 1.1% |
+| `bench-run-throughput-cold.test.js` | 3.3 | 1.1% |
+| `queue.test.js` | 3.2 | 1.0% |
+| `input.test.js` | 3.2 | 1.0% |
+| `colors-real-args.test.js` | 3.2 | 1.0% |
+| `output-ownership.test.js` | 3.1 | 1.0% |
 | `bench-args.test.js` | 3.0 | 1.0% |
 | `bench-run-greyscale-real.test.js` | 3.0 | 1.0% |
 | `edges-border.test.js` | 2.7 | 0.9% |
-| `input-reuse.test.js` | 2.5 | 0.9% |
+| `input-reuse.test.js` | 2.5 | 0.8% |
 | `tiling.test.js` | 2.4 | 0.8% |
 | `bench-run-jpeg.test.js` | 2.4 | 0.8% |
 | `threads-profile-args.test.js` | 2.1 | 0.7% |
 | `bench-run-neutral.test.js` | 2.1 | 0.7% |
 | `bench-run-sr.test.js` | 1.8 | 0.6% |
-| `bench-run-edges-real.test.js` | 1.7 | 0.6% |
+| `bench-run-edges-real.test.js` | 1.7 | 0.5% |
 | `flags.test.js` | 1.4 | 0.5% |
-| `mix.test.js` | 1.3 | 0.5% |
+| `mix.test.js` | 1.3 | 0.4% |
 | `bench-run-clean.test.js` | 1.1 | 0.4% |
 | `bench-run-white.test.js` | 1.1 | 0.4% |
 | `contract-numbers.test.js` | 1.0 | 0.3% |
@@ -899,9 +900,9 @@ Where the time of `npm test` goes (refreshed by BL117). Measured 2026-12-03 with
 | `node-versions.test.js` | 0.1 | 0.0% |
 | `bench-method.test.js` | 0.1 | 0.0% |
 | `white-direction.test.js` | 0.1 | 0.0% |
-| **Total** | **285.9** | |
+| **Total** | **310.5** | |
 
-`input-high.test.js` (BL143, 36.0 s) was added on 2026-12-06 and timed alone with `node --test`, not with `scripts/test-times.js`; the rest of the table is the 2026-12-03 measurement. Without it, the five slowest files take 80.2 s of 249.9 s (32%); the other 117 files take the rest, most of them under 2 s. Why each of the five is slow (read from the files):
+`input-high.test.js` (BL143, 36.0 s) and `determinism-high.test.js` (BL144, 24.6 s) were added on 2026-12-06 and timed alone with `node --test`, not with `scripts/test-times.js`; the rest of the table is the 2026-12-03 measurement. Without it, the five slowest files take 80.2 s of 249.9 s (32%); the other 117 files take the rest, most of them under 2 s. Why each of the five is slow (read from the files):
 
 - `bench-run-grey-step.test.js` (24.5 s): starts `bench/grey-step.js` as a child process many times; the bad-flag cases exit before the model loads, but seven runs on two generated images (`--dir` alone, `--size 800`, `--quality fast`, `--region`, `--region --changed`, `--changed`, `--t 3`) each load the model in a fresh process and upscale both images.
 - `device.test.js` (15.2 s): `_run` appears at 9 call sites on a 400×300 image; two of them (bad `PUSHUP_QUALITY` / `PUSHUP_DEVICE` values) reject before any inference, the others each run a full model pass, and a lazy `fastRef()` helper adds one `fast` reference pass on first use; the `high` case loads Remacri (67 MB).
