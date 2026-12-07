@@ -91,7 +91,7 @@ The backlog for PushUP. Scheduled overnight runs pick work from here; see
 - **Notes:** a difference is a finding (`F-<date>-<HHMM>`), not a reason to loosen the test.
 
 ### [ ] BL147 — `high` mode: thin and tall images give the shape the size rule gives (tests only)
-- **Goal:** `test/aspect.test.js` pins the output shape of thin and tall inputs (800x4, 4x800, 1x800 ...) in `fast` mode only. The `high` path tiles with a context pad, so a side smaller than one tile (4 px) or a single column of tiles is a separate code path.
+- **Goal:** `test/aspect.test.js` pins the output shape of thin and tall inputs (800x4, 4x800, 1x800 ...) in `fast` mode only. The `high` path tiles with a context pad, so a side far smaller than the 192 px tile and its context pad (4 px) or a single column of tiles is a separate code path.
 - **Accept:** (1) grep which tests run thin or tall inputs in `high`; if covered, say so and mark done with no change; (2) otherwise add `test/aspect-high.test.js` with `PUSHUP_QUALITY=high PUSHUP_DEVICE=cpu`, reusing the `expected(w, h, factor)` rule of `test/aspect.test.js`: 4x800 at factor 1, 800x4 at factor 1, 1x400 at factor 1.5 (each: output width and height equal the rule, `stride_out = out_width * 3`, array length `stride_out * out_height`, and the output is not one constant value for the gradient input used); (3) added suite time under 90 s, measured in the PR with a row in `docs/PERF.md` as in BL146; (4) `npm test` passes; no change to `src/`.
 - **Notes:** if a case takes more than 40 s alone, drop it and say so on the task; a crash or wrong shape is a finding, not a test to adjust.
 
