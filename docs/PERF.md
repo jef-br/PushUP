@@ -771,21 +771,21 @@ runner can be much slower than this table; the 5x rule is a minimum, not a promi
 
 ## Test suite time (BL6)
 
-Where the time of `npm test` goes (refreshed by BL117). Measured 2026-12-03 with `node scripts/test-times.js`, 4 vCPU, no `PUSHUP_DEVICE` / `PUSHUP_QUALITY` set (see below): each of the 123 files runs alone in its own `node --test` process, one at a time, one run per file (the first measurement, BL6, was made by hand on 2026-11-19 with 458 tests and 172 s). A file's time includes starting Node and loading the model session. The shares are of the sum of the files, 322.9 s; `npm test` (all files together, 745 tests, 8 skipped) took about 265 s the same day on the same machine, so running the files together was slower than one by one here (each model call already uses all cores, so files running at the same time slow each other down), not faster.
+Where the time of `npm test` goes (refreshed by BL117). Measured 2026-12-03 with `node scripts/test-times.js`, 4 vCPU, no `PUSHUP_DEVICE` / `PUSHUP_QUALITY` set (see below): each of the 123 files runs alone in its own `node --test` process, one at a time, one run per file (the first measurement, BL6, was made by hand on 2026-11-19 with 458 tests and 172 s). A file's time includes starting Node and loading the model session. The shares are of the sum of the files, 324.7 s; `npm test` (all files together, 745 tests, 8 skipped) took about 265 s the same day on the same machine, so running the files together was slower than one by one here (each model call already uses all cores, so files running at the same time slow each other down), not faster.
 
 | Test file | Seconds | Share |
 | --- | ---: | ---: |
 | `input-high.test.js` | 36.0 | 11.1% |
 | `determinism-high.test.js` | 24.6 | 7.6% |
-| `bench-run-grey-step.test.js` | 24.5 | 7.6% |
+| `bench-run-grey-step.test.js` | 24.5 | 7.5% |
 | `device.test.js` | 15.2 | 4.7% |
 | `bench-run-white-quality.test.js` | 13.8 | 4.3% |
 | `upscale.test.js` | 13.5 | 4.2% |
 | `bench-run-pad.test.js` | 13.2 | 4.1% |
-| `bench-run-white-snap.test.js` | 11.8 | 3.7% |
+| `bench-run-white-snap.test.js` | 11.8 | 3.6% |
 | `aspect.test.js` | 11.7 | 3.6% |
-| `bench-run-thin-real.test.js` | 8.6 | 2.7% |
-| `device-fallback.test.js` | 7.3 | 2.3% |
+| `bench-run-thin-real.test.js` | 8.6 | 2.6% |
+| `device-fallback.test.js` | 7.3 | 2.2% |
 | `bench-run-arena-eventloop-worker.test.js` | 6.4 | 2.0% |
 | `bench-run-neutral-real.test.js` | 5.8 | 1.8% |
 | `convert.test.js` | 5.3 | 1.6% |
@@ -815,9 +815,10 @@ Where the time of `npm test` goes (refreshed by BL117). Measured 2026-12-03 with
 | `padding-high.test.js` | 2.3 | 0.7% |
 | `batch-reject-high.test.js` | 2.3 | 0.7% |
 | `ownership-high.test.js` | 2.2 | 0.7% |
-| `threads-profile-args.test.js` | 2.1 | 0.7% |
-| `bench-run-neutral.test.js` | 2.1 | 0.7% |
+| `threads-profile-args.test.js` | 2.1 | 0.6% |
+| `bench-run-neutral.test.js` | 2.1 | 0.6% |
 | `bench-run-sr.test.js` | 1.8 | 0.6% |
+| `extremes-high.test.js` | 1.8 | 0.6% |
 | `bench-run-edges-real.test.js` | 1.7 | 0.5% |
 | `flags.test.js` | 1.4 | 0.4% |
 | `mix.test.js` | 1.3 | 0.4% |
@@ -905,9 +906,9 @@ Where the time of `npm test` goes (refreshed by BL117). Measured 2026-12-03 with
 | `node-versions.test.js` | 0.1 | 0.0% |
 | `bench-method.test.js` | 0.1 | 0.0% |
 | `white-direction.test.js` | 0.1 | 0.0% |
-| **Total** | **322.9** | |
+| **Total** | **324.7** | |
 
-`input-high.test.js` (BL143, 36.0 s), `determinism-high.test.js` (BL144, 24.6 s) and `size-rule-high.test.js` (BL145, 2.8 s) and `padding-high.test.js` (BL146, 2.3 s) and `aspect-high.test.js` (BL147, 2.8 s) and `batch-reject-high.test.js` (BL148, 2.3 s) and `ownership-high.test.js` (BL149, 2.2 s) were added on 2026-12-06 and 2026-12-07 and timed alone with `node --test`, not with `scripts/test-times.js`; the rest of the table is the 2026-12-03 measurement. Without them, the five slowest files take 80.2 s of 249.9 s (32%); the other 117 files take the rest, most of them under 2 s. Why each of the five is slow (read from the files):
+`input-high.test.js` (BL143, 36.0 s), `determinism-high.test.js` (BL144, 24.6 s) and `size-rule-high.test.js` (BL145, 2.8 s) and `padding-high.test.js` (BL146, 2.3 s) and `aspect-high.test.js` (BL147, 2.8 s) and `batch-reject-high.test.js` (BL148, 2.3 s) and `ownership-high.test.js` (BL149, 2.2 s) and `extremes-high.test.js` (BL150, 1.8 s) were added on 2026-12-06 and 2026-12-07 and timed alone with `node --test`, not with `scripts/test-times.js`; the rest of the table is the 2026-12-03 measurement. Without them, the five slowest files take 80.2 s of 249.9 s (32%); the other 117 files take the rest, most of them under 2 s. Why each of the five is slow (read from the files):
 
 - `bench-run-grey-step.test.js` (24.5 s): starts `bench/grey-step.js` as a child process many times; the bad-flag cases exit before the model loads, but seven runs on two generated images (`--dir` alone, `--size 800`, `--quality fast`, `--region`, `--region --changed`, `--changed`, `--t 3`) each load the model in a fresh process and upscale both images.
 - `device.test.js` (15.2 s): `_run` appears at 9 call sites on a 400×300 image; two of them (bad `PUSHUP_QUALITY` / `PUSHUP_DEVICE` values) reject before any inference, the others each run a full model pass, and a lazy `fastRef()` helper adds one `fast` reference pass on first use; the `high` case loads Remacri (67 MB).
