@@ -37,12 +37,12 @@ function maxDevPerChannel(out, color) {
 
 // Tolerances per channel (R, G, B): 2x the worst deviation measured on the real `high` model (2026-12-07, 400x4 flat
 // images, CPU, deterministic), at least 2: the same rule as test/extremes.test.js. Measured R/G/B:
-//   white 2/1/1, black 4/3/3, red 20/14/11.
+//   white 2/1/1, black 4/3/3, red 20/14/11. White keeps the task's bound of 3 (R) with at least 2 for G and B; the margin of each bound over its worst measured pixel is white 1/1/1, black 4/3/3, red 20/14/11.
 // The task's starting values (within 3 for white and black, red R >= 240, G and B <= 15) were exceeded by black (4) and
 // by red R (20): recorded as a finding on BL150 (task F-2026-12-07-0100), not hidden by a silent widening. The bounds
 // stay tight enough that a white haze, clipped blacks or a channel swap would fail.
 const CASES = [
-  ['white', [255, 255, 255], [4, 2, 2]],
+  ['white', [255, 255, 255], [3, 2, 2]],
   ['black', [0, 0, 0], [8, 6, 6]],
   ['red', [255, 0, 0], [40, 28, 22]],
 ];
