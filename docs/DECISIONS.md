@@ -187,3 +187,92 @@ Numbers: `docs/TEXTURE.md`.
   BL102 set.
 - **Not done:** no new setting (copying is not optional), and the output buffer was already a separate array
   (`test/output-ownership.test.js`).
+
+## D19 — Windows only: macOS support is dropped (owner, 2026-11-28)
+
+- **Owner rule (2026-11-28):** "MacOS support is out of the question. Windows server or desktop only."
+- **Decision:** PushUP no longer targets macOS. The CoreML provider, the macOS CI job, the macOS row of the README GPU
+  table and the tests that pin them go (task OD2). `docs/OWNER_DECISIONS.md` row 15 is answered by this. Supersedes the
+  macOS half of D17 (the Windows job stays).
+- **Not decided yet:** whether Linux stays a supported platform or only the place where the project is built and tested
+  (cloud sessions and CI run on Linux). Until the owner answers, Linux code and CI stay as they are and row 10 (GP1)
+  stays open.
+
+## D20 — Owner answers to `docs/OWNER_DECISIONS.md` rows 1–14 (owner, 2026-11-28)
+
+The owner answered in an interactive session. Each answer, and the task that carries it out (all tasks below are
+owner-written, so the limits of `docs/OVERNIGHT_RUN.md` section 5 on self-made tasks do not apply to them):
+
+- **Use of PushUP (applies to every licence question):** PushUP is never sold. The owner uses it inside their own
+  workflow, and that workflow earns money. So a model licence must allow use in a for-profit workflow; "non-commercial"
+  licences very likely do not. This reverses the premise of D7 ("the project is non-commercial").
+- **Row 1 (UltraSharpV2-Lite for `high`, T8):** first research the licence (task OD1, with the deep-research skill).
+  T8 goes ahead only if OD1 finds the licence fits the use above.
+- **Row 2 (T1a protocol):** option **(a)**: add a text-rich image source by an OCR-independent rule. T1a is ready.
+- **Row 3 (vendor hosts, T3c):** stays blocked until the owner adds the hosts in an interactive session.
+- **Row 4 (Node >= 22):** yes (task OD5). Such decisions are delegated from now on (D21).
+- **Row 5 (thread/process setting):** keep the default as it is; add a boolean toggle, off by default, in one JSON
+  config file that holds every PushUP setting; the existing settings move into it (tasks OD6, OD6b). Reopens D15.
+- **Row 6 (memory arena):** the server has about 8 GB of RAM. Measured peaks are about 1 GB (`fast`, 800 px) and 1.5 GB
+  (`high`, 800 px), so memory is not the limit: **keep the arena on** (faster). Applied by the working session from the
+  owner's figure; reopen if the multi-process toggle (OD6b) pushes peaks toward 8 GB.
+- **Row 7 (tiny factors):** `upscale_factor` below 1.0 is rejected with a `RangeError` (task OD4). Contract change.
+- **Row 8 (mirror pad):** dropped, as recommended.
+- **Row 9 (main thread):** reword the `CLAUDE.md` sentence (task OD3). No worker.
+- **Row 11 (`CLAUDE.md` step 3):** reword it (task OD3).
+- **Row 12 (package licence):** keep `"license": "MIT"`; the package is not sold. The model licences are handled by OD1.
+- **Row 13 (colour noise on neutral backdrops):** leave the pipeline as it is, document the limit in the README (task
+  OD7), pick it up again when it matters.
+- **Row 14 (tile pad):** leave it.
+- **Row 10 (GP1):** not answered; it depends on the Linux question in D19.
+
+## D21 — Runtime and tooling versions are decided by the runs (owner, 2026-11-28)
+
+- **Owner rule (2026-11-28):** on row 4 (Node >= 22): "you are allowed to make this type of decisions autonomously."
+- **Decision:** a scheduled run may decide, in a self-made task, which Node.js versions are supported (`engines`, CI
+  matrix) and routine version bumps of existing dependencies and dev tools, when the change keeps the public contract,
+  the output bytes and the default settings. Record each as a D-number as usual. Not covered (still owner-written):
+  new dependencies, model changes, default settings, contract changes.
+
+## D22 — Latency target: under 3 s per image, lower is better (owner, 2026-12-09)
+
+- **Owner rule (2026-12-09, PR #289 comment):** "Target is below 3000ms for any image. Lower is better. If we could
+  achieve 500 - 1000ms on a powerful enough server that would be insane."
+- **Where we stand** (`docs/PERF.md`, 4 vCPU container, CPU): `fast` takes about 0.44–0.59 s at 400×300 and 1.85–2.2 s
+  at 800×600 (the largest input) per call, so it meets the target with little margin at 800 px. `high` takes about
+  14 s at 400×300 and 58 s at 800×600 on CPU, so it misses the target by far on CPU; it can only meet it on a GPU
+  (not measured).
+- **Decision:** every change is judged against this target as well as the quality gate. A change that makes the
+  default call slower at 800 px states the new figure; one that pushes it above 3000 ms on the reference container is
+  not shipped as a default. `high` stays GPU-only by default (`auto`, D9). The multi-process toggle (OD6b) multiplies
+  the time per image by about 3.5 (D15), so it would miss the target: it stays off by default and its README entry
+  says so. A model or setting that brings `fast` toward 0.5–1 s is welcome as its own task.
+
+## D23 — Owner answers of 2026-12-09: deployment targets, T3c, T8, T1a, T1b, GP1
+
+- **Deployment (owner):** this cloud sandbox (Linux) is the only environment PushUP is developed in. It is deployed
+  first on a Dell Precision 5580 laptop and initially on GPU-less Windows servers; GPUs are added once it is proven to
+  work. So Linux is for building and testing only (`docs/OWNER_DECISIONS.md` row 16, answer (a)), and the Linux CUDA
+  attempt goes (task OD8). GP1 (row 10) is closed, superseded by OD8.
+- **T3c (row 3):** no hosts will be added to the allowlist. Find vendor before/after pairs some other way (web search
+  and fetch, Hugging Face, comparison articles); vendor images stay out of git.
+- **T8 (row 1):** switch `high` to UltraSharpV2-Lite if its perceptual quality is on par with Remacri or better; the rule
+  is on T8. The licence research (OD1) still comes first (D20).
+- **T1a (row 2):** add more images to the test set: collect them online (licences that allow redistribution), commit
+  them with their sources, then continue the measurement.
+- **T1b:** continue after T1a is resolved.
+- **Housekeeping:** finished tasks are moved out of `TASKS.md` to `docs/TASKS_DONE.md` (done on 2026-12-09 in PR #289).
+- **Note for later:** the Precision 5580 can ship with an NVIDIA GPU. If DirectML loads there, `auto` picks `high`, whose
+  speed on that GPU is not measured against the 3 s target (D22).
+
+## D24 — `main` is the only branch that outlives a session (owner, 2026-12-09)
+
+- **Owner rule (2026-12-09):** "By the end of a session, all branches should fold into one single main branch. If that
+  is not the case the first thing a session should do is minimize the amount of branches by merging what can be merged."
+- **Why:** open PRs hid finished work from the runs, which read `main` (PR #289 held the owner's answers for 11 days).
+- **Decision:** every session, interactive or scheduled, merges its PR before it ends once tests and CI pass. Each run
+  starts by folding other branches in (`docs/OVERNIGHT_RUN.md` step 0.3): merge what is finished, carry blocker notes
+  into its own PR and close the rest. A PR that only changes `TASKS.md` needs no reviewer/adversary pass. Only
+  unfinished work may stay on a branch, and the next run picks it up first.
+- **Applied 2026-12-09:** PR #325 (no macOS CI job) and PR #349's BL127 note were folded into PR #289; PRs #19 (T1a)
+  and #140 (GP1) were closed as superseded (D23); they share no history with `main`.

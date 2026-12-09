@@ -13,16 +13,29 @@ next. Keep going until the stop time: a blocker on one task never ends the run.
    invent a project.
 2. Read `CLAUDE.md`, `PROGRESS.md` (decisions so far) and `TASKS.md`. Where the previous
    run stopped is on the tasks themselves (`[~]` tasks and their open PRs).
-3. Benchmark images are not in git. If a task needs them and `bench/out/set` is missing,
+3. **Fold branches into `main` before picking a task (D24).** `main` is the only branch
+   that should outlive a session. List the other branches and open PRs
+   (`gh api repos/{owner}/{repo}/branches`, `.../pulls?state=open`) and, for each:
+   - **Finished and green:** run section 3b and merge it.
+   - **Only records a blocker or notes** (changes nothing but `TASKS.md`/docs): copy the
+     note into your own branch, then close its PR with a one-line comment.
+   - **Superseded** (its task was closed or rewritten) or **no shared history with
+     `main`** (`git merge-base` finds none): close its PR with a one-line reason.
+   - **Unfinished:** continue it now as your first task, unless its last push is less than
+     3 hours old (another run may be on it); then leave it.
+   The repo deletes a merged PR's branch itself. Sessions cannot delete branches (the
+   GitHub proxy refuses it), so a closed PR's branch, or a branch with no PR, stays: list
+   it once in your PR description for the owner to delete, and otherwise ignore it.
+4. Benchmark images are not in git. If a task needs them and `bench/out/set` is missing,
    run `bash bench/fetch_testset.sh` (downloads ~1.9 GB from Hugging Face, ~5 min).
-4. `npm install`, then `npm test` on `main`. If the install fails downloading the CUDA
+5. `npm install`, then `npm test` on `main`. If the install fails downloading the CUDA
    binaries (e.g. a blocked NuGet host), use `npm install --onnxruntime-node-install-cuda=skip`
    (the sandbox has no GPU anyway). If tests already fail on `main`: when the cause is the
    environment (network, missing download, no GPU), record it as a blocker on the affected
    task in `TASKS.md` and carry on with tasks that don't depend on it. When it's a real regression, fixing it
    is your first task: add it to `TASKS.md` as `F-<date>-<HHMM>` and do it like any other
    (never weaken a test). While `main` is red, nothing else can be merged.
-5. Work out your stop time (Europe/Brussels, `TZ=Europe/Brussels date`), so runs never
+6. Work out your stop time (Europe/Brussels, `TZ=Europe/Brussels date`), so runs never
    overlap the next scheduled window:
 
    | Run started | Hard stop |
@@ -93,7 +106,8 @@ task's acceptance criteria:
    disagreement, note it on the task in `TASKS.md`, and move on.
 
 To merge: `git merge origin/main` into your branch first if it's behind, re-run `npm test`,
-push, then merge the PR (`mcp__github__merge_pull_request`, merge commit). Before merging,
+push, then merge the PR with a merge commit
+(`gh api -X PUT repos/{owner}/{repo}/pulls/<n>/merge -f merge_method=merge`). Before merging,
 post both final verdict lines as a PR comment. Never merge a PR whose task is `blocked` or needs an owner decision (see `TASKS.md`).
 Follow-up decisions that a task defines with an explicit decision rule (e.g. T1a → T1b) are
 **not** owner decisions: the session that produces the measurement applies the rule and
@@ -107,6 +121,9 @@ note that on the task in `TASKS.md` — the owner merges it.
   least 60 minutes remain before your hard stop. Don't start work you can't finish in time.
 - Don't start a 3b review or a merge within 15 minutes of the hard stop; leave the PR open
   with its status noted on the task in `TASKS.md` for the next run.
+- **End state (D24):** every PR you opened this run is merged, or closed with its note
+  carried into a merged PR. A PR that changes only `TASKS.md` (blocker notes, next steps)
+  needs no 3b review: merge it once CI is green. Only unfinished work may stay on a branch.
 - At ~30 minutes before the hard stop, stop cleanly even mid-task: push WIP to the task
   branch (only if tests pass; otherwise revert it), write exact next steps and any blocker
   on the task in `TASKS.md` on that branch, and update the PR.
@@ -149,3 +166,4 @@ setting (mode choice, Lanczos mix), adding a model or any new dependency, or edi
   if the rules block the task, that's a blocker to record, not to route around.
 - Never merge without the reviewer + adversary alignment above, and never merge a PR you
   had to weaken a test for.
+- Don't add macOS (or any `macos-*` runner) to CI: macOS is not supported (owner, D19).

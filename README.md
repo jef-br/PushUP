@@ -298,7 +298,8 @@ case, so the model always gets the full-size input.
 - **Text on packaging** (ingredient lists, labels) is handled by the general model;
   there is no text-specific path. Whether one is needed has not been measured yet: the
   planned OCR test found too few text lines in the benchmark set (7 usable crops,
-  15 needed) and is waiting on a decision about the test data. A text detector plus a
+  15 needed); the owner chose to add text-rich images to the test data, and the test is
+  queued (task T1a). A text detector plus a
   text-specific upscaler is a possible next step.
 - **Hard edges** (garment edge, thin line, small dark shape): on synthetic edges `fast` overshoots
   more than plain Lanczos in every case, by 2 to 18 bytes on a 175-byte contrast (worst: a 1 px
@@ -321,7 +322,7 @@ case, so the model always gets the full-size input.
 
 ```bash
 npm install                           # if the CUDA download fails: npm install --onnxruntime-node-install-cuda=skip
-npm test                              # unit + contract tests (node --test); CI also runs them on Windows and macOS (CPU runners without a GPU; the macOS job is pinned to PUSHUP_DEVICE=cpu, see docs/DECISIONS.md D17)
+npm test                              # unit + contract tests (node --test); CI also runs them on Windows (CPU runner without a GPU); macOS is not supported or tested, see docs/DECISIONS.md D19
 npm run bench -- bench/out/set --methods lanczos,sr-full   # compare methods on the test set (same as node bench/bench.js ...; set: bash bench/fetch_testset.sh)
 bash scripts/pack-smoke.sh            # pack the package, install it in a temp dir, run one upscale there
 node scripts/test-times.js           # wall time of each test file, one at a time (several minutes; --only <name> for one file; results: docs/PERF.md "Test suite time")
