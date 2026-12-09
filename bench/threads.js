@@ -1,6 +1,9 @@
 'use strict';
-// Task P3: ONNX Runtime intra-op thread count vs inference latency, `fast` model, CPU.
-// Usage: node bench/threads.js [--runs 5] [--sizes 400,800] [--threads 1,2,4]   (--runs: integer >= 1; --sizes: integers 400-800; --threads: integers >= 1)
+// Task P3: ONNX Runtime intra-op thread count vs inference latency, `fast` model (BL139: or `high`), CPU.
+// Usage: node bench/threads.js [--runs 5] [--sizes 400,800] [--threads 1,2,4] [--quality fast|high]   (--runs: integer >= 1; --sizes: integers 400-800; --threads: integers >= 1)
+// BL139: with `--quality high` the model is the Remacri model of src/index.js and the timed unit is ONE interior tile
+// (tile 192 + 16 px padding on each side = a 224x224 crop from the top-left of the synthetic image), because a whole
+// `high` image is many tiles of that size; --sizes then only sets the image the crop is cut from.
 // Default thread counts: {1, 2, N/2, N} with N = os.availableParallelism(), duplicates removed.
 // For each count it creates one CPU session and times session.run on a deterministic synthetic
 // whole-image input (4:3, gradient + noise; latency depends on size, not content): median of
@@ -18,8 +21,10 @@ const arg = (n, d) => {
 const N = os.availableParallelism();
 // A rejected flag prints one line naming it and exits 1, before any model is loaded (test/threads-profile-args.test.js).
 const fail = (msg) => { console.error(msg); process.exit(1); };
-const flagError = checkFlags(process.argv.slice(2), { values: ['--runs', '--sizes', '--threads'] });
+const flagError = checkFlags(process.argv.slice(2), { values: ['--runs', '--sizes', '--threads', '--quality'] });
 if (flagError) fail(flagError);
+const qualityArg = arg('quality', 'fast');
+if (qualityArg !== 'fast' && qualityArg !== 'high') fail('--quality must be fast or high');
 const runsArg = String(arg('runs', '5'));
 const sizesArg = String(arg('sizes', '400,800'));
 const threadsArg = arg('threads', null) === null ? null : String(arg('threads'));
@@ -33,6 +38,8 @@ const threads = threadsArg !== null
   : [...new Set([1, 2, Math.max(1, Math.floor(N / 2)), N])].sort((a, b) => a - b);
 if (!threads.includes(N)) threads.push(N); // N is the reference for the byte comparison
 
+// `high` times one interior tile: tile 192 + 2 x 16 px padding (DEFAULT_TILE_PAD in src/index.js).
+const CROP = 192 + 2 * 16;
 const now = () => Number(process.hrtime.bigint()) / 1e6;
 const median = (a) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
 
@@ -60,14 +67,17 @@ function toBytes(t) {
 (async () => {
   const ver = require('onnxruntime-node/package.json').version;
   console.log(`cpu="${os.cpus()[0].model}" N=${N} node=${process.version} onnxruntime-node=${ver} ` +
-    `runs=${runs} model=${require('node:path').basename(_MODES.fast.modelPath)}`);
+    `runs=${runs} model=${require('node:path').basename(_MODES[qualityArg].modelPath)}` +
+    (qualityArg === 'high' ? ` unit=one ${CROP}x${CROP} tile` : ''));
   console.log('input     threads  median_ms  vs_N   bytes_equal_N  max_abs_diff');
   for (const L of sizes) {
-    const { b, w, h } = synth(L);
+    const { b, w, h: fullH } = synth(L);
+    const cw = qualityArg === 'high' ? CROP : w;
+    const h = qualityArg === 'high' ? CROP : fullH;
     const rows = [];
     for (const n of threads) {
-      const session = await ort.InferenceSession.create(_MODES.fast.modelPath, options(n));
-      const feed = () => ({ [session.inputNames[0]]: _toTensor(b, w, 0, 0, w, h) });
+      const session = await ort.InferenceSession.create(_MODES[qualityArg].modelPath, options(n));
+      const feed = () => ({ [session.inputNames[0]]: _toTensor(b, w, 0, 0, cw, h) });
       const first = await session.run(feed()); // warm-up
       const bytes = toBytes(first[session.outputNames[0]]);
       const times = [];
@@ -87,7 +97,7 @@ function toBytes(t) {
         const d = Math.abs(r.bytes[i] - ref.bytes[i]);
         if (d > maxd) maxd = d;
       }
-      console.log(`${(w + 'x' + h).padEnd(9)} ${String(r.n).padStart(7)}  ${r.ms.toFixed(0).padStart(9)}  ` +
+      console.log(`${(cw + 'x' + h).padEnd(9)} ${String(r.n).padStart(7)}  ${r.ms.toFixed(0).padStart(9)}  ` +
         `${(r.ms / ref.ms).toFixed(2).padStart(4)}x  ${String(r.bytes.equals(ref.bytes)).padStart(13)}  ${String(maxd).padStart(12)}`);
     }
   }

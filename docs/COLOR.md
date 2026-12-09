@@ -49,6 +49,7 @@ saturated green, which also shifts by 10 to 14 bytes in the interior.
 - [White-snap threshold and window at 800 px (BL114, 2026-12-03)](#white-snap-threshold-and-window-at-800-px-bl114-2026-12-03): the nine variants at 800 px: same verdict as at 400 px?
 - [White-snap threshold and window on the 60-image set (BL115, 2026-12-03)](#white-snap-threshold-and-window-on-the-60-image-set-bl115-2026-12-03): the nine variants on 51 images: same verdict as on sub20?
 - [Sizes between 400 and 800 (BL75, 2026-11-27)](#sizes-between-400-and-800-bl75-2026-11-27): `fast` against Lanczos at 500, 600 and 700 px input
+- [Flat saturated colours through `high` at 400x300 (F-2026-12-07-0100, 2026-12-08)](#flat-saturated-colours-through-high-at-400x300-f-2026-12-07-0100-2026-12-08): is the `high` colour shift of BL150 the thin shape or the model? (5 colours, factors 1 and 1.5)
 - [Summary: flat coloured backdrops (BL66, 2026-11-26)](#summary-flat-coloured-backdrops-bl66-2026-11-26): one table of every coloured-backdrop condition; start here for coloured backdrops
 
 ## Method
@@ -855,6 +856,27 @@ Question: the benchmark tables and the quality gate use input sizes 400 and 800 
 - **Result:** `fast` beats Lanczos on PSNR, SSIM and GMSD at each of the three sizes: yes. The differences (`sr-full` minus lanczos) are PSNR +3.36, +3.52, +4.59 dB, SSIM +0.0185, +0.0183, +0.0265 and GMSD -0.0201, -0.0201, -0.0298 (lower GMSD is better) at 500, 600 and 700 px. This is a comparison with Lanczos, not the main-versus-change gate of `docs/OVERNIGHT_RUN.md` section 2.
 - **Reading:** the margin over Lanczos does not shrink towards the middle of the range; no size needs an owner-decision row (no size-dependent mix is proposed). The `ms` column is the mean time of the method call on this machine, indicative only.
 - **Limits:** `fast` only, JPEG q85 only, sub20 only (20 images), one run, three sizes, no visual judgement; 400 and 800 px are in the other tables of the project.
+
+### Flat saturated colours through `high` at 400x300 (F-2026-12-07-0100, 2026-12-08)
+
+Question: BL150 found `high` moves a flat black by up to 4 and a flat red R by up to 20 on a 400x4 image. Is that the thin shape or the model? Scratch script (not in git): a uniform 400x300 image per colour, `upscale()` at factor 1.0 and 1.5, worst per-channel absolute deviation over all output pixels (R/G/B, then the largest). `high` run with `PUSHUP_QUALITY=high PUSHUP_DEVICE=cpu`; `fast` re-run the same way (`PUSHUP_QUALITY=fast`). Machine: 4-core Intel Xeon @ 2.10 GHz, Node 22.23.5, CPU only, 2026-12-08.
+
+| colour | factor | `high` 400x300 (R/G/B, max) | `high` 400x4 (max) | `fast` 400x300, measured now (max) | `fast` in `test/extremes.test.js` (max) |
+|---|---|---|---|---|---|
+| white | 1 | 2/2/1, 2 | 2 | 2/3/1, 3 | 3 |
+| white | 1.5 | 5/4/4, 5 | 5 | 3/3/2, 3 | 3 |
+| black | 1 | 4/3/4, 4 | 4 | 1/1/1, 1 | 1 |
+| black | 1.5 | 4/3/3, 4 | 4 | 0/0/2, 2 | 2 |
+| red | 1 | 20/15/12, 20 | 20 | 7/2/0, 7 | 7 |
+| red | 1.5 | 28/22/15, 28 | 28 | 10/2/0, 10 | 10 |
+| green | 1 | 27/24/28, 28 | 28 | 22/16/26, 26 | 26 |
+| green | 1.5 | 37/36/40, 40 | 40 | 22/19/29, 29 | 29 |
+| blue | 1 | 18/12/20, 20 | 19 | 8/2/19, 19 | 19 |
+| blue | 1.5 | 22/17/31, 31 | 32 | 9/3/24, 24 | 24 |
+
+- **Result:** the 400x4 values of BL150 are the same as at 400x300 (the largest value differs by at most 1 in every row, for example red 20 and 20, blue 19 and 20). The deviation comes from the model, not from the thin shape. The `fast` values measured now equal the ones recorded in `test/extremes.test.js`.
+- **Finding for the owner (no new default):** on flat black at factor 1.0, `high` is worse than `fast` by 3 bytes (4 against 1), which is more than 2 bytes. White is within 2 bytes at both factors (largest gap 2, at factor 1.5: 5 against 3) and black at 1.5 is 2 bytes. On flat red, green and blue `high` moves the colour by more than `fast` in most rows (red by 20 and 28 against 7 and 10; green by 28 and 40 against 26 and 29).
+- **Limits:** one uniform image per colour, CPU run of `high` (a GPU provider may give other values), one machine; a flat image is not a photo (BL106 measured white backdrops of real images through `high`). No `src/` or default change.
 
 ### Summary: flat coloured backdrops (BL66, 2026-11-26)
 

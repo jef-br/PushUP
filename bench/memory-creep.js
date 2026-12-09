@@ -1,24 +1,26 @@
 'use strict';
-// Task M5: does memory creep up over repeated calls? One fresh process, `fast` on CPU, the public
+// Task M5: does memory creep up over repeated calls? One fresh process, `fast` (or `high`, BL125) on CPU, the public
 // upscale() on a synthetic 800x600 image at factor 1.0, `--calls` sequential calls.
-// Usage: node bench/memory-creep.js [--calls 30] [--size 800] [--arena on|off]   (--size: integer 400-800, the contract range)
+// Usage: node bench/memory-creep.js [--calls 30] [--size 800] [--arena on|off] [--quality fast|high]   (--size: integer 400-800, the contract range)
 // Task M7: `--arena off` wraps ort.InferenceSession.create in this process so every session also gets
 // enableCpuMemArena=false and enableMemPattern=false (bench-only, like bench/arena.js; src/ unchanged).
 // Prints the RSS (MB, process.memoryUsage().rss) after calls 1, 2, 5, 10, 20 and the last, the
 // OS-reported max RSS (process.resourceUsage().maxRSS), and the change from call 5 to the last call.
 // Run it as `node bench/memory-creep.js` (it is its own fresh process; no child is spawned).
-process.env.PUSHUP_QUALITY = 'fast';
 process.env.PUSHUP_DEVICE = 'cpu';
 
 const { checkFlags } = require('./flags');
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i > 0 ? process.argv[i + 1] : d; };
 const MB = (b) => b / 1048576;
 const arena = arg('arena', 'on');
+const quality = arg('quality', 'fast');
 // A rejected flag prints one line naming it and exits 1 (R15: tested by test/memory-creep-args.test.js).
 const fail = (msg) => { console.error(msg); process.exit(1); };
-const flagError = checkFlags(process.argv.slice(2), { values: ['--calls', '--size', '--arena'] });
+const flagError = checkFlags(process.argv.slice(2), { values: ['--calls', '--size', '--arena', '--quality'] });
 if (flagError) fail(flagError);
 if (arena !== 'on' && arena !== 'off') fail('--arena must be on or off');
+if (quality !== 'fast' && quality !== 'high') fail('--quality must be fast or high');
+process.env.PUSHUP_QUALITY = quality;
 
 function synth(longest) {
   const w = longest, h = Math.round(longest * 0.75);
@@ -54,7 +56,7 @@ function synth(longest) {
   }
   const at = (n) => MB(rss[n - 1]);
   const marks = [...new Set([1, 2, 5, 10, 20, calls].filter((n) => n <= calls))];
-  console.log(`fast, CPU, ${w}x${h}, factor 1.0, ${calls} sequential calls, arena ${arena} (MB)`);
+  console.log(`${quality}, CPU, ${w}x${h}, factor 1.0, ${calls} sequential calls, arena ${arena} (MB)`);
   console.log('after call   ' + marks.map((n) => String(n).padStart(7)).join(''));
   console.log('RSS          ' + marks.map((n) => at(n).toFixed(0).padStart(7)).join(''));
   const maxRss = MB(process.resourceUsage().maxRSS * 1024);

@@ -10,6 +10,8 @@ const SCRIPT = path.join(__dirname, '..', 'bench', 'memory-creep.js');
 
 for (const [args, flag, text] of [
   [['--arena', 'bogus'], '--arena', '--arena must be on or off'],
+  [['--quality', 'bogus'], '--quality', '--quality must be fast or high'],
+  [['--quality', ''], '--quality', '--quality must be fast or high'],
   [['--calls', '3'], '--calls', '--calls must be an integer >= 6'],
   [['--calls', 'abc'], '--calls', '--calls must be an integer >= 6'],
   [['--size', '399'], '--size', '--size must be an integer from 400 to 800'],
@@ -31,8 +33,8 @@ for (const [args, flag, text] of [
 
 // BU2: an unknown or `--name=value` flag is rejected by bench/flags.js before any model loads.
 for (const [args, line] of [
-  [['--bogus', '1'], `unknown flag --bogus; allowed: --calls, --size, --arena`],
-  [['--sizes=400'], `unknown flag --sizes=400; use "--sizes value"; allowed: --calls, --size, --arena`],
+  [['--bogus', '1'], `unknown flag --bogus; allowed: --calls, --size, --arena, --quality`],
+  [['--sizes=400'], `unknown flag --sizes=400; use "--sizes value"; allowed: --calls, --size, --arena, --quality`],
 ]) {
   test(`memory-creep.js ${args.join(' ')} is rejected as an unknown flag`, () => {
       const r = spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8', timeout: 20000 });

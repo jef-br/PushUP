@@ -132,6 +132,22 @@ A first `fast` run of the same script gave cold − warm of 65 ms @400 and 148 m
 only (it takes about 14 s @400 and 58 s @800 per call), so its cold − warm figure is rougher;
 the 67 MB model costs roughly 1.3-3 s extra on the first call.
 
+**Repeated `high` runs (BL130, 2026-12-05).** `high` has one warm call per process (`bench/cold.js` caps it at one), so
+the cold − warm figure above is one sample. `PUSHUP_DEVICE=cpu node bench/cold.js --modes high --sizes 400 --warm 1`, run four
+times one after the other, fresh processes, 400×300, CPU, 4 vCPU Xeon, Node 22.23.5, same script and settings as the table above (ms):
+
+| Mode | Input | require | cold (1st call) | warm median | cold − warm | warm calls |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| `high` (BL130 run 1) | 400×300 | 77 | 14172 | 12976 | 1196 | 1 |
+| `high` (BL130 run 2) | 400×300 | 42 | 14995 | 13946 | 1050 | 1 |
+| `high` (BL130 run 3) | 400×300 | 30 | 12491 | 11631 | 860 | 1 |
+| `high` (BL130 run 4) | 400×300 | 33 | 12208 | 10992 | 1216 | 1 |
+
+Over these four runs and the 1331 ms above, cold − warm at 400 px has a median of 1196 ms and a range of 860–1331 ms. That is
+at or a little below the "roughly 1.3-3 s" given above for 400 px (the upper end of that range comes from 800 px, which was not
+repeated); each run has one warm call, and the warm call itself varies by 11.0–13.9 s between runs, so the figure is still rough.
+The pre-warm conclusion below does not change: about 1 s once per process, against 11-15 s per call.
+
 **Would pre-warming help?** Not for `fast`: the first call costs about 0.1 s more than later
 ones, which is below the noise of one request. For `high` it would save about 1-3 s once per
 process, small next to the 14-58 s per call, and `high` is meant for GPU machines anyway
@@ -140,7 +156,7 @@ there is no case for it now.
 
 ## Threads (P3, 2026-11-11)
 
-`node bench/threads.js [--runs 5] [--sizes 400,800] [--threads 1,2,4]` creates one CPU session
+`node bench/threads.js [--runs 5] [--sizes 400,800] [--threads 1,2,4] [--quality fast|high]` creates one CPU session
 of the `fast` model (`4xLSDIRCompactC3.onnx`) per `intraOpNumThreads` value. By default the
 values are {1, 2, N/2, N}, N = `os.availableParallelism()`, with duplicates removed; the other
 session options are as in `src/index.js`. It times `session.run` on a deterministic synthetic
@@ -169,6 +185,24 @@ for one call. The output bytes are identical at every thread count, so the threa
 change results. Only a 4-vCPU machine was measured; on many-core hosts the curve may flatten,
 so re-run the script there. For several processes per host, see the throughput idea under
 "Follow-up ideas".
+
+**`high` mode (BL139, 2026-12-06).** `node bench/threads.js --quality high --sizes 400 --runs 3 --threads 1,2,4`
+(same machine type, Node v22.23.5, onnxruntime-node 1.31.1, one run). The model is `4x_foolhardy_Remacri.onnx` with the
+session options of `src/index.js`. The timed unit is **one interior tile**, a 224×224 crop (tile 192 + 16 px padding on each
+side) from the top-left of the synthetic 400×300 image, not a whole image (a whole `high` image is several such tiles), so
+the ms are per tile. Median of 3 runs after one warm-up:
+
+| Threads | ms per tile | vs N | Bytes equal to N | Max abs byte diff |
+| ---: | ---: | ---: | --- | ---: |
+| 1 | 12445 | 3.57× | yes | 0 |
+| 2 | 6363 | 1.83× | yes | 0 |
+| 4 (N) | 3483 | 1.00× | — | — |
+
+`high` scales about as `fast` did: 2 threads are 1.83× and 1 thread 3.57× slower than 4 (`fast`: 1.77–1.86× and 3.2–3.6×),
+so no smaller count is close to N, and the bytes of the tile are identical at every thread count. One run, one tile size,
+a 4-vCPU machine; throughput with several processes is in [P4 `high` (BL140)](#high-process-layouts-p4-bl140-2026-12-06). The event-loop probe
+with other thread counts was not measured for `high` (the probe at the default count is in EL3). No change to
+the thread default (D15; owner decision).
 
 ## Throughput (P4, 2026-11-11)
 
@@ -207,12 +241,28 @@ where latency matters. A batch user who wants the extra ~10% would need a way to
 thread count, which PushUP doesn't offer; adding one is an owner decision. Only one 4-vCPU
 machine was measured; re-run on the target hardware.
 
+### `high` process layouts (P4, BL140, 2026-12-06)
+
+`node bench/throughput.js --quality high --sizes 400 --seconds 60`, one run on the final code, Intel Xeon @ 2.10 GHz, N = 4 vCPU, Node 22.23.5,
+onnxruntime-node 1.31.1, CPU. The unit is one interior 224×224 tile (192 + 2×16 px padding), not an image; `--sizes` only sets the
+image it is cut from, so the work per run is the same at every size.
+
+| procs x threads | tiles | wall s | tiles/s | vs 1 x 4 | median ms per tile |
+| --- | --- | --- | --- | --- | --- |
+| 1 x 4 | 15 | 62.4 | 0.24 | 1.00× | 4132 |
+| 2 x 2 | 16 | 64.6 | 0.25 | 1.03× | 8013 |
+| 4 x 1 | 16 | 62.9 | 0.25 | 1.06× | 15586 |
+
+Two or four processes gave 3–6% more tiles per second than one process with four threads, a smaller gain than `fast` showed
+(about 5–15%), and the latency per tile grew about 1.9× and 3.8×. A first run with the same flags (the quality still passed to the child by an environment variable) gave 0.24, 0.26 and 0.26 tiles/s. One run only, and the counts are 15–16 tiles, so a 3–8% difference
+is within what one tile more or less changes; it is not a result. No recommendation (D15, thread default: owner decision).
+
 ## Memory (M1, 2026-11-12)
 
 ### Summary: settled RSS
 
 One table for sizing a box (MB, `fast`/`high` on CPU, synthetic 4:3 images, factor 1.0, the machine described in this section). Every cell is copied from the
-section named in the last column; nothing here is a new run. "First call" = RSS after the first call; "settled" = RSS after call 30 (`fast`) (`high` has one call per process, so its settled cell says "not measured"); "max RSS" = OS peak of the same run.
+section named in the last column; only the `high` rows are from newer runs (BL125, BL134). "First call" = RSS after the first call; "settled" = RSS after call 30 (`fast`) or after call 10 (`high` 400×300, BL125; and the same after call 10 for `high` 800×600, BL134); "max RSS" = OS peak of the same run.
 
 | Mode | Input | Arena | First call | Settled | Max RSS | Source |
 | --- | --- | --- | ---: | ---: | ---: | --- |
@@ -222,11 +272,11 @@ section named in the last column; nothing here is a new run. "First call" = RSS 
 | `fast` | 600×450 | off | 172 | 193 | 374 | [M9 run 1](#does-fast-mode-creep-over-repeated-calls-m5-2026-11-14) |
 | `fast` | 800×600 | on | 561 | 934 | 1022 | [M5 run 1](#does-fast-mode-creep-over-repeated-calls-m5-2026-11-14) |
 | `fast` | 800×600 | off | 222 | 258 | 597 | [M7 run 1](#does-fast-mode-creep-over-repeated-calls-m5-2026-11-14) |
-| `high` | 400×300 | on | 886 | not measured | 895 | [M4](#high-memory-breakdown-m4-2026-11-13) |
-| `high` | 800×600 | on | 1493 | not measured | 1493 | [M4](#high-memory-breakdown-m4-2026-11-13) |
+| `high` | 400×300 | on | 890 | 1258 (call 10) | 1258 | [BL125 run 1](#does-fast-mode-creep-over-repeated-calls-m5-2026-11-14) |
+| `high` | 800×600 | on | 1460 | 1524 (call 10) | 1542 | [BL134 run 1](#high-at-800600-over-repeated-calls-bl134-2026-12-05) |
 
 Where each column comes from: `fast` first-call, settled and max RSS are the "after call 1", "call 30" and "max RSS" cells of run 1 of the named multi-call table
-(M6, M5, M7 and M9 sit under the M5 heading); `high` rows come from the M4 table ("RSS after the call", "Max RSS"), and `high` was measured with one call per process, so no other settled value exists (the M1 table below has other single-call peaks). Run-to-run noise is large at 400 px (M6 and M9 show settled values from 0.20 to 0.39 GB), and
+(M6, M5, M7 and M9 sit under the M5 heading); the `high` 400×300 row is run 1 of the BL125 table and the `high` 800×600 row is run 1 of the BL134 table (10 calls each, so "settled" is call 10, not call 30); the single-call `high` 800×600 peak of M4 (1493 MB) is in the M1 and M4 tables below. Run-to-run noise is large at 400 px (M6 and M9 show settled values from 0.20 to 0.39 GB), and
 this table does not cover other image shapes or other machines.
 
 `node bench/memory.js` runs each measurement in a **fresh process** (CPU, synthetic 4:3 image,
@@ -281,8 +331,8 @@ table shows instead is a **warm-up step**: RSS after the first call is 473–561
 rows above measure), after the second call it is 908 MB in both runs, and it then stays at about
 0.91–0.93 GB (max RSS 1.02–1.04 GB). So a `fast` process serving 800 px images settles at roughly
 **0.93 GB resident (about 1 GB peak), not 0.57 GB**: the first-call figure understates a server that
-has handled more than one call. The cause of the extra ~0.35–0.45 GB after call 2 was not investigated
-(it could be ONNX Runtime keeping buffers, as M4 found for `high`, but that was not measured for `fast`). Only 800×600 was run here (400 and 600 px: see M6 below). How to run
+has handled more than one call. The extra ~0.35–0.45 GB after call 2 is the ONNX Runtime memory arena
+(M7 below: with the arena off the step disappears at 800 px, 222 → 231 MB instead of 473–561 → 908 MB, and at 600 px; at 400 px it shrinks but does not disappear, M9 below), at a cost in speed (about 1.65× slower per call at 800 px in M7, 1.75–1.86× for the model call alone in [Arena (P6)](#arena-p6-2026-11-13)). Only 800×600 was run here (400 and 600 px: see M6 below). How to run
 (about 1 minute): `node bench/memory-creep.js [--calls 30] [--size 800]`.
 
 **Smaller sizes (M6, 2026-11-14).** `node bench/memory-creep.js --size 400` and `--size 600`, two runs each,
@@ -359,6 +409,26 @@ where a smaller step still remains with the arena off. The settled value with th
 and two further check runs by the reviewer settled at 0.26 and 0.39 GB (the latter equal to the arena-on value), so "about 0.17 GB less at 400 px" is not a firm
 figure. At 600 px a third check run ended 8.9% above call 5 (210 vs 193 MB; call 20 was 229 MB), so the "flat" reading rests on two clean runs. No default is proposed (owner decision).
 
+**`high` over repeated calls (BL125, 2026-12-05).** `node bench/memory-creep.js --quality high --size 400 --calls 10`, two runs one after the other, 400×300, factor 1.0, `PUSHUP_DEVICE=cpu`, arena on, same 4 vCPU container as above, Node v22.23.5, MB:
+
+| Run | After call 1 | 2 | 5 | 10 | Max RSS | Call 10 vs call 5 | Median call |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 890 | 1214 | 1221 | 1258 | 1258 | +38 MB (+3.1%) | 10645 ms |
+| 2 | 890 | 1213 | 1241 | 1258 | 1258 | +17 MB (+1.4%) | 10567 ms |
+
+RSS at call 10 is within 5% of RSS at call 5 in both runs (yes: +3.1% and +1.4%). Like `fast`, `high` steps up after the first call (890 to 1213–1214 MB at call 2) and then moves by a few tens of MB; ten calls is a short window, so this is not a proof that growth stops. `--quality high` was added to `bench/memory-creep.js` (default `fast` output unchanged); `src/` is unchanged.
+
+### `high` at 800×600 over repeated calls (BL134, 2026-12-05)
+
+`node bench/memory-creep.js --quality high --size 800 --calls 10`, two runs one after the other, 800×600, factor 1.0, `PUSHUP_DEVICE=cpu`, arena on, same 4 vCPU container, Node v22, MB:
+
+| Run | After call 1 | 2 | 5 | 10 | Max RSS | Call 10 vs call 5 | Median call |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 1460 | 1499 | 1503 | 1524 | 1542 | +21 MB (+1.4%) | 41616 ms |
+| 2 | 1461 | 1502 | 1545 | 1546 | 1546 | +0 MB (0.0%) | 41771 ms |
+
+The two runs agree within 2% at call 10 (1524 and 1546 MB), so the settled value is about 1.5 GB, close to the single-call figure of M4 (1493 MB). `high` at 800 px does not creep from call 5 to call 10 (within 5% in both runs); ten calls is a short window, not a proof. The median call here (41.6–41.8 s) is the same order as the 50–54 s call time that EL3 measured for `high` at 800 px ([EL3](#high-mode-el3-2026-11-15), "Call ms" column; a different harness, about 20% faster here). Run 2 settled later than run 1 (1502 MB at call 2, 1545 MB at call 5), so "flat" is a reading of calls 5 to 10 only. No owner action follows from the RSS numbers.
+
 ### `high` memory breakdown (M4, 2026-11-13)
 
 `node bench/memory-breakdown.js` (one fresh process per size, `high` on CPU, factor 1.0; same
@@ -399,9 +469,12 @@ again with `enableCpuMemArena: false` and `enableMemPattern: false` added, max R
 With the arena off the 400 → 800 px growth drops from about 540–570 MB to about 60–90 MB (two
 runs), and the 800 px peak from about 1.45 GB to about 0.7 GB (ORT inference alone; the full call
 adds the sharp and output buffers, estimated at a few tens of MB from the arrays above). So the extra memory is blocks the
-arena keeps while tiles of varying shapes run; it is not any one array. Not measured: whether
-turning the arena off costs latency, whether it changes output bytes, and what it does for
-`fast` mode. `src/` is unchanged and no default is proposed here: changing the session options
+arena keeps while tiles of varying shapes run; it is not any one array. The questions this
+section left open were measured afterwards: with the arena off the output bytes are equal in all
+three cases and the model call is about 1.2× (`high` 400 px) to 1.8× (`fast` 800 px) slower
+([Arena (P6)](#arena-p6-2026-11-13)), and `fast` mode's memory step after the first call disappears at 800 px
+(about 0.26 GB instead of 0.93 GB settled at 800 px, [M7](#does-fast-mode-creep-over-repeated-calls-m5-2026-11-14)).
+`src/` is unchanged and no default is proposed here: changing the session options
 is an owner decision (see the note on task M4 in `docs/TASKS_DONE.md`). Until then: budget about 1.5 GB per
 `high` process at 800 px and expect it to stay allocated.
 
@@ -483,7 +556,8 @@ listed per call (run 1 / run 2). Blocked time equalled the longest gap in every 
   further (for example into how the binding schedules the run).
 - **What it means:** timers and I/O in the same process are delayed for about the length of each call, so
   a server that calls `upscale()` is unresponsive for 0.4 s (400 px) to 1.8 s (800 px) per call on this
-  machine, in `fast` mode. `high` mode and a GPU were not measured. `CLAUDE.md` says the model
+  machine, in `fast` mode. `high` mode on CPU blocks it too: for more than 99.9% of the call, with a longest gap of
+  3.4–3.8 s at 400 px and 4.2–4.6 s at 800 px ([EL3](#high-mode-el3-2026-11-15)). A GPU was not measured. `CLAUDE.md` says the model
   runs off the main thread (the README said so too until DOC16); for the event loop this is not what
   was measured. No change to code or
   defaults is proposed here; running inference in a `worker_threads` worker would be an owner decision
@@ -508,7 +582,25 @@ and 143 ticks, longest gap 2 ms):
   at most a handful of times during the call.
 - **Longest gap:** 3.4–3.8 s, of the same size as one bare tile run (3.9–4.1 s), so the loop is blocked for about one
   tile run at a time. The bare tile run blocks it for its whole length (0 ticks), as the bare `session.run` of `fast` does.
-- **Not measured:** 800 px input, a GPU, and thread counts other than the default. No recommendation to change code or
+- **800 px input (BL121, 2026-12-04):** `PUSHUP_DEVICE=cpu node bench/eventloop.js --sizes 800 --quality high --calls 2`, run twice (same machine, 4 vCPU, default threads; the idle control gave 141 and 139 ticks, longest gap 3 and 5 ms). Two calls per row, so two rows per case and run (call 1, call 2):
+
+  | Case | Input | Call ms (run 1: call 1 / 2; run 2: call 1 / 2) | Ticks | Longest gap ms | Blocked ms |
+  | --- | --- | ---: | ---: | ---: | ---: |
+  | `upscale()`, `high` | 800 px | 53506 / 51750; 49981 / 51172 | 29 / 28; 28 / 28 | 4625 / 4341; 4227 / 4210 | 53486 / 51731; 49964 / 51154 |
+  | `tile.run` | one 224×224 tile | 4377 / 4214; 4142 / 3859 | 0 / 0; 0 / 0 | 4377 / 4214; 4142 / 3859 | 4377 / 4214; 4142 / 3859 |
+
+  The call blocks the loop for more than 99.9% of its time (99.96–99.97% in all four calls, with 28–29 ticks in 50–54 s), and the longest gap was 4.2–4.6 s at 800 px against 3.4–3.8 s at 400 px (above); in each of the four calls the longest gap was 85–351 ms longer than the bare tile run measured in the same run (3.9–4.4 s). Two runs, one machine.
+- **Thread counts with the probe (BL142, 2026-12-06):** `node bench/eventloop.js --quality high --sizes 400 --calls 1 --threads 1,2,4` (same machine, 4 vCPU, one run; the idle control gave 141 ticks, longest gap 3 ms). `--threads` applies to the bare `tile.run` rows only; the `upscale()` row always uses the default thread count (4), so it is the same case as the table above.
+
+  | Case | Threads | Call ms | Ticks | Longest gap ms | Blocked ms |
+  | --- | ---: | ---: | ---: | ---: | ---: |
+  | `upscale()`, `high` (400×300) | default (4) | 12335 | 9 | 3776 | 12326 |
+  | `tile.run` (224×224) | 1 | 15601 | 0 | 15601 | 15601 |
+  | `tile.run` (224×224) | 2 | 7860 | 0 | 7860 | 7860 |
+  | `tile.run` (224×224) | 4 | 4370 | 0 | 4370 | 4370 |
+
+  The bare tile run blocked the loop for its whole length at every thread count (0 ticks, blocked time equal to the call time), so the longest gap is the run time itself (blocked share 100% at every count; 99.93% for the `upscale()` row, 12326 of 12335 ms): it grew from 4.4 s at 4 threads to 7.9 s at 2 and 15.6 s at 1 (3.57× and 1.80×, close to the P3 latency ratios). One run; the 1-thread tile took 15.6 s here against 12.4 s per tile in P3 (a different harness and a different crop), so compare the ratios, not the absolute times.
+- **Not measured:** a GPU, and `upscale()` (the whole call) with a thread count other than the default under the event-loop probe (`bench/eventloop.js --threads` does not change it). Thread counts were measured for `fast`: latency and throughput in [P3](#threads-p3-2026-11-11) and P4, and the probe at one thread for `session.run` in EL1; for `high`, latency per tile (P3, BL139), throughput per tile for process layouts ([P4 `high`](#high-process-layouts-p4-bl140-2026-12-06), BL140) and the probe on a bare tile run at 1, 2 and 4 threads (above, BL142). No recommendation to change code or
   defaults (owner decision, row 9 of `docs/OWNER_DECISIONS.md`).
 
 ## Worker (EL2, 2026-11-15)
@@ -545,8 +637,98 @@ numbers are for this machine and will differ elsewhere. Two runs (`node bench/wo
 - **Main loop:** with the worker the main thread's loop stays free: 190–195 ticks and a longest gap of 6 ms at 400×300,
   824–826 ticks and 7 ms at 800×600, against 5–7 ticks with a longest gap of about 0.4 s and 17–18 ticks with about
   1.7 s for the direct calls. This is the same effect EL1 found (see "Event loop (EL1, 2026-11-15)").
-- **What was not measured:** `high` mode, a GPU, several workers, a worker pool, a separate process, and large queues
-  of concurrent calls. A worker would not remove the one-call-at-a-time rule inside one worker. No change to code or
+- **`high` mode (BL120, 2026-12-04):** `node bench/worker.js --sizes 400 --calls 1 --quality high`, run twice (4 vCPU, `PUSHUP_DEVICE=cpu`, one fresh process per row, factor 1.5, one call after the first; the tick and gap columns are from that one call). The cold first call includes loading the 67 MB model in both modes.
+
+  | Run | Mode | First (ms) | Median (ms) | Ticks | Longest gap (ms) | RSS (MB) | Max RSS (MB) | Bytes equal |
+  | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+  | 1 | direct | 15243 | 11476 | 8 | 3502 | 1211 | 1211 | yes |
+  | 1 | worker | 13792 | 12716 | 6089 | 8 | 1219 | 1237 | yes |
+  | 2 | direct | 13605 | 11339 | 9 | 3376 | 1211 | 1211 | yes |
+  | 2 | worker | 14227 | 12443 | 5938 | 10 | 1217 | 1227 | yes |
+
+  In both runs the worker kept the main-thread probe free during a `high` call (5938–6089 ticks and a longest gap of 8–10 ms, against 8–9 ticks and 3.4–3.5 s for the direct call) and the output bytes of the first call were equal to the direct call's. The worker's median call was 1.1–1.2 s longer than the direct one in both runs (the first call differed by -1.5 s and +0.6 s, so no sign there). Two runs, one machine. No recommendation to move inference to a worker (row 9 of `docs/OWNER_DECISIONS.md`).
+- **`high` mode at 800 px (BL132, 2026-12-05):** `PUSHUP_DEVICE=cpu node bench/worker.js --quality high --sizes 800 --calls 1`, run twice (4 vCPU Xeon, Node 22.23.5, one fresh process per row, factor 1.5; one call after the first, so the tick and gap columns are from that one call; the cold first call includes loading the 67 MB model).
+
+  | Run | Mode | First (ms) | Median (ms) | Ticks | Longest gap (ms) | RSS (MB) | Max RSS (MB) | Bytes equal |
+  | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+  | 1 | direct | 45888 | 44565 | 26 | 3584 | 1515 | 1521 | yes |
+  | 1 | worker | 48288 | 46523 | 22263 | 7 | 1525 | 1540 | yes |
+  | 2 | direct | 46143 | 45389 | 26 | 3635 | 1515 | 1521 | yes |
+  | 2 | worker | 44856 | 42547 | 20390 | 9 | 1530 | 1541 | yes |
+
+  In both runs the worker kept the main-thread probe free during an 800 px `high` call (20390–22263 ticks and a longest gap of 7–9 ms, against 26 ticks and 3.6 s for the direct call) and the output bytes of the first call were equal to the direct call's. The worker's median call was 1958 ms longer than direct in run 1 and 2843 ms shorter in run 2, so there is no consistent change in call time (the first call differed by +2400 and -1286 ms); RSS was 10–15 MB higher in the worker. Two runs, one machine. No recommendation to move inference to a worker (row 9 of `docs/OWNER_DECISIONS.md`).
+- **Several workers (BL133, 2026-12-05):** `PUSHUP_DEVICE=cpu node bench/worker.js --sizes 400 --calls 8 --workers N` with N = 1 and 2, two runs each (4 vCPU Xeon, Node 22.23.5, `fast`, 400×300, factor 1.5, one fresh process per row). With `--workers`, the "direct" row has one lane (`upscale()` on the main thread) and the "worker" row has N lanes, one worker each, every worker with its own session and all CPU threads. Each lane first makes one cold call on the same input (all lanes at once: "first"); then the 8 calls are shared out, a lane taking the next call as soon as it is free, so N calls run at once. Calls/s = 8 / batch seconds with one wall-clock timer around the 8 calls; median = latency per call; ticks and longest gap are from one probe over the whole batch; RSS is the process after the batch; max RSS is the OS peak. `src/` still queues calls inside one process, so one worker is serial by design.
+
+  | N | Run | Mode | First (ms) | Median call (ms) | Calls/s | Ticks | Longest gap (ms) | RSS (MB) | Max RSS (MB) | Bytes equal |
+  | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+  | 1 | 1 | direct | 436 | 376 | 2.658 | 49 | 402 | 349 | 349 | yes |
+  | 1 | 1 | worker | 510 | 378 | 2.483 | 1522 | 7 | 382 | 382 | yes |
+  | 1 | 2 | direct | 453 | 385 | 2.442 | 51 | 501 | 365 | 365 | yes |
+  | 1 | 2 | worker | 593 | 390 | 2.516 | 1510 | 9 | 388 | 388 | yes |
+  | 2 | 1 | direct | 419 | 392 | 2.608 | 51 | 415 | 359 | 359 | yes |
+  | 2 | 1 | worker | 1085 | 1004 | 1.983 | 1859 | 10 | 650 | 698 | yes |
+  | 2 | 2 | direct | 479 | 404 | 2.500 | 50 | 462 | 376 | 376 | yes |
+  | 2 | 2 | worker | 1175 | 969 | 2.058 | 1772 | 16 | 634 | 682 | yes |
+
+  Two workers gave 1.98 and 2.06 calls/s against 2.48 and 2.52 for one worker (and 2.4–2.7 for the direct rows), with a median call latency of 969–1004 ms against 378–390 ms, and a process RSS of 634–650 MB (peak 682–698 MB) against 382–388 MB. On this 4 vCPU machine two workers did not raise throughput: each call took about 2.5 times as long, the 8 calls took longer in total, and memory rose by about 250 MB. The output bytes of the first (cold) call of every lane were equal to each other and to the direct first call in every run (the 8 batch outputs were not hashed). Two runs per case, one machine; the direct rows of the two groups were separate processes and differ by up to 0.2 calls/s. No recommendation (row 9 of `docs/OWNER_DECISIONS.md`).
+
+- **Three and four workers (BL135, 2026-12-05):** the same command with N = 1, 2, 3 and 4, two runs each, all eight in one session on the same 4 vCPU machine (`nproc` = 4; Node 22, `fast`, 400×300, factor 1.5, `--calls 8`, `PUSHUP_DEVICE=cpu`, one fresh process per row). The N = 1 and 2 rows are a re-run, in the same session as N = 3 and 4, so all four are comparable; the BL133 table above is the earlier run.
+
+  | N | Run | Mode | First (ms) | Median call (ms) | Calls/s | Ticks | Longest gap (ms) | RSS (MB) | Max RSS (MB) | Bytes equal |
+  | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+  | 1 | 1 | direct | 435 | 354 | 2.804 | 48 | 364 | 346 | 365 | yes |
+  | 1 | 1 | worker | 469 | 374 | 2.635 | 1429 | 7 | 379 | 379 | yes |
+  | 2 | 1 | direct | 412 | 366 | 2.760 | 50 | 390 | 366 | 366 | yes |
+  | 2 | 1 | worker | 957 | 911 | 2.234 | 1665 | 10 | 644 | 663 | yes |
+  | 3 | 1 | direct | 405 | 353 | 2.767 | 50 | 416 | 376 | 376 | yes |
+  | 3 | 1 | worker | 1588 | 1499 | 2.017 | 1799 | 12 | 909 | 964 | yes |
+  | 4 | 1 | direct | 463 | 370 | 2.728 | 55 | 376 | 345 | 369 | yes |
+  | 4 | 1 | worker | 2441 | 2117 | 1.858 | 1900 | 14 | 1175 | 1175 | yes |
+  | 1 | 2 | direct | 413 | 375 | 2.585 | 42 | 438 | 352 | 362 | yes |
+  | 1 | 2 | worker | 480 | 386 | 2.587 | 1454 | 8 | 391 | 391 | yes |
+  | 2 | 2 | direct | 415 | 363 | 2.673 | 51 | 426 | 360 | 360 | yes |
+  | 2 | 2 | worker | 1050 | 929 | 2.263 | 1613 | 10 | 621 | 678 | yes |
+  | 3 | 2 | direct | 448 | 360 | 2.768 | 50 | 373 | 364 | 364 | yes |
+  | 3 | 2 | worker | 1662 | 1467 | 2.049 | 1763 | 13 | 900 | 955 | yes |
+  | 4 | 2 | direct | 453 | 353 | 2.828 | 46 | 357 | 367 | 367 | yes |
+  | 4 | 2 | worker | 2406 | 2233 | 1.798 | 1974 | 9 | 1196 | 1196 | yes |
+
+  Worker rows, calls/s: 2.635 and 2.587 (1 worker), 2.234 and 2.263 (2), 2.017 and 2.049 (3), 1.858 and 1.798 (4), against 2.59–2.83 for the direct rows. Throughput fell with every added worker: three workers did not beat one, and four were about 30% below one worker. Median call latency grew faster than N (374–386 ms, 911–929, 1467–1499, 2117–2233 ms: about 2.4, 3.9 and 5.7 times the one-worker latency at N = 2, 3, 4), which is consistent with one call already using the 4 cores and extra workers adding contention (CPU use and thread counts were not measured). Memory rose by about 0.26 GB per extra worker (RSS 379–391 MB at N = 1, 621–644 at 2, 900–909 at 3, 1175–1196 at 4; peak 1175–1196 MB at N = 4). The longest event-loop gap stayed 7–14 ms with workers. Output bytes of the first (cold) call of every lane were equal to the direct first call in all eight runs (the batch outputs were not hashed). Two runs per case, one machine, `fast` at 400 px only. No recommendation (row 9 of `docs/OWNER_DECISIONS.md`).
+- **Large queue (BL137, 2026-12-06):** `node bench/queue.js --calls N --size 800` (4 vCPU, Node 22, `fast`, CPU, 800×600, factor 1.0, one fresh process per row). One warm-up call, then N calls started at once, each with its own input array (made before the baseline RSS is read); each result is dropped as it settles, so the script holds no outputs. Results in start order: yes in every run.
+
+  | Calls | RSS after warm-up (MB) | RSS all started (MB) | RSS after all settled (MB) | max RSS (MB) | median call (ms) | total (s) |
+  | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+  | 50 (run 1) | 621 | 600 | 1068 | 1205 | 1454 | 72.7 |
+  | 50 (run 2) | 620 | 600 | 1067 | 1204 | 1449 | 72.7 |
+  | 200 | 826 | 1011 | 1368 | 1620 | 1448 | 290.6 |
+
+  Waiting calls added no memory that RSS can show at 50 calls (-20 MB in both runs) and 185 MB at 200 calls (0.93 MB per call, less than the 1.37 MB input), so the figure is not a clean per-call cost: the baseline differs between rows (621 and 826 MB, the 200-call run had made 150 more input arrays first) and the process RSS also moves with the ONNX Runtime arena. The peak was 1.2 GB at 50 calls and 1.6 GB at 200 calls; RSS grew by 0.45 GB (50 calls) and 0.54 GB (200 calls) between the warm-up and the end, which is the same kind of step after the first calls as in M5 (the arena), but this run did not separate it from the queue. The per-call time did not grow with queue length (1.45 s at both lengths). One run of the 200-call row and two of the 50-call row; this is the measurement only (row 9 of `docs/OWNER_DECISIONS.md`).
+- **Large queue with `high` (BL141, 2026-12-06):** `node bench/queue.js --quality high --calls 10 --size 400` (4 vCPU Xeon, Node 22, CPU, 400×300, factor 1.0, one fresh process, one run). Same method as the BL137 row: one warm-up call, then 10 calls started at once, each with its own input, results dropped as they settle.
+
+  | | MB |
+  | --- | --- |
+  | RSS after warm-up | 889 |
+  | RSS all calls started | 889 (added 0 MB; the 10 inputs are 0.34 MB each, 3.4 MB in all) |
+  | RSS after all settled | 1263 |
+  | max RSS | 1263 |
+
+  Median call 12.9 s, total 128.4 s; the results arrived in start order. The waiting inputs added nothing RSS can show (3.4 MB in all is below its resolution here, as at 50 calls with `fast`), and the median call took 12.9 s (no separate single-call run was made), so a queue of ten waited about two minutes. RSS grew by 0.37 GB between the warm-up and the end, the same kind of step after the first calls as for `fast` (the arena), not separated from the queue here. Measurement only (row 9 of `docs/OWNER_DECISIONS.md`).
+- **Separate process (BL138, 2026-12-06):** `PUSHUP_DEVICE=cpu node bench/worker.js --isolation process --sizes 400,800 --calls 5`, twice (4 vCPU Xeon, Node 22.23.5, `fast`, factor 1.5, one fresh process per row). The second row, "process", runs `upscale()` in a `child_process.fork` of the script with an IPC channel and `serialization: 'advanced'`; the input and the output travel by IPC (structured clone, one copy each way), nothing goes through a temp file. The RSS column is the main process only; the child's own RSS was not read.
+
+  | Size | Run | Row | first ms | median ms | probe ticks (median) | longest gap ms | main RSS MB | bytes equal |
+  | --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | --- |
+  | 400×300 | 1 | direct | 473 | 356 | 6 | 342 | 349 | |
+  | 400×300 | 1 | process | 470 | 404 | 190 | 5 | 58 | yes |
+  | 400×300 | 2 | direct | 454 | 370 | 7 | 352 | 342 | |
+  | 400×300 | 2 | process | 498 | 394 | 187 | 6 | 58 | yes |
+  | 800×600 | 1 | direct | 1567 | 1557 | 17 | 1520 | 945 | |
+  | 800×600 | 1 | process | 1743 | 1521 | 723 | 5 | 65 | yes |
+  | 800×600 | 2 | direct | 1675 | 1571 | 17 | 1533 | 944 | |
+  | 800×600 | 2 | process | 1745 | 1574 | 751 | 7 | 70 | yes |
+
+  A separate process kept the main-thread probe free (longest gap 5–7 ms against 342–1533 ms direct) and the output bytes of the first call were equal to the direct ones in all four runs. The median call was 24 and 48 ms longer at 400 px and 36 ms shorter and 3 ms longer at 800 px (two runs each; a separate 2-call check at 400 px gave 16 ms shorter, so no consistent change in call time), the first call was 3 ms shorter to 176 ms longer, and the main process held 58–70 MB instead of 342–945 MB because the model session lives in the child. Only `fast` was measured, two runs per size, one machine; `high` in a process, the child's own memory and startup time, and a process pool were not measured. No recommendation (row 9 of `docs/OWNER_DECISIONS.md`).
+- **What was not measured:** a GPU, more than four workers, a worker pool, and `high` or a pool of separate processes.
+  A worker would not remove the one-call-at-a-time rule inside one worker. No change to code or
   defaults is proposed here: whether to move inference to a worker is an owner decision (row 9 of
   `docs/OWNER_DECISIONS.md`).
 
@@ -589,132 +771,177 @@ runner can be much slower than this table; the 5x rule is a minimum, not a promi
 
 ## Test suite time (BL6)
 
-Where the time of `npm test` goes. Measured 2026-11-19, 4 vCPU, no `PUSHUP_DEVICE` / `PUSHUP_QUALITY` set (see below), each file run alone with `node --test test/<file>` (one run per file; the five slowest were run once more and agreed within 0.4 s: `device` 18.2 s, `upscale` 16.4 s, `bench-run-pad` 15.0 s, `aspect` 14.2 s, `device-fallback` 8.2 s). A file's time includes starting Node and loading the model session. The shares are of the sum of the files, 253.9 s (164 s on 2026-11-19, plus the files added since, measured later); `npm test` on `main` took 172 s the same day, so running the files together costs about what running them one by one does (each model call already uses all cores).
+Where the time of `npm test` goes (refreshed by BL117). Measured 2026-12-03 with `node scripts/test-times.js`, 4 vCPU, no `PUSHUP_DEVICE` / `PUSHUP_QUALITY` set (see below): each of the 123 files runs alone in its own `node --test` process, one at a time, one run per file (the first measurement, BL6, was made by hand on 2026-11-19 with 458 tests and 172 s). A file's time includes starting Node and loading the model session. The shares are of the sum of the files, 359.9 s; `npm test` (all files together, 745 tests, 8 skipped) took about 265 s the same day on the same machine, so running the files together was slower than one by one here (each model call already uses all cores, so files running at the same time slow each other down), not faster.
 
 | Test file | Seconds | Share |
 | --- | ---: | ---: |
-| `device.test.js` | 17.9 | 7.1% |
-| `bench-run-white-quality.test.js` | 17.9 | 7.1% |
-| `upscale.test.js` | 16.1 | 6.3% |
-| `bench-run-pad.test.js` | 14.9 | 5.9% |
-| `bench-run-grey-step.test.js` | 14.6 | 5.8% |
-| `aspect.test.js` | 14 | 5.5% |
-| `device-fallback.test.js` | 8.5 | 3.3% |
-| `bench-run-arena-eventloop-worker.test.js` | 7.5 | 3.0% |
-| `output-ownership.test.js` | 7.2 | 2.8% |
-| `package.test.js` | 6.8 | 2.7% |
-| `bench-run-profile-threads.test.js` | 6.3 | 2.5% |
-| `install-path.test.js` | 6.2 | 2.4% |
-| `bench-json.test.js` | 5.8 | 2.3% |
-| `convert.test.js` | 5.6 | 2.2% |
-| `determinism.test.js` | 5.2 | 2.0% |
-| `extremes.test.js` | 5.2 | 2.0% |
-| `pack-run.test.js` | 4.7 | 1.9% |
-| `bench-run-memory.test.js` | 4.6 | 1.8% |
-| `downscale.test.js` | 4 | 1.6% |
-| `queue.test.js` | 3.9 | 1.5% |
-| `bench-args.test.js` | 3.9 | 1.5% |
-| `input.test.js` | 3.8 | 1.5% |
-| `colors-real-args.test.js` | 3.8 | 1.5% |
-| `bench-run-throughput-cold.test.js` | 3.5 | 1.4% |
-| `bench-run-greyscale-real.test.js` | 3.3 | 1.3% |
-| `bench-run-thin-real.test.js` | 3.2 | 1.3% |
-| `edges-border.test.js` | 3.1 | 1.2% |
-| `bench-run-jpeg.test.js` | 3 | 1.2% |
-| `tiling.test.js` | 2.8 | 1.1% |
-| `bench-run-sr.test.js` | 2.5 | 1.0% |
-| `input-reuse.test.js` | 2.4 | 0.9% |
-| `threads-profile-args.test.js` | 2.3 | 0.9% |
-| `bench-run-neutral.test.js` | 2.1 | 0.8% |
-| `bench-run-edges-real.test.js` | 1.9 | 0.7% |
-| `bench-run-white-snap.test.js` | 1.8 | 0.7% |
-| `mix.test.js` | 1.5 | 0.6% |
-| `flags.test.js` | 1.5 | 0.6% |
-| `bench-run-clean.test.js` | 1.5 | 0.6% |
-| `bench-run-chroma-real.test.js` | 1.3 | 0.5% |
-| `batch-reject.test.js` | 1.2 | 0.5% |
-| `bench-run-white-black.test.js` | 1.2 | 0.5% |
-| `bench-run-white.test.js` | 1.2 | 0.5% |
-| `arena-cold-args.test.js` | 1.2 | 0.5% |
-| `throughput-stop.test.js` | 1.1 | 0.4% |
-| `bench-run-neutral-real.test.js` | 1 | 0.4% |
-| `gate.test.js` | 1 | 0.4% |
-| `throughput-breakdown-args.test.js` | 0.9 | 0.4% |
-| `bench-method-validate.test.js` | 0.9 | 0.4% |
-| `contract-numbers.test.js` | 0.9 | 0.4% |
-| `branches.test.js` | 0.8 | 0.3% |
-| `pad-args.test.js` | 0.8 | 0.3% |
-| `bench-run-seams.test.js` | 0.8 | 0.3% |
-| `edges-args.test.js` | 0.7 | 0.3% |
-| `memory-args.test.js` | 0.7 | 0.3% |
-| `bench-exports.test.js` | 0.7 | 0.3% |
-| `readme.test.js` | 0.7 | 0.3% |
-| `bench-run-banding.test.js` | 0.6 | 0.2% |
+| `input-high.test.js` | 36.0 | 10.0% |
+| `determinism-high.test.js` | 24.6 | 6.8% |
+| `bench-run-grey-step.test.js` | 24.5 | 6.8% |
+| `device.test.js` | 15.2 | 4.2% |
+| `bench-run-white-quality.test.js` | 13.8 | 3.8% |
+| `upscale.test.js` | 13.5 | 3.8% |
+| `bench-run-pad.test.js` | 13.2 | 3.7% |
+| `bench-run-white-snap.test.js` | 11.8 | 3.3% |
+| `aspect.test.js` | 11.7 | 3.3% |
+| `length-high.test.js` | 9.3 | 2.6% |
+| `bench-run-thin-real.test.js` | 8.6 | 2.4% |
+| `device-fallback.test.js` | 7.3 | 2.0% |
+| `queue-high.test.js` | 7.0 | 1.9% |
+| `bench-run-arena-eventloop-worker.test.js` | 6.4 | 1.8% |
+| `bench-run-neutral-real.test.js` | 5.8 | 1.6% |
+| `unhandled-high.test.js` | 5.7 | 1.6% |
+| `convert.test.js` | 5.3 | 1.5% |
+| `bench-run-profile-threads.test.js` | 5.2 | 1.4% |
+| `install-path.test.js` | 5.1 | 1.4% |
+| `bench-json.test.js` | 5.0 | 1.4% |
+| `package.test.js` | 4.9 | 1.4% |
+| `determinism.test.js` | 4.5 | 1.3% |
+| `bench-run-chroma-real.test.js` | 4.5 | 1.3% |
+| `extremes.test.js` | 4.2 | 1.2% |
+| `tiny-factor-high.test.js` | 4.2 | 1.2% |
+| `bench-run-memory.test.js` | 3.8 | 1.1% |
+| `exit-high.test.js` | 3.7 | 1.0% |
+| `pack-run.test.js` | 3.6 | 1.0% |
+| `downscale.test.js` | 3.5 | 1.0% |
+| `bench-run-throughput-cold.test.js` | 3.3 | 0.9% |
+| `queue.test.js` | 3.2 | 0.9% |
+| `input.test.js` | 3.2 | 0.9% |
+| `colors-real-args.test.js` | 3.2 | 0.9% |
+| `output-ownership.test.js` | 3.1 | 0.9% |
+| `quiet-high.test.js` | 3.0 | 0.8% |
+| `bench-args.test.js` | 3.0 | 0.8% |
+| `bench-run-greyscale-real.test.js` | 3.0 | 0.8% |
+| `size-rule-high.test.js` | 2.8 | 0.8% |
+| `aspect-high.test.js` | 2.8 | 0.8% |
+| `edges-border.test.js` | 2.7 | 0.8% |
+| `input-reuse.test.js` | 2.5 | 0.7% |
+| `tiling.test.js` | 2.4 | 0.7% |
+| `bench-run-jpeg.test.js` | 2.4 | 0.7% |
+| `padding-high.test.js` | 2.3 | 0.6% |
+| `batch-reject-high.test.js` | 2.3 | 0.6% |
+| `arr-types-high.test.js` | 2.3 | 0.6% |
+| `ownership-high.test.js` | 2.2 | 0.6% |
+| `threads-profile-args.test.js` | 2.1 | 0.6% |
+| `bench-run-neutral.test.js` | 2.1 | 0.6% |
+| `bench-run-sr.test.js` | 1.8 | 0.5% |
+| `extremes-high.test.js` | 1.8 | 0.5% |
+| `bench-run-edges-real.test.js` | 1.7 | 0.5% |
+| `flags.test.js` | 1.4 | 0.4% |
+| `mix.test.js` | 1.3 | 0.4% |
+| `bench-run-clean.test.js` | 1.1 | 0.3% |
+| `bench-run-white.test.js` | 1.1 | 0.3% |
+| `contract-numbers.test.js` | 1.0 | 0.3% |
+| `bench-run-white-black.test.js` | 1.0 | 0.3% |
+| `arena-cold-args.test.js` | 0.9 | 0.3% |
+| `throughput-stop.test.js` | 0.9 | 0.3% |
+| `throughput-breakdown-args.test.js` | 0.9 | 0.3% |
+| `bench-exports.test.js` | 0.8 | 0.2% |
+| `gate.test.js` | 0.8 | 0.2% |
+| `pad-args.test.js` | 0.8 | 0.2% |
+| `batch-reject.test.js` | 0.8 | 0.2% |
+| `bench-method-validate.test.js` | 0.7 | 0.2% |
+| `memory-args.test.js` | 0.7 | 0.2% |
+| `edges-args.test.js` | 0.6 | 0.2% |
+| `branches.test.js` | 0.6 | 0.2% |
+| `readme.test.js` | 0.6 | 0.2% |
 | `bench-trailing-dir.test.js` | 0.6 | 0.2% |
-| `length.test.js` | 0.5 | 0.2% |
-| `edges-real.test.js` | 0.5 | 0.2% |
-| `eventloop-args.test.js` | 0.5 | 0.2% |
-| `ort-loglevel.test.js` | 0.4 | 0.2% |
-| `worker-args.test.js` | 0.4 | 0.2% |
-| `degrade.test.js` | 0.4 | 0.2% |
-| `exit.test.js` | 0.4 | 0.2% |
-| `mixed-queue.test.js` | 0.4 | 0.2% |
-| `quiet.test.js` | 0.4 | 0.2% |
-| `python-syntax.test.js` | 0.4 | 0.2% |
-| `model-input.test.js` | 0.3 | 0.1% |
-| `memory-creep-args.test.js` | 0.3 | 0.1% |
-| `esm.test.js` | 0.3 | 0.1% |
-| `tiny-factor.test.js` | 0.3 | 0.1% |
-| `session-retry.test.js` | 0.3 | 0.1% |
+| `bench-run-banding.test.js` | 0.5 | 0.1% |
+| `edges-real.test.js` | 0.5 | 0.1% |
+| `length.test.js` | 0.5 | 0.1% |
+| `eventloop-args.test.js` | 0.4 | 0.1% |
+| `bench-run-seams.test.js` | 0.4 | 0.1% |
+| `ort-loglevel.test.js` | 0.4 | 0.1% |
+| `model-input.test.js` | 0.4 | 0.1% |
+| `unhandled.test.js` | 0.4 | 0.1% |
+| `quiet.test.js` | 0.3 | 0.1% |
+| `mixed-queue.test.js` | 0.3 | 0.1% |
+| `degrade.test.js` | 0.3 | 0.1% |
+| `exit.test.js` | 0.3 | 0.1% |
 | `arr-types.test.js` | 0.3 | 0.1% |
-| `readme-usage-examples.test.js` | 0.3 | 0.1% |
+| `python-syntax.test.js` | 0.3 | 0.1% |
+| `worker-args.test.js` | 0.3 | 0.1% |
+| `esm.test.js` | 0.3 | 0.1% |
+| `memory-creep-args.test.js` | 0.3 | 0.1% |
+| `queue-args.test.js` | 0.3 | 0.1% |
+| `session-retry.test.js` | 0.3 | 0.1% |
 | `env-per-call.test.js` | 0.2 | 0.1% |
-| `readme-errors.test.js` | 0.2 | 0.1% |
+| `tiny-factor.test.js` | 0.2 | 0.1% |
+| `readme-usage-examples.test.js` | 0.2 | 0.1% |
 | `models.test.js` | 0.2 | 0.1% |
-| `profile-sync.test.js` | 0.1 | 0.0% |
-| `readme-links.test.js` | 0.1 | 0.0% |
-| `bench-run-colors.test.js` | 0.1 | 0.0% |
-| `tasks-format.test.js` | 0.1 | 0.0% |
-| `doc-links.test.js` | 0.1 | 0.0% |
-| `doc-tables.test.js` | 0.1 | 0.0% |
-| `node-versions.test.js` | 0.1 | 0.0% |
-| `suite-time.test.js` | 0.1 | 0.0% |
-| `readme-env.test.js` | 0.1 | 0.0% |
-| `readme-bench.test.js` | 0.1 | 0.0% |
-| `readme-gpu.test.js` | 0.1 | 0.0% |
-| `readme-edges.test.js` | 0.1 | 0.0% |
-| `readme-colors.test.js` | 0.1 | 0.0% |
-| `readme-memory.test.js` | 0.1 | 0.0% |
-| `readme-limits.test.js` | 0.1 | 0.0% |
-| `readme-benchmark-tables.test.js` | 0.1 | 0.0% |
-| `task-refs.test.js` | 0.1 | 0.0% |
-| `readme-how-it-works.test.js` | 0.1 | 0.0% |
-| `readme-texture.test.js` | 0.1 | 0.0% |
-| `readme-dev-commands.test.js` | 0.1 | 0.0% |
-| `doc-reachable.test.js` | 0.1 | 0.0% |
-| `readme-eventloop.test.js` | 0.1 | 0.0% |
-| `readme-model-choice.test.js` | 0.1 | 0.0% |
+| `readme-errors.test.js` | 0.2 | 0.1% |
+| `test-times-args.test.js` | 0.2 | 0.1% |
 | `readme-model-source.test.js` | 0.1 | 0.0% |
-| `owner-decisions.test.js` | 0.1 | 0.0% |
-| `bench-method.test.js` | 0.1 | 0.0% |
-| `slow-workflow.test.js` | 0.1 | 0.0% |
-| `workflows.test.js` | 0.1 | 0.0% |
-| `contract-tests.test.js` | 0.1 | 0.0% |
-| `decision-refs.test.js` | 0.1 | 0.0% |
-| `lockfile.test.js` | 0.1 | 0.0% |
-| `bench-run-timeouts.test.js` | 0.1 | 0.0% |
-| `fetch-testset.test.js` | 0.1 | 0.0% |
-| `readme-timings.test.js` | 0.1 | 0.0% |
-| `readme-jpeg.test.js` | 0.1 | 0.0% |
-| `bench-run-doc-tables.test.js` | 0.1 | 0.0% |
-| `owner-decisions-numbers.test.js` | 0.1 | 0.0% |
-| `bench-sizes-doc.test.js` | 0.1 | 0.0% |
 | `white-delta.test.js` | 0.1 | 0.0% |
+| `readme-how-it-works.test.js` | 0.1 | 0.0% |
+| `owner-decisions-numbers.test.js` | 0.1 | 0.0% |
+| `workflows.test.js` | 0.1 | 0.0% |
+| `readme-gpu.test.js` | 0.1 | 0.0% |
+| `profile-sync.test.js` | 0.1 | 0.0% |
+| `doc-links.test.js` | 0.1 | 0.0% |
+| `suite-time.test.js` | 0.1 | 0.0% |
+| `slow-workflow.test.js` | 0.1 | 0.0% |
+| `readme-links.test.js` | 0.1 | 0.0% |
+| `readme-memory.test.js` | 0.1 | 0.0% |
+| `doc-tables.test.js` | 0.1 | 0.0% |
+| `tasks-format.test.js` | 0.1 | 0.0% |
+| `readme-env.test.js` | 0.1 | 0.0% |
+| `owner-decisions.test.js` | 0.1 | 0.0% |
+| `task-refs.test.js` | 0.1 | 0.0% |
+| `readme-model-choice.test.js` | 0.1 | 0.0% |
+| `readme-timings.test.js` | 0.1 | 0.0% |
+| `bench-run-timeouts.test.js` | 0.1 | 0.0% |
+| `readme-limits.test.js` | 0.1 | 0.0% |
+| `contract-tests.test.js` | 0.1 | 0.0% |
+| `readme-texture.test.js` | 0.1 | 0.0% |
+| `readme-colors.test.js` | 0.1 | 0.0% |
+| `doc-reachable.test.js` | 0.1 | 0.0% |
+| `readme-edges.test.js` | 0.1 | 0.0% |
+| `decision-refs.test.js` | 0.1 | 0.0% |
+| `readme-dev-commands.test.js` | 0.1 | 0.0% |
+| `bench-run-doc-tables.test.js` | 0.1 | 0.0% |
+| `readme-bench.test.js` | 0.1 | 0.0% |
+| `readme-benchmark-tables.test.js` | 0.1 | 0.0% |
+| `owner-brief.test.js` | 0.1 | 0.0% |
+| `readme-jpeg.test.js` | 0.1 | 0.0% |
+| `readme-eventloop.test.js` | 0.1 | 0.0% |
+| `lockfile.test.js` | 0.1 | 0.0% |
+| `fetch-testset.test.js` | 0.1 | 0.0% |
+| `bench-run-colors.test.js` | 0.1 | 0.0% |
+| `ci-os.test.js` | 0.1 | 0.0% |
+| `bench-sizes-doc.test.js` | 0.1 | 0.0% |
+| `node-versions.test.js` | 0.1 | 0.0% |
+| `bench-method.test.js` | 0.1 | 0.0% |
 | `white-direction.test.js` | 0.1 | 0.0% |
-| `ci-os.test.js` | 0 | 0.0% |
-| **Total** | **254.0** | |
+| **Total** | **359.9** | |
 
-The three costliest files are `device.test.js`, `upscale.test.js` and `bench-run-pad.test.js` (together about 30% of the time). Two of them call the real model many times (`device.test.js` runs `_run` on a real image in most of its cases, `upscale.test.js` makes 14 `upscale` calls), and `bench-run-pad.test.js` starts `bench/pad.js` as child processes that each load the model. Most other files take under 2 s.
+`input-high.test.js` (BL143, 36.0 s), `determinism-high.test.js` (BL144, 24.6 s) and `size-rule-high.test.js` (BL145, 2.8 s) and `padding-high.test.js` (BL146, 2.3 s) and `aspect-high.test.js` (BL147, 2.8 s) and `batch-reject-high.test.js` (BL148, 2.3 s) and `ownership-high.test.js` (BL149, 2.2 s) and `extremes-high.test.js` (BL150, 1.8 s) and `arr-types-high.test.js` (BL151, 2.3 s) and `tiny-factor-high.test.js` (BL152, 4.2 s) and `length-high.test.js` (BL153, 9.3 s) and `exit-high.test.js` (BL154, 3.7 s) and `queue-high.test.js` (BL155, 7.0 s) and `unhandled-high.test.js` (BL156, 5.7 s) and `quiet-high.test.js` (BL157, 3.0 s) were added on 2026-12-06, 2026-12-07, 2026-12-08 and 2026-12-09 and timed alone with `node --test`, not with `scripts/test-times.js`; the rest of the table is the 2026-12-03 measurement. Without them, the five slowest files take 80.2 s of 249.9 s (32%); the other 117 files take the rest, most of them under 2 s. Why each of the five is slow (read from the files):
+
+- `bench-run-grey-step.test.js` (24.5 s): starts `bench/grey-step.js` as a child process many times; the bad-flag cases exit before the model loads, but seven runs on two generated images (`--dir` alone, `--size 800`, `--quality fast`, `--region`, `--region --changed`, `--changed`, `--t 3`) each load the model in a fresh process and upscale both images.
+- `device.test.js` (15.2 s): `_run` appears at 9 call sites on a 400×300 image; two of them (bad `PUSHUP_QUALITY` / `PUSHUP_DEVICE` values) reject before any inference, the others each run a full model pass, and a lazy `fastRef()` helper adds one `fast` reference pass on first use; the `high` case loads Remacri (67 MB).
+- `bench-run-white-quality.test.js` (13.8 s): one child process of `bench/white.js --quality high`, which loads Remacri and runs it on CPU (the file's own comment: about 10 s).
+- `upscale.test.js` (13.5 s): many real `upscale` calls on generated images in one process (the model session is loaded once): for example the row-padding test calls it 9 times (3 widths: one reference and two padded variants each), the concurrent-calls test runs two at once; the bad-size and bad-argument cases reject before the model runs.
+- `bench-run-pad.test.js` (13.2 s): starts `bench/pad.js` twice as a child process (`--limit 2`, `--limit 1`); each loads the model and scores the padded and unpadded variants.
+
+**Can the slowest files be made faster without weakening a test? No (BL118, measured 2026-12-04).** Every model call in the four touchable files among the five slowest (`device.test.js` stubs the ONNX session on purpose and is off limits) has an input or a flag of its own that an assertion depends on, so none can be computed once and reused:
+
+- `bench-run-grey-step.test.js`: the seven child runs differ by flag. The `--quality fast` run exists to assert that its stdout equals the default run's, and `--changed` asserts that its output starts with the plain run's and `--region --changed` that its output starts with the `--region` output; dropping or merging a run removes the assertion.
+- `bench-run-white-quality.test.js`: one `high` run, the only one in the file.
+- `bench-run-pad.test.js`: `--limit 2` and `--limit 1` run on copies of the same two images in two folders and assert different headers (2 of 2, 1 of 1).
+- `upscale.test.js`: the model session is already created once per process; almost every call has its own size, padding or factor (two pairs feed the model the same input, `400×300` at factors 2.5 and 3 and `800×600` at the default factor and 0.5, but they assert different resize paths, so they stay). The one repeat, the reference output per width in the padding test, is already computed once per width.
+
+Running tests inside a file at the same time would not help either: `npm test` already keeps the 4 vCPUs busy (user time 852 s against 220.6 s wall, a factor of 3.9), so scheduling inside a file cannot help; the parallel run used more CPU time than the sequential one (852 s against 575 s), so some of it is contention, but the sequential run was only 3.6% faster, so removing that contention would not give a large gain either. One run each on the same machine, 755 tests, 747 pass, 8 skipped in both: `npm test` 220.6 s; `node --test --test-concurrency=1 test/*.test.js` 212.7 s (3.6% lower, user time 575 s; a single run each, so within noise and not a gain to build on). No test file was changed and `npm test` is unchanged.
+
+**Does `--test-concurrency` change the wall time? (BL119, measured 2026-12-04, 4 vCPU).** `node --test --test-concurrency=N test/*.test.js`, three runs for each N, run one after the other with nothing else running, in the order N = 1, 2, 4, default, repeated three times; `PUSHUP_DEVICE` and `PUSHUP_QUALITY` not set. The default is Node's own (`availableParallelism() - 1`, which is 3 on this machine). All 12 runs print `# tests 755`, `# pass 747`, `# fail 0`, `# skipped 8` (755 is the count on `main` at the time); no file failed under any N.
+
+| `--test-concurrency` | Run 1 (s) | Run 2 (s) | Run 3 (s) | Median (s) | Spread (max - min, s) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | 213.6 | 214.9 | 212.1 | 213.6 | 2.9 |
+| 2 | 209.5 | 209.2 | 211.1 | 209.5 | 1.9 |
+| 4 | 225.4 | 224.0 | 229.7 | 225.4 | 5.6 |
+| default (3) | 219.8 | 219.1 | 220.4 | 219.8 | 1.2 |
+
+The best N (2, median 209.5 s) is 10.3 s (4.7%) below the default (median 219.8 s); the two ranges do not overlap, so the difference is larger than the spread of the repeated runs here. N = 4 is the slowest (225.4 s). N = 1 and N = 2 differ by 4.0 s, with ranges that do not overlap either. One machine and one day: a CI runner or another core count may differ. No change to `package.json` is proposed here; that is the owner's decision.
 
 Do not export `PUSHUP_DEVICE=cpu` for the whole suite when you time it: `device.test.js` "a GPU that fails while running falls back to CPU and retries" fails with it set, because that test stubs a GPU attempt.
 
@@ -743,3 +970,5 @@ The `bench-run-doc-tables.test.js` row (BL45) was measured on 2026-11-24, one ru
 | 3 | 233.8 | 53.6 |
 
 The case keeps its 120 s cap (about 2.2x the slowest of these runs) and all its assertions.
+
+**Refresh (BL123, 2026-12-05).** `npm run test:slow` (`PUSHUP_SLOW_TESTS=1 node --test --test-concurrency=1 test/*.test.js`) on `main` at `1c4f471`, 4 vCPU, `PUSHUP_DEVICE` / `PUSHUP_QUALITY` unset, `bench/out/set` and `bench/out/sub20` freshly fetched with `bench/fetch_testset.sh`, one run: 763 tests, 763 pass, 0 fail, 0 skipped, whole run 378.9 s (the default suite skips 8 tests, all 8 ran). No group was left out. The earlier runs above (483 tests) predate the current suite size.

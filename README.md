@@ -47,7 +47,7 @@ is inside ONNX Runtime ([docs/PERF.md](docs/PERF.md#event-loop-el1-2026-11-15)).
 `upscale` from a worker thread keeps the main loop free in `fast` mode: in a test it stayed responsive (longest gap
 6–7 ms), with no measurable change in call time at 400×300 and about 30–50 ms (2–3%) more at 800×600, tens of ms up to
 about 200 ms more on the first call, and about 40 MB more memory at 800×600 (not resolved at 400×300;
-[docs/PERF.md](docs/PERF.md#worker-el2-2026-11-15)). A worker with `high` mode and a separate process were not tested.
+[docs/PERF.md](docs/PERF.md#worker-el2-2026-11-15)). With `high` mode at 400×300 on CPU, a worker also kept the main loop free (longest gap 8–10 ms against 3.4–3.5 s direct), the output bytes were equal, and the median call was 1.1–1.2 s longer ([docs/PERF.md](docs/PERF.md#worker-el2-2026-11-15)). At 800×600 the worker also kept the loop free (longest gap 7–9 ms against 3.6 s direct) with equal bytes and no consistent change in call time. A separate process (`child_process.fork`, `fast`, 400×300 and 800×600) kept the loop free too (longest gap 5–7 ms), with equal bytes, no consistent change in median call time (within about 50 ms of direct in the two recorded runs per size) ([docs/PERF.md](docs/PERF.md#worker-el2-2026-11-15)); `high` in a separate process was not tested.
 `high` mode blocks the loop too: a 400×300 image takes about 12 s on this machine, with timers delayed up to
 3.8 s at a time ([docs/PERF.md](docs/PERF.md#high-mode-el3-2026-11-15)). A GPU was not measured.
 
@@ -95,6 +95,16 @@ On Linux without CUDA, the first call logs one red onnxruntime error ("Failed to
 library ... libonnxruntime_providers_shared.so"). It is harmless: PushUP catches it and uses
 the CPU (the attempt costs ~nothing and happens once per process). Set
 `PUSHUP_DEVICE=cpu` on CPU-only servers to skip the attempt and the message.
+
+PushUP itself writes nothing to the console. Its only messages are two Node warnings
+of type `PushupWarning`, shown once and only on the GPU path:
+
+- `PUSHUP_DEVICE=gpu but no GPU provider could load; using CPU` (you asked for a GPU and none could load);
+- `GPU inference failed (<error message>); falling back to CPU` (a GPU run failed; PushUP
+  retries that image on the CPU and stays on the CPU from then on).
+
+They go through Node's warning channel: listen with `process.on('warning', (w) => { if (w.name === 'PushupWarning') ... })`,
+or silence them with `node --no-warnings`. `PUSHUP_DEVICE=cpu` never produces them.
 
 Override with environment variables, read on every call:
 
@@ -315,14 +325,16 @@ npm install                           # if the CUDA download fails: npm install 
 npm test                              # unit + contract tests (node --test); CI also runs them on Windows and macOS (CPU runners without a GPU; the macOS job is pinned to PUSHUP_DEVICE=cpu, see docs/DECISIONS.md D17)
 npm run bench -- bench/out/set --methods lanczos,sr-full   # compare methods on the test set (same as node bench/bench.js ...; set: bash bench/fetch_testset.sh)
 bash scripts/pack-smoke.sh            # pack the package, install it in a temp dir, run one upscale there
+node scripts/test-times.js           # wall time of each test file, one at a time (several minutes; --only <name> for one file; results: docs/PERF.md "Test suite time")
 node bench/profile.js                 # per-stage latency of the fast pipeline (synthetic images)
 node bench/cold.js --modes fast       # first-call vs warm latency, each in a fresh process
-node bench/threads.js                 # inference time vs ONNX Runtime thread count
+node bench/threads.js                 # inference time vs ONNX Runtime thread count (--quality high: Remacri, one tile)
 node bench/throughput.js              # model calls per second: one N-thread process vs several smaller ones
 node bench/memory.js                  # peak memory (RSS) of one call, each size in a fresh process
 node bench/memory-breakdown.js        # where `high` mode's extra memory comes from (add --arena for the arena test)
 node bench/arena.js                   # latency, memory and output bytes with the ONNX Runtime CPU arena on vs off
 node bench/memory-creep.js            # does memory keep growing over repeated `fast` calls? (30 calls, one process)
+node bench/queue.js                   # memory and order with many calls started at once (50 calls, `fast`, one process)
 node bench/edges.js                   # overshoot and edge width on synthetic hard edges, `fast` vs plain Lanczos (--quality high: Remacri)
 node bench/colors.js                  # how far flat colours move through `fast` (27 colours; model vs mix; border vs interior)
 node bench/colors-real.js              # colour bias of `fast` vs plain Lanczos on real photos (needs bench/out/sub20; results: docs/COLOR.md "Real photos (BL13)")
@@ -369,4 +381,4 @@ node bench/worker.js                  # cost of running `upscale` in a worker_th
   (`lanczos`, `sr-full`, `sr-<max input px>`, `sr:<model path>`, each with optional `#<tile>` and `@<mix 0-1>`): a typo such as
   `sr-ful` ends in one line, exit 1, instead of a row of meaningless numbers. The checks are kept true by `test/flags.test.js` and the
   `test/*-args.test.js` files (`bench-args`, `memory-args`, `throughput-breakdown-args`, `arena-cold-args`,
-  `threads-profile-args`, `eventloop-args`, `worker-args`, `memory-creep-args`, `edges-args`, `pad-args`).
+  `threads-profile-args`, `eventloop-args`, `worker-args`, `memory-creep-args`, `queue-args`, `edges-args`, `pad-args`).
