@@ -20,6 +20,8 @@ new block on Monday).
   multi-process toggle; arena stays on; factors below 1.0 rejected; `CLAUDE.md` rewordings; keep MIT; document the
   colour noise. — D20, tasks OD1–OD7
 - **Delegated:** Node versions and routine version bumps are decided by the runs. — D21
+- **Latency target:** under 3 s per image, lower is better; `fast` meets it (about 2 s at 800 px), `high` on CPU does not. — D22
+- **Deployment:** Linux sandbox is for development only; targets are a Windows laptop, then GPU-less Windows servers. Linux CUDA attempt goes (OD8, closes GP1); T3c, T8, T1a and T1b unblocked with owner rules. — D23
 
 - **CI on Windows and macOS:** a `test-os` job runs the suite on both; Windows on `auto`, macOS pinned to `cpu` because
   CoreML (the `auto` default on Apple silicon) gave different output in two tests, which is now an owner question. — D17, `docs/OWNER_DECISIONS.md` row 15

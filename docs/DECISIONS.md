@@ -233,3 +233,34 @@ owner-written, so the limits of `docs/OVERNIGHT_RUN.md` section 5 on self-made t
   matrix) and routine version bumps of existing dependencies and dev tools, when the change keeps the public contract,
   the output bytes and the default settings. Record each as a D-number as usual. Not covered (still owner-written):
   new dependencies, model changes, default settings, contract changes.
+
+## D22 — Latency target: under 3 s per image, lower is better (owner, 2026-12-09)
+
+- **Owner rule (2026-12-09, PR #289 comment):** "Target is below 3000ms for any image. Lower is better. If we could
+  achieve 500 - 1000ms on a powerful enough server that would be insane."
+- **Where we stand** (`docs/PERF.md`, 4 vCPU container, CPU): `fast` takes about 0.44–0.59 s at 400×300 and 1.85–2.2 s
+  at 800×600 (the largest input) per call, so it meets the target with little margin at 800 px. `high` takes about
+  14 s at 400×300 and 58 s at 800×600 on CPU, so it misses the target by far on CPU; it can only meet it on a GPU
+  (not measured).
+- **Decision:** every change is judged against this target as well as the quality gate. A change that makes the
+  default call slower at 800 px states the new figure; one that pushes it above 3000 ms on the reference container is
+  not shipped as a default. `high` stays GPU-only by default (`auto`, D9). The multi-process toggle (OD6b) multiplies
+  the time per image by about 3.5 (D15), so it would miss the target: it stays off by default and its README entry
+  says so. A model or setting that brings `fast` toward 0.5–1 s is welcome as its own task.
+
+## D23 — Owner answers of 2026-12-09: deployment targets, T3c, T8, T1a, T1b, GP1
+
+- **Deployment (owner):** this cloud sandbox (Linux) is the only environment PushUP is developed in. It is deployed
+  first on a Dell Precision 5580 laptop and initially on GPU-less Windows servers; GPUs are added once it is proven to
+  work. So Linux is for building and testing only (`docs/OWNER_DECISIONS.md` row 16, answer (a)), and the Linux CUDA
+  attempt goes (task OD8). GP1 (row 10) is closed, superseded by OD8.
+- **T3c (row 3):** no hosts will be added to the allowlist. Find vendor before/after pairs some other way (web search
+  and fetch, Hugging Face, comparison articles); vendor images stay out of git.
+- **T8 (row 1):** switch `high` to UltraSharpV2-Lite if its perceptual quality is on par with Remacri or better; the rule
+  is on T8. The licence research (OD1) still comes first (D20).
+- **T1a (row 2):** add more images to the test set: collect them online (licences that allow redistribution), commit
+  them with their sources, then continue the measurement.
+- **T1b:** continue after T1a is resolved.
+- **Housekeeping:** finished tasks are moved out of `TASKS.md` to `docs/TASKS_DONE.md` (done on 2026-12-09 in PR #289).
+- **Note for later:** the Precision 5580 can ship with an NVIDIA GPU. If DirectML loads there, `auto` picks `high`, whose
+  speed on that GPU is not measured against the 3 s target (D22).
