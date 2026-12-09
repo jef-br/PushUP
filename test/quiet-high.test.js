@@ -5,7 +5,7 @@
 // stderr. (src/ never writes to the console; its only `process.emitWarning` calls are the PushupWarning ones for a GPU
 // that fails, which cannot fire with PUSHUP_DEVICE=cpu. onnxruntime-node could print warnings in some environments;
 // if it does, this test must not filter them: that is a finding for the owner.)
-// Measured 2026-11-15 (4 vCPU container, Node 22): 0 bytes on both streams in 10 of 10 runs, about 0.2 s per child.
+// (BL122's measurement of the default mode, 0 bytes in 10 of 10 runs, does not apply here; the time of this file is in the PR.)
 const test = require('node:test');
 const assert = require('node:assert');
 const path = require('node:path');
@@ -16,13 +16,20 @@ const LIMIT_MS = 60000; // BL157: the high model is 67 MB; the limit is a hang g
 
 // The child prints nothing itself. 400x4 RGB is valid (largest side 400); 399x4 is too small and rejects.
 const CHILD = `
-const { upscale } = require(${JSON.stringify(SRC)});
+const ort = require('onnxruntime-node');
+const { upscale, _MODES } = require(${JSON.stringify(SRC)});
+// Record the model files that get a session: the high model must have run, and the fast one never (exit 6 / 7).
+const created = [];
+const realCreate = ort.InferenceSession.create;
+ort.InferenceSession.create = function (p, ...rest) { created.push(p); return realCreate.call(ort.InferenceSession, p, ...rest); };
 const img = (w) => new Uint8Array(w * 4 * 3).map((_, i) => (i * 7) & 255);
 (async () => {
   if (process.argv[1] === 'reject') {
     await upscale(img(399), 399 * 3, 1).then(() => { process.exitCode = 3; }, (e) => { if (!(e instanceof RangeError)) process.exitCode = 4; });
   }
   const [out] = await upscale(img(400), 400 * 3, 1);
+  if (!created.includes(_MODES.high.modelPath)) process.exitCode = 6;
+  if (created.includes(_MODES.fast.modelPath)) process.exitCode = 7;
   if (out.length !== 400 * 4 * 3) process.exitCode = 5; // it must really have upscaled (400x4 at factor 1 stays 400x4)
 })();
 `;
