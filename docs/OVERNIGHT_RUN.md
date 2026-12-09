@@ -23,9 +23,9 @@ next. Keep going until the stop time: a blocker on one task never ends the run.
      `main`** (`git merge-base` finds none): close its PR with a one-line reason.
    - **Unfinished:** continue it now as your first task, unless its last push is less than
      3 hours old (another run may be on it); then leave it.
-   Merged and closed PR branches are deleted (the repo deletes merged ones itself; delete a
-   closed one with `gh api -X DELETE repos/{owner}/{repo}/git/refs/heads/<branch>`). A
-   branch with no PR and no shared history: leave it and list it in your PR description.
+   The repo deletes a merged PR's branch itself. Sessions cannot delete branches (the
+   GitHub proxy refuses it), so a closed PR's branch, or a branch with no PR, stays: list
+   it once in your PR description for the owner to delete, and otherwise ignore it.
 4. Benchmark images are not in git. If a task needs them and `bench/out/set` is missing,
    run `bash bench/fetch_testset.sh` (downloads ~1.9 GB from Hugging Face, ~5 min).
 5. `npm install`, then `npm test` on `main`. If the install fails downloading the CUDA
