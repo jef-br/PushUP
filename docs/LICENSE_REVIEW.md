@@ -38,10 +38,9 @@ Claims that rest on the unreachable hosts are marked *not re-verified*.
 
 - Licence recorded in `models/LICENSES.md`: CC BY-NC-SA 4.0, author foolhardy, listed on OpenModelDB
   (*not re-verified: `openmodeldb.info` is not reachable*).
-- CC's legal code defines NonCommercial as "not primarily intended for or directed towards commercial advantage or
-  monetary compensation" (quoted from memory of the licence text; *not re-verified here*:
-  `creativecommons.org` and the GitHub copy of the legal code at the paths tried (404) were not reachable). CC's FAQ
-  on whether internal use at a company is NonCommercial could not be fetched, so it is **not quoted**.
+- **Not done:** CC's definition of NonCommercial and CC's FAQ on internal use at a company could not be fetched
+  (`creativecommons.org` does not resolve; the GitHub copy of the legal code, path tried, gave 404), so neither is
+  quoted. Nothing in this section is a quote of CC.
 - Reading: the workflow earns money, and PushUP's output is a step in it. That is plausibly "directed towards
   commercial advantage", and the only author statement found for the same licence (section 1) takes the strict side.
   The run could not find a source that says internal for-profit use is allowed.
