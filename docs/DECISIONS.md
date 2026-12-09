@@ -276,3 +276,10 @@ owner-written, so the limits of `docs/OVERNIGHT_RUN.md` section 5 on self-made t
   unfinished work may stay on a branch, and the next run picks it up first.
 - **Applied 2026-12-09:** PR #325 (no macOS CI job) and PR #349's BL127 note were folded into PR #289; PRs #19 (T1a)
   and #140 (GP1) were closed as superseded (D23); they share no history with `main`.
+
+## D25 — Licence research result (OD1, 2026-12-09)
+
+- UltraSharpV2-Lite is CC BY-NC-SA 4.0 and its author says commercial use is not allowed, so by the OD1 rule
+  (D11) **T8 stays `[blocked]`**. Remacri is unclear, leaning no; the owner is asked in `docs/OWNER_DECISIONS.md`
+  row 17. LSDIRCompactC3 (`fast`, the CPU default) fits. Evidence and the sources that could not be reached:
+  `docs/LICENSE_REVIEW.md`.

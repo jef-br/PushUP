@@ -22,10 +22,11 @@ The backlog for PushUP. Scheduled overnight runs pick work from here; see
 > This is a **seed** backlog derived from the README's "Known limits / next steps" plus the
 > infrastructure a continuable project needs. Re-prioritise freely; add detail as you learn.
 
-### [~] OD1 (2026-12-09, branch overnight/2026-12-09-OD1) — Licence research: can the owner use each model in a for-profit workflow? (research, no product code; owner-written 2026-11-28, D20)
+### [x] OD1 — Licence research: can the owner use each model in a for-profit workflow? (research, no product code; owner-written 2026-11-28, D20)
 - **Goal:** PushUP is never sold, but the owner uses it inside a workflow that earns money (D20). Find out, for each model, whether its licence allows that use. Owner instruction: use the deep-research skill (`anthropic-skills:deep-research`) when the session has it; otherwise research by hand with web search and fetch.
 - **Models:** (1) **4x-UltraSharpV2-Lite** (candidate for `high`, T8): who published the weights, under which licence, where it is stated; whether the third-party Hugging Face ONNX conversion may be used, or whether we must convert it ourselves (`tools/build_rrdb_onnx.py` or a new converter, model-builder subagent); (2) **4x_foolhardy_Remacri** (shipped `high`, CC BY-NC-SA 4.0): does "NonCommercial" cover internal use inside a for-profit workflow (CC's own definition and FAQ, quoted); (3) **4xLSDIRCompactC3** (shipped `fast`, CC BY 4.0): confirm, and confirm the LSDIR training data terms do not add limits on the weights.
 - **Accept:** (1) new `docs/LICENSE_REVIEW.md`: per model, the licence, the source links, the quoted lines that decide it, and a verdict in plain words: **fits**, **does not fit** or **unclear** (with what would settle it); a note that this is research, not legal advice; (2) decision rule, applied by this session (D11): Lite **fits** → set T8 to `[ ]` and record it on T8; otherwise T8 stays `[blocked]` with the reason; (3) if Remacri **does not fit** or is **unclear**, add a row to `docs/OWNER_DECISIONS.md` ("replace or remove Remacri as the `high` model") with the evidence; do **not** change `src/`, `models/` or `package.json` in this task; (4) `models/LICENSES.md` gets one line per model pointing to the review; (5) `npm test` passes.
+- **Done 2026-12-09 (PR #391, D25):** `docs/LICENSE_REVIEW.md`: Lite does not fit, Remacri unclear (leaning no), LSDIRCompactC3 fits. T8 stays blocked; owner row 17 added. `creativecommons.org` and `openmodeldb.info` were not reachable (not re-verified items are marked); allowing them would let a later run quote CC's FAQ and OpenModelDB.
 - **Notes:** if the research tools cannot reach the sources (network allowlist), mark this `[blocked]` and list the exact hosts needed. Owner's licence criterion, in their words: "free license. pushup won't be sold to anybody. i will use it as part of my workflow, i make money from that workflow".
 
 ### [ ] OD2 — Drop macOS: remove CoreML, the macOS CI job and the macOS docs (owner-written 2026-11-28, D19)
@@ -87,8 +88,8 @@ The backlog for PushUP. Scheduled overnight runs pick work from here; see
   reachable pair are listed with what was tried. If no vendor is reachable at all, mark `[blocked]` with that list.
 
 ### [blocked] T8 — Consider UltraSharpV2-Lite as the `high` model (owner decision)
-- **Blocked on OD1 (2026-11-28, D20):** the owner says go if the licence allows use in a for-profit
-  workflow. OD1 sets this to `[ ]` when its verdict for the Lite weights is "fits".
+- **Blocked (OD1 done 2026-12-09, D25):** Lite is CC BY-NC-SA 4.0 and does not fit the for-profit workflow
+  (`docs/LICENSE_REVIEW.md`). Stays blocked unless the author permits it.
 - **Decision rule (owner, 2026-12-09, D23):** switch `high` to UltraSharpV2-Lite if its perceptual quality is on
   par with Remacri or better: on `bench/out/sub20` at 400 and 800 px (`PUSHUP_QUALITY=high PUSHUP_DEVICE=cpu`),
   GMSD no more than 0.001 worse than Remacri at each size, and the texture comparison of `docs/TEXTURE.md` not
