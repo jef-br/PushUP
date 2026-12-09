@@ -264,3 +264,15 @@ owner-written, so the limits of `docs/OVERNIGHT_RUN.md` section 5 on self-made t
 - **Housekeeping:** finished tasks are moved out of `TASKS.md` to `docs/TASKS_DONE.md` (done on 2026-12-09 in PR #289).
 - **Note for later:** the Precision 5580 can ship with an NVIDIA GPU. If DirectML loads there, `auto` picks `high`, whose
   speed on that GPU is not measured against the 3 s target (D22).
+
+## D24 — `main` is the only branch that outlives a session (owner, 2026-12-09)
+
+- **Owner rule (2026-12-09):** "By the end of a session, all branches should fold into one single main branch. If that
+  is not the case the first thing a session should do is minimize the amount of branches by merging what can be merged."
+- **Why:** open PRs hid finished work from the runs, which read `main` (PR #289 held the owner's answers for 11 days).
+- **Decision:** every session, interactive or scheduled, merges its PR before it ends once tests and CI pass. Each run
+  starts by folding other branches in (`docs/OVERNIGHT_RUN.md` step 0.3): merge what is finished, carry blocker notes
+  into its own PR and close the rest. A PR that only changes `TASKS.md` needs no reviewer/adversary pass. Only
+  unfinished work may stay on a branch, and the next run picks it up first.
+- **Applied 2026-12-09:** PR #325 (no macOS CI job) and PR #349's BL127 note were folded into PR #289; PRs #19 (T1a)
+  and #140 (GP1) were closed as superseded (D23); they share no history with `main`.

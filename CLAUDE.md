@@ -83,6 +83,8 @@ runner, model builder, reviewer) are defined as subagents in `.claude/agents/`.
 - `npm test` must pass before you commit. Run the benchmark when a change can affect output
   quality, and record the numbers.
 - Never skip, disable, or weaken a test to go green.
+- **One branch at the end of a session: `main`.** Merge your PR once tests and CI pass. A
+  session that finds other branches first folds them in (`docs/OVERNIGHT_RUN.md` step 0.3).
 - Commit with a clear message, update `TASKS.md` (and `PROGRESS.md` + `docs/DECISIONS.md`
   when you made a decision), then push. Run details go in the PR description.
 - Don't guess on ambiguity or a blocked dependency — record the blocker on the task in `TASKS.md`
