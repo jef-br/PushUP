@@ -297,3 +297,13 @@ owner-written, so the limits of `docs/OVERNIGHT_RUN.md` section 5 on self-made t
 - Owner answer (D20 row 4): Node 20 has been end-of-life since April 2026, so `engines.node` is `>=22` (package.json and the
   lockfile root), the CI `test` matrix is 22 and 24, and the README says "Requires Node.js >= 22". The `sharp` minimum
   (20.9) is no longer the limit. Dependencies' own `engines` entries in the lockfile are unchanged.
+
+## D28 — Settings in a JSON config file; env vars kept for now (OD6a, 2026-12-10; step 1 of OD6, supersedes D9 once OD6 lands)
+
+- Owner row 5 (D20): one config file for every setting. OD6 was split because 64 test files and 25 bench scripts set
+  `PUSHUP_QUALITY` / `PUSHUP_DEVICE`. OD6a adds the file: `PUSHUP_CONFIG` path, else `pushup.config.json` in
+  `process.cwd()`, else defaults; keys `quality` and `device`; read on every call; errors are `RangeError` naming the file
+  and key (bad JSON, non-object, unknown key, bad value, unreadable file named by `PUSHUP_CONFIG`; a missing default file is
+  not an error). Validation of the whole file happens before the env override, so a bad file always errors.
+- Precedence while both exist: a non-empty env var wins for its key, so every existing test and bench script is unchanged.
+  This is temporary: OD6 removes the env vars. Bytes with no file and no variable are unchanged.

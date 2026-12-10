@@ -10,6 +10,7 @@ new block on Monday).
 
 ## 2026-W50 (Dec 7–13)
 
+- **Config file (step 1):** `quality` / `device` come from `PUSHUP_CONFIG` or `pushup.config.json`; the env vars stay as a temporary override until OD6 migrates tests and bench. — D28, task OD6a
 - **Node >= 22:** `engines`, README and the CI matrix (22, 24); Node 20 dropped. — D27, task OD5
 - **Factors below 1.0 rejected:** `upscale_factor < 1.0` throws `RangeError`; downscale and 1×1-floor behaviour removed. — D26, task OD4
 

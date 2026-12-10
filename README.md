@@ -105,10 +105,25 @@ of type `PushupWarning`, shown once and only on the GPU path:
 They go through Node's warning channel: listen with `process.on('warning', (w) => { if (w.name === 'PushupWarning') ... })`,
 or silence them with `node --no-warnings`. `PUSHUP_DEVICE=cpu` never produces them.
 
-Override with environment variables, read on every call:
+Settings live in one JSON file, read on every call (a change applies to the next call, no restart).
+PushUP reads the file named in `PUSHUP_CONFIG`, else `pushup.config.json` in the working directory,
+else uses the defaults. Keys: `quality` (`auto`, `fast`, `high`) and `device` (`auto`, `cpu`, `gpu`);
+a missing key means `auto`. Example `pushup.config.json`:
+
+```json
+{ "quality": "fast", "device": "cpu" }
+```
+
+Bad JSON, an unknown key or a bad value throws a `RangeError` that names the file and the key.
+(Transition, OD6: until the tests and bench scripts move over, the variables below still work and win over the
+file for their key; they will be removed.)
+
+Environment variables:
+
 
 | Variable | Values | Default | Read by |
 |---|---|---|---|
+| `PUSHUP_CONFIG` | path of the JSON settings file (see above) | `pushup.config.json` in the working directory | `src/index.js` (every call) |
 | `PUSHUP_QUALITY` | `auto` (high on GPU, fast on CPU), `fast`, `high` | `auto` | `src/index.js` (every call); the `bench/` scripts only set them for the model they start |
 | `PUSHUP_DEVICE` | `auto`, `cpu`, `gpu` (falls back to CPU with a warning) | `auto` | `src/index.js` (every call); the `bench/` scripts only set them for the model they start |
 | `PUSHUP_SMOKE_NPM_ARGS` | extra arguments for the `npm install` of the tarball, e.g. `--onnxruntime-node-install-cuda=skip` | none | `scripts/pack-smoke.sh` and the CI `pack-smoke` job (not used at runtime) |
