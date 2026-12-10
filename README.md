@@ -85,7 +85,6 @@ GPU support (whatever onnxruntime-node ships for the platform):
 |---|---|---|
 | Windows x64/arm64 | DirectML | Any DirectX 12 GPU (NVIDIA, AMD, Intel) |
 | Linux x64 | CUDA | NVIDIA GPU + CUDA 13 runtime libraries (cuBLAS, cuDNN) |
-| macOS arm64 | CoreML | Apple silicon |
 
 If the GPU can't load the model, or fails while running, PushUP falls back to the CPU
 (and to `fast` mode in auto) and keeps going. It never fails just because there is no
@@ -359,7 +358,7 @@ node bench/worker.js                  # cost of running `upscale` in a worker_th
 
 - `PUSHUP_SLOW_TESTS=1 npm test` also runs the tests that are skipped by default because they are slow on a CPU (today: the `high` case of `bench/arena.js`, about 50 s, `bench/memory-breakdown.js`, about 15 s, and `bench/colors.js`, about 25 s). Only the value `1` turns it on. Run them with `npm run test:slow` (Linux/macOS shell syntax): it sets the variable and runs the test files one at a time, because in parallel the `high` case shares the CPU with the other files and runs into its own 120 s cap (236 s in the parallel run, 52 s one at a time, 4 vCPU). GitHub runs `npm run test:slow` weekly and on demand (`.github/workflows/slow-tests.yml`, Actions tab, "Run workflow"); `ci.yml` does not run them.
 - `npm install --onnxruntime-node-install-cuda=skip` skips the CUDA libraries download
-  (Linux x64 only; Windows and macOS don't download them). Use it where that download is
+  (Linux x64 only; Windows doesn't download them). Use it where that download is
   blocked or not wanted; PushUP then runs on the CPU there (see "Quality modes and GPU").
 - `bench/cold.js` measures `high` mode too unless given the modes option shown above (`high`
   takes minutes on a CPU).

@@ -1,7 +1,7 @@
 'use strict';
 // R5: device-fallback branches not covered by device.test.js. No real GPU: the GPU session is
-// a stub (as in device.test.js), so these run wherever _gpuProviders() is non-empty (win32,
-// linux x64, darwin arm64 — CI and the cloud sandbox are linux x64).
+// a stub (as in device.test.js), so these run wherever _gpuProviders() is non-empty (win32
+// and linux x64 — CI and the cloud sandbox are linux x64).
 const test = require('node:test');
 const assert = require('node:assert');
 const ort = require('onnxruntime-node');

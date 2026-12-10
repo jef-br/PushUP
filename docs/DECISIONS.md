@@ -276,3 +276,10 @@ owner-written, so the limits of `docs/OVERNIGHT_RUN.md` section 5 on self-made t
   unfinished work may stay on a branch, and the next run picks it up first.
 - **Applied 2026-12-09:** PR #325 (no macOS CI job) and PR #349's BL127 note were folded into PR #289; PRs #19 (T1a)
   and #140 (GP1) were closed as superseded (D23); they share no history with `main`.
+
+## D25 — macOS code and docs removed (OD2, 2026-12-09)
+
+- Following D19 (macOS not supported): `gpuProviders` returns `[]` for `darwin` (no CoreML attempt), the README GPU
+  table and `CLAUDE.md` provider list lose CoreML, and owner row 15 is gone. The macOS CI job and its `cpu` pin were
+  already removed; `test/ci-os.test.js` now checks `test-os` runs Windows only. D17's macOS half is superseded.
+  Linux (CUDA) is untouched here; OD8 handles it (D23).
