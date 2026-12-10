@@ -307,3 +307,10 @@ owner-written, so the limits of `docs/OVERNIGHT_RUN.md` section 5 on self-made t
   not an error). Validation of the whole file happens before the env override, so a bad file always errors.
 - Precedence while both exist: a non-empty env var wins for its key, so every existing test and bench script is unchanged.
   This is temporary: OD6 removes the env vars. Bytes with no file and no variable are unchanged.
+
+## D29 — Colour noise is documented, not fixed; row 13's evidence moves to COLOR.md (OD7, 2026-12-10)
+
+- Owner answer (D20 row 13): leave the pipeline as it is and document the limit. README "Known limits" has the entry (`fast`
+  16.3 % against 0.2 % for Lanczos on neutral backdrops at 400 px, `high` 50.4 %, white 255 → about (254, 254, 255)).
+  Owner row 13 is removed; its evidence paragraph is now `docs/COLOR.md` "Findings summary", and
+  `test/owner-decisions-numbers.test.js` checks it (all earlier figure checks kept) plus the README entry's figures against the same tables.
