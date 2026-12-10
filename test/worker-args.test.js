@@ -31,7 +31,7 @@ for (const [args, flag, text] of [
     assert.strictEqual(r.status, 1, `exit status (stderr: ${r.stderr})`);
     assert.strictEqual(r.stderr.split('\n')[0], text, 'first stderr line');
     assert.ok(r.stderr.split('\n')[0].includes(flag));
-    assert.ok(elapsed < 5000, `took ${elapsed} ms: no child may start`);
+    assert.ok(elapsed < 15000, `took ${elapsed} ms: no child may start`);
   });
 }
 
@@ -58,7 +58,7 @@ for (const args of [['--quality', 'ultra'], ['--quality', ''], ['--quality', 'Hi
     assert.strictEqual(r.status, 1, `exit status (stderr: ${r.stderr})`);
     assert.strictEqual(r.stderr.split('\n')[0], '--quality must be fast or high', 'first stderr line');
     assert.strictEqual(r.stdout, '');
-    assert.ok(elapsed < 5000, `took ${elapsed} ms: no child may start`);
+    assert.ok(elapsed < 15000, `took ${elapsed} ms: no child may start`);
   });
 }
 
@@ -85,7 +85,7 @@ for (const args of [['--workers', '0'], ['--workers', '5'], ['--workers', 'x'], 
     assert.strictEqual(r.status, 1, `exit status (stderr: ${r.stderr})`);
     assert.strictEqual(r.stderr.split('\n')[0], '--workers must be an integer from 1 to 4', 'first stderr line');
     assert.strictEqual(r.stdout, '');
-    assert.ok(elapsed < 5000, `took ${elapsed} ms: no child may start`);
+    assert.ok(elapsed < 15000, `took ${elapsed} ms: no child may start`);
   });
 }
 

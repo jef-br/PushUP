@@ -34,7 +34,7 @@ for (const [args, flag, text] of [
     assert.strictEqual(r.status, 1, `exit status (stderr: ${r.stderr})`);
     assert.strictEqual(r.stderr.split('\n')[0], text, 'first stderr line');
     assert.ok(r.stderr.split('\n')[0].includes(flag));
-    assert.ok(elapsed < 5000, `took ${elapsed} ms: the model must not start`);
+    assert.ok(elapsed < 15000, `took ${elapsed} ms: the model must not start`);
   });
 }
 

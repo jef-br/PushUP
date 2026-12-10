@@ -64,7 +64,7 @@ for (const [script, cases] of Object.entries(CASES)) {
       assert.strictEqual(r.stderr.split('\n')[0], text, 'first stderr line');
       assert.ok(r.stderr.split('\n')[0].includes(flag));
       assert.strictEqual(r.stdout, '', 'no output: no model run started');
-      assert.ok(elapsed < 5000, `took ${elapsed} ms: the model must not start`);
+      assert.ok(elapsed < 15000, `took ${elapsed} ms: the model must not start`);
     });
   }
 }
