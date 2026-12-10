@@ -284,6 +284,12 @@ case, so the model always gets the full-size input.
 
 ## Known limits / next steps
 
+- **Colour noise on neutral and white backdrops:** `fast` adds faint colour noise on flat grey or neutral backdrops
+  (on 12 of 20 real photos, 16.3 % of pixels in such regions (`fast`) have a channel spread of 3 or more at 400 px, against 0.2 % for
+  plain Lanczos; `high` 50.4 %), a smaller excess on flat coloured backdrops, and turns a pure white 255 backdrop into about
+  (254, 254, 255). No fix ships: the grey-preserving step that was tried passes the quality gate at 400 px but fails it at 800 px,
+  and a larger Lanczos mix fails it at both sizes. Figures and the tests behind them: [docs/COLOR.md](docs/COLOR.md).
+
 - **Speed:** time grows with the number of input pixels. `fast` mode on CPU takes
   about 0.44 s for a 400×300 image and 1.85 s for 800×600 (median, 4 vCPU cloud
   container; [docs/PERF.md](docs/PERF.md#results-median-ms)). `high` mode on CPU is

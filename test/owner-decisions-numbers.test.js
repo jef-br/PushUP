@@ -130,8 +130,10 @@ function figureProblems(row, doc) {
   return problems;
 }
 
-const row13 = read('docs', 'OWNER_DECISIONS.md').split('\n').find((l) => l.startsWith('| 13 '));
+// OD7: row 13 of OWNER_DECISIONS.md was removed; its evidence paragraph now lives in docs/COLOR.md ("Findings summary").
+// The variable keeps the name `row13` and the messages keep saying "row 13" because the figure checks below are unchanged.
 const colorDoc = read('docs', 'COLOR.md');
+const row13 = colorDoc.split('\n').find((l) => l.startsWith('**Findings summary:** '));
 
 test('every figure row 13 of docs/OWNER_DECISIONS.md quotes from docs/COLOR.md matches its table cell', () => {
   assert.ok(row13, 'row 13 missing');
@@ -564,4 +566,34 @@ test('the `high` and `fast` white-backdrop shares in row 13 match the BL106 sect
 test('a changed BL106 figure in row 13 or in the table is reported (BL106)', () => {
   assert.deepStrictEqual(highWhiteProblems(row13.replace('(100.00% exactly 255 against', '(99.00% exactly 255 against'), colorDoc), ['high share: row 13 says 99.00, table gives 100.00']);
   assert.deepStrictEqual(highWhiteProblems(row13, colorDoc.replace('| 400 px | `fast` | 6 | 1465319 | 0.00 |', '| 400 px | `fast` | 6 | 1465319 | 0.50 |')), ['fast share: row 13 says 0.00, table gives 0.50']);
+});
+
+// OD7: the README "Known limits" entry on colour noise quotes figures; they equal the COLOR.md tables.
+function readmeEntryProblems(readme, doc) {
+  const at = readme.indexOf('- **Colour noise on neutral and white backdrops:**');
+  if (at < 0) return ['README has no "Colour noise on neutral and white backdrops" entry'];
+  const end = readme.slice(at + 3).search(/\n- \*\*/);
+  const entry = end < 0 ? readme.slice(at) : readme.slice(at, at + 3 + end);
+  const problems = [];
+  const s46 = rowsOf(section(doc, '## Neutral backdrops on real photos (BL46'));
+  const f46 = find(s46, (r) => r[0] === '`fast`', 'BL46 fast'), l46 = find(s46, (r) => r[0] === 'Lanczos', 'BL46 Lanczos');
+  const h49 = find(rowsOf(section(doc, '### `high` mode on CPU (BL49')), (r) => r[0] === '`high`', 'BL49 high');
+  const want = [['`fast` share', r1(Number(f46[4]))], ['Lanczos share', r1(Number(l46[4]))], ['`high` share', r1(Number(h49[3]))]];
+  const m = /(\d+\.\d) % of pixels[^()]*\(`fast`\)[^]*?against (\d+\.\d) % for\s+(?:plain\s+)?Lanczos[^]*?`high` (\d+\.\d) %/.exec(entry);
+  if (!m) return ['README entry no longer has the "N % ... (`fast`) ... against N % for Lanczos ... `high` N %" sentence'];
+  [m[1], m[2], m[3]].forEach((q, i) => { if (Number(q) !== want[i][1]) problems.push(`${want[i][0]}: README says ${q}, docs/COLOR.md gives ${want[i][1]}`); });
+  if (!entry.includes('(254, 254, 255)')) problems.push('README entry does not name the white shift (254, 254, 255)');
+  if (!entry.includes('docs/COLOR.md')) problems.push('README entry does not link docs/COLOR.md');
+  return problems;
+}
+
+test('the README colour-noise entry quotes figures that match docs/COLOR.md (OD7)', () => {
+  assert.deepStrictEqual(readmeEntryProblems(read('README.md'), colorDoc), []);
+});
+
+test('a changed figure in the README colour-noise entry is reported (OD7)', () => {
+  const readme = read('README.md');
+  assert.ok(readme.includes('16.3 % of pixels'), 'fixture: README quotes 16.3 %');
+  assert.deepStrictEqual(readmeEntryProblems(readme.replace('16.3 % of pixels', '16.9 % of pixels'), colorDoc), ['`fast` share: README says 16.9, docs/COLOR.md gives 16.3']);
+  assert.deepStrictEqual(readmeEntryProblems('no entry', colorDoc), ['README has no "Colour noise on neutral and white backdrops" entry']);
 });
