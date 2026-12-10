@@ -31,7 +31,7 @@ const idsOf = (text) => [...new Set(text.match(/\b[A-Z]{1,4}\d+[a-z]?\b/g) || []
 const ALLOWED_DONE_IN_DECISION = new Map();
 
 test('OWNER_DECISIONS.md has a table with four non-empty cells per row', () => {
-  assert.ok(rows.length >= 5, `expected at least 5 rows, found ${rows.length}`);
+  assert.ok(rows.length >= 9, `expected at least 9 rows, found ${rows.length}`);
   for (const r of rows) {
     assert.strictEqual(r.cells.length, 4, `row does not have 4 cells: ${r.line.slice(0, 80)}`);
     r.cells.forEach((c, i) => assert.ok(c.length > 0, `empty cell ${i + 1} in row ${r.cells[0]}`));
