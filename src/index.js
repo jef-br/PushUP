@@ -232,8 +232,8 @@ function resizeRaw(data, width, height, outW, outH) {
  * @param {Uint8Array|Buffer|number[]} arr  RGB bytes, row by row.
  * @param {number} stride  Bytes per row: width * 3, plus 0-2 padding bytes
  *   (width is read as floor(stride / 3), so 3+ padding bytes would look like pixels).
- * @param {number} [upscale_factor=1.0]  Output largest side =
- *   min(round(input largest side * factor), 1000). 1.0 keeps the size but
+ * @param {number} [upscale_factor=1.0]  Must be >= 1.0, else RangeError.
+ *   Output largest side = min(round(input largest side * factor), 1000). 1.0 keeps the size but
  *   still runs the model (cleans compression artifacts, sharpens edges).
  * @returns {Promise<[Buffer, number]>}  [arr_out, stride_out], tightly packed RGB.
  */
@@ -256,8 +256,8 @@ async function run(
   if (Array.isArray(arr)) arr = Uint8Array.from(arr);
   else if (arr instanceof Uint8Array) arr = new Uint8Array(arr);
   else throw new TypeError('arr must be a byte array');
-  if (typeof upscale_factor !== 'number' || !Number.isFinite(upscale_factor) || upscale_factor <= 0) {
-    throw new RangeError('upscale_factor must be a number > 0');
+  if (typeof upscale_factor !== 'number' || !Number.isFinite(upscale_factor) || upscale_factor < 1) {
+    throw new RangeError(`upscale_factor must be a number >= 1, got ${String(upscale_factor)}`);
   }
 
   const { width, height, rowBytes } = readDims(arr, stride);
@@ -266,7 +266,7 @@ async function run(
     throw new RangeError(`largest input side must be ${MIN_INPUT}-${MAX_INPUT}px, got ${longest}px`);
   }
 
-  const target = Math.max(1, Math.min(Math.round(longest * upscale_factor), MAX_OUTPUT));
+  const target = Math.min(Math.round(longest * upscale_factor), MAX_OUTPUT);
   const outW = Math.max(1, Math.round((width * target) / longest));
   const outH = Math.max(1, Math.round((height * target) / longest));
 

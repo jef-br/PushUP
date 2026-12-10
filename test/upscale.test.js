@@ -111,8 +111,12 @@ test('output cap: largest side never exceeds 1000px', async () => {
   assert.deepStrictEqual(await outSize(400, 600, 1.5), [600, 900]); // under the cap, untouched
 });
 
-test('upscale_factor below 1 downsizes: min(round(largest * factor), 1000)', async () => {
-  assert.deepStrictEqual(await outSize(800, 600, 0.5), [400, 300]);
+test('upscale_factor below 1.0 is rejected (OD4); 1.0 keeps the size', async () => {
+  const { arr, stride } = makeImage(400, 300);
+  for (const f of [0.999, 0.5, 0.001, Number.MIN_VALUE]) {
+    await assert.rejects(upscale(arr, stride, f), (e) => e instanceof RangeError && e.message.includes(String(f)) && e.message.includes('>= 1'), String(f));
+  }
+  assert.deepStrictEqual(await outSize(800, 600, 1.0), [800, 600]);
 });
 
 test('invalid upscale_factor values are rejected', async () => {

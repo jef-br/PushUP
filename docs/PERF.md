@@ -771,56 +771,54 @@ runner can be much slower than this table; the 5x rule is a minimum, not a promi
 
 ## Test suite time (BL6)
 
-Where the time of `npm test` goes (refreshed by BL117). Measured 2026-12-03 with `node scripts/test-times.js`, 4 vCPU, no `PUSHUP_DEVICE` / `PUSHUP_QUALITY` set (see below): each of the 123 files runs alone in its own `node --test` process, one at a time, one run per file (the first measurement, BL6, was made by hand on 2026-11-19 with 458 tests and 172 s). A file's time includes starting Node and loading the model session. The shares are of the sum of the files, 359.9 s; `npm test` (all files together, 745 tests, 8 skipped) took about 265 s the same day on the same machine, so running the files together was slower than one by one here (each model call already uses all cores, so files running at the same time slow each other down), not faster.
+Where the time of `npm test` goes (refreshed by BL117). Measured 2026-12-03 with `node scripts/test-times.js`, 4 vCPU, no `PUSHUP_DEVICE` / `PUSHUP_QUALITY` set (see below): each of the 123 files runs alone in its own `node --test` process, one at a time, one run per file (the first measurement, BL6, was made by hand on 2026-11-19 with 458 tests and 172 s). A file's time includes starting Node and loading the model session. The shares are of the sum of the files, 352.0 s; `npm test` (all files together, 745 tests, 8 skipped) took about 265 s the same day on the same machine, so running the files together was slower than one by one here (each model call already uses all cores, so files running at the same time slow each other down), not faster.
 
 | Test file | Seconds | Share |
 | --- | ---: | ---: |
-| `input-high.test.js` | 36.0 | 10.0% |
-| `determinism-high.test.js` | 24.6 | 6.8% |
-| `bench-run-grey-step.test.js` | 24.5 | 6.8% |
-| `device.test.js` | 15.2 | 4.2% |
-| `bench-run-white-quality.test.js` | 13.8 | 3.8% |
+| `input-high.test.js` | 36.0 | 10.2% |
+| `determinism-high.test.js` | 24.6 | 7.0% |
+| `bench-run-grey-step.test.js` | 24.5 | 7.0% |
+| `device.test.js` | 15.2 | 4.3% |
+| `bench-run-white-quality.test.js` | 13.8 | 3.9% |
 | `upscale.test.js` | 13.5 | 3.8% |
-| `bench-run-pad.test.js` | 13.2 | 3.7% |
-| `bench-run-white-snap.test.js` | 11.8 | 3.3% |
+| `bench-run-pad.test.js` | 13.2 | 3.8% |
+| `bench-run-white-snap.test.js` | 11.8 | 3.4% |
 | `aspect.test.js` | 11.7 | 3.3% |
 | `length-high.test.js` | 9.3 | 2.6% |
 | `bench-run-thin-real.test.js` | 8.6 | 2.4% |
-| `device-fallback.test.js` | 7.3 | 2.0% |
-| `queue-high.test.js` | 7.0 | 1.9% |
+| `device-fallback.test.js` | 7.3 | 2.1% |
+| `queue-high.test.js` | 7.0 | 2.0% |
 | `bench-run-arena-eventloop-worker.test.js` | 6.4 | 1.8% |
 | `bench-run-neutral-real.test.js` | 5.8 | 1.6% |
 | `unhandled-high.test.js` | 5.7 | 1.6% |
 | `convert.test.js` | 5.3 | 1.5% |
-| `bench-run-profile-threads.test.js` | 5.2 | 1.4% |
+| `bench-run-profile-threads.test.js` | 5.2 | 1.5% |
 | `install-path.test.js` | 5.1 | 1.4% |
 | `bench-json.test.js` | 5.0 | 1.4% |
 | `package.test.js` | 4.9 | 1.4% |
 | `determinism.test.js` | 4.5 | 1.3% |
 | `bench-run-chroma-real.test.js` | 4.5 | 1.3% |
 | `extremes.test.js` | 4.2 | 1.2% |
-| `tiny-factor-high.test.js` | 4.2 | 1.2% |
 | `bench-run-memory.test.js` | 3.8 | 1.1% |
-| `exit-high.test.js` | 3.7 | 1.0% |
+| `exit-high.test.js` | 3.7 | 1.1% |
 | `pack-run.test.js` | 3.6 | 1.0% |
-| `downscale.test.js` | 3.5 | 1.0% |
 | `bench-run-throughput-cold.test.js` | 3.3 | 0.9% |
 | `queue.test.js` | 3.2 | 0.9% |
 | `input.test.js` | 3.2 | 0.9% |
 | `colors-real-args.test.js` | 3.2 | 0.9% |
 | `output-ownership.test.js` | 3.1 | 0.9% |
-| `quiet-high.test.js` | 3.0 | 0.8% |
-| `bench-args.test.js` | 3.0 | 0.8% |
-| `bench-run-greyscale-real.test.js` | 3.0 | 0.8% |
+| `quiet-high.test.js` | 3.0 | 0.9% |
+| `bench-args.test.js` | 3.0 | 0.9% |
+| `bench-run-greyscale-real.test.js` | 3.0 | 0.9% |
 | `size-rule-high.test.js` | 2.8 | 0.8% |
 | `aspect-high.test.js` | 2.8 | 0.8% |
 | `edges-border.test.js` | 2.7 | 0.8% |
 | `input-reuse.test.js` | 2.5 | 0.7% |
 | `tiling.test.js` | 2.4 | 0.7% |
 | `bench-run-jpeg.test.js` | 2.4 | 0.7% |
-| `padding-high.test.js` | 2.3 | 0.6% |
-| `batch-reject-high.test.js` | 2.3 | 0.6% |
-| `arr-types-high.test.js` | 2.3 | 0.6% |
+| `padding-high.test.js` | 2.3 | 0.7% |
+| `batch-reject-high.test.js` | 2.3 | 0.7% |
+| `arr-types-high.test.js` | 2.3 | 0.7% |
 | `ownership-high.test.js` | 2.2 | 0.6% |
 | `threads-profile-args.test.js` | 2.1 | 0.6% |
 | `bench-run-neutral.test.js` | 2.1 | 0.6% |
@@ -866,7 +864,6 @@ Where the time of `npm test` goes (refreshed by BL117). Measured 2026-12-03 with
 | `queue-args.test.js` | 0.3 | 0.1% |
 | `session-retry.test.js` | 0.3 | 0.1% |
 | `env-per-call.test.js` | 0.2 | 0.1% |
-| `tiny-factor.test.js` | 0.2 | 0.1% |
 | `readme-usage-examples.test.js` | 0.2 | 0.1% |
 | `models.test.js` | 0.2 | 0.1% |
 | `readme-errors.test.js` | 0.2 | 0.1% |
@@ -913,7 +910,7 @@ Where the time of `npm test` goes (refreshed by BL117). Measured 2026-12-03 with
 | `node-versions.test.js` | 0.1 | 0.0% |
 | `bench-method.test.js` | 0.1 | 0.0% |
 | `white-direction.test.js` | 0.1 | 0.0% |
-| **Total** | **359.9** | |
+| **Total** | **352.0** | |
 
 `input-high.test.js` (BL143, 36.0 s), `determinism-high.test.js` (BL144, 24.6 s) and `size-rule-high.test.js` (BL145, 2.8 s) and `padding-high.test.js` (BL146, 2.3 s) and `aspect-high.test.js` (BL147, 2.8 s) and `batch-reject-high.test.js` (BL148, 2.3 s) and `ownership-high.test.js` (BL149, 2.2 s) and `extremes-high.test.js` (BL150, 1.8 s) and `arr-types-high.test.js` (BL151, 2.3 s) and `tiny-factor-high.test.js` (BL152, 4.2 s) and `length-high.test.js` (BL153, 9.3 s) and `exit-high.test.js` (BL154, 3.7 s) and `queue-high.test.js` (BL155, 7.0 s) and `unhandled-high.test.js` (BL156, 5.7 s) and `quiet-high.test.js` (BL157, 3.0 s) were added on 2026-12-06, 2026-12-07, 2026-12-08 and 2026-12-09 and timed alone with `node --test`, not with `scripts/test-times.js`; the rest of the table is the 2026-12-03 measurement. Without them, the five slowest files take 80.2 s of 249.9 s (32%); the other 117 files take the rest, most of them under 2 s. Why each of the five is slow (read from the files):
 

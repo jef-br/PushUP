@@ -8,6 +8,10 @@ new block on Monday).
 
 ---
 
+## 2026-W50 (Dec 7–13)
+
+- **Factors below 1.0 rejected:** `upscale_factor < 1.0` throws `RangeError`; downscale and 1×1-floor behaviour removed. — D26, task OD4
+
 ## 2026-W49 (Nov 30–Dec 6)
 
 - **Input copy:** `upscale` copies the caller's array once when the call starts, so the caller may reuse it at once; output bytes unchanged, +2–7 MB peak RSS at 800 px. — D18, `docs/DECISIONS.md`

@@ -283,3 +283,11 @@ owner-written, so the limits of `docs/OVERNIGHT_RUN.md` section 5 on self-made t
   table and `CLAUDE.md` provider list lose CoreML, and owner row 15 is gone. The macOS CI job and its `cpu` pin were
   already removed; `test/ci-os.test.js` now checks `test-os` runs Windows only. D17's macOS half is superseded.
   Linux (CUDA) is untouched here; OD8 handles it (D23).
+
+## D26 — `upscale_factor` below 1.0 is rejected (OD4, 2026-12-10)
+
+- Owner row 7 / D20: factors below 1.0 throw `RangeError` ("upscale_factor must be a number >= 1, got X"). This removes the
+  downscale path (BK5) and the 1 px floor (R14): `test/downscale.test.js`, `test/tiny-factor.test.js` and
+  `test/tiny-factor-high.test.js` are deleted, the `Math.max(1, ...)` floor on the target is gone (the target is now at
+  least 400), and the aspect test's 0.4 case became a 1 px side at factor 1. Factors >= 1 are unchanged. Contract row
+  in `CLAUDE.md` and the README reworded as the owner dictated. (OD1's PR #391 also used D25; it renumbers on merge.)
