@@ -57,16 +57,13 @@ input.
 - `test/upscale.test.js`: "default factor 1.0 keeps the size"
 - `test/upscale.test.js`: "factor scales the input, capped at 1000px"
 - `test/upscale.test.js`: "output cap: largest side never exceeds 1000px"
-- `test/upscale.test.js`: "upscale_factor below 1 downsizes: min(round(largest * factor), 1000)"
+- `test/upscale.test.js`: "upscale_factor below 1.0 is rejected (OD4); 1.0 keeps the size"
 - `test/upscale.test.js`: "invalid upscale_factor values are rejected"
 - `test/readme-errors.test.js`: "every row of the README Errors list rejects with the documented error class"
 - `test/aspect.test.js`: "literal expected shapes for thin inputs (guards the formula in this file)"
 - `test/batch-reject.test.js`: "a call with upscale_factor 0 (RangeError) in the middle of a batch rejects alone"
-- `test/tiny-factor.test.js`: "a factor that rounds the largest side to 0 or 1 gives a 1x1 image with a consistent stride"
 
-Also covered by `test/downscale.test.js` (generated names, not checked): at factors below 1 the
-output has the formula's size and its content matches a plain Lanczos downscale, not shifted by
-1 px.
+Factors below 1.0 are rejected (OD4, D26); the earlier downscale tests (`downscale.test.js`, `tiny-factor*.test.js`) were removed with that behaviour.
 
 ## Output — `[arr_out, stride_out]`, tightly packed RGB, `stride_out = out_width * 3`
 

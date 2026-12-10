@@ -22,7 +22,7 @@ const [arr_out, stride_out] = await upscale(arr, stride, 1.5);
 | --- | --- |
 | Input | 8-bit RGB. Largest side 400–800 px, else `RangeError`. |
 | `stride` | Bytes per row = `width * 3` (+0–2 padding). Width = `floor(stride / 3)`. |
-| `upscale_factor` | Default `1.0`. Output largest side = `min(round(input_largest * factor), 1000)`. |
+| `upscale_factor` | Default `1.0`, must be `>= 1.0`, else `RangeError`. Output largest side = `min(round(input_largest * factor), 1000)`. |
 | Output | `[arr_out, stride_out]`, tightly packed RGB, `stride_out = out_width * 3`. |
 
 Calls are async and run one at a time (each uses all CPU cores); inference blocks the Node.js event loop for most of each call (`docs/PERF.md` EL1).

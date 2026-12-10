@@ -30,9 +30,10 @@ const TRIGGERS = [
     () => upscale({ length: 3 }, W * 3),
     () => upscale(new Float32Array(W * H * 3), W * 3),
   ] },
-  { match: /`upscale_factor` is not a finite number/, message: /upscale_factor must be a number > 0/, calls: [
+  { match: /`upscale_factor` is not a finite number/, message: /upscale_factor must be a number >= 1/, calls: [
     () => upscale(valid(), W * 3, 0),
     () => upscale(valid(), W * 3, -1),
+    () => upscale(valid(), W * 3, 0.999),
     () => upscale(valid(), W * 3, NaN),
     () => upscale(valid(), W * 3, Infinity),
     () => upscale(valid(), W * 3, '1.5'),

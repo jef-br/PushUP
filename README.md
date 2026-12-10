@@ -27,7 +27,7 @@ const [arr_out, stride_out] = await upscale(arr, stride, 1.5);
 |---|---|
 | Input | 8-bit RGB. Largest side must be 400-800 px, otherwise `RangeError`. |
 | `stride` | Bytes per row: `width * 3`, plus 0-2 padding bytes. Width is read as `floor(stride / 3)`. |
-| `upscale_factor` | Default `1.0`. Output largest side = `min(round(input largest side * factor), 1000)`. |
+| `upscale_factor` | Default `1.0`, must be `>= 1.0`, else `RangeError`. Output largest side = `min(round(input largest side * factor), 1000)`. |
 | Output | `[arr_out, stride_out]`: tightly packed RGB, `stride_out = out_width * 3`. |
 
 Examples: 800 px at 1.5 gives 1000 px (1200, capped); 400 px at 2.5 gives
@@ -58,7 +58,7 @@ about 200 ms more on the first call, and about 40 MB more memory at 800×600 (no
 | Trigger | Rejects with |
 |---|---|
 | `arr` is not a byte array (`Uint8Array`, `Buffer`) or a plain `Array` (an `Array` is not checked: its values are converted to bytes as by `Uint8Array.from`) | `TypeError` |
-| `upscale_factor` is not a finite number > 0 | `RangeError` |
+| `upscale_factor` is not a finite number >= 1.0 | `RangeError` |
 | `stride` is not an integer >= 3 | `TypeError` |
 | `arr` is shorter than one row (`width * 3` bytes) | `RangeError` |
 | Largest side outside 400-800 px | `RangeError` |
