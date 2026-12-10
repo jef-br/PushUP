@@ -74,7 +74,8 @@ The backlog for PushUP. Scheduled overnight runs pick work from here; see
 - **Goal:** owner: leave the pipeline as it is, document the limit, pick it up when useful.
 - **Accept:** (1) README "Known limits" gets a short entry: `fast` adds faint colour noise on flat grey/neutral backdrops (share of pixels with channel spread >= 3: 16.3 % against 0.2 % for Lanczos at 400 px; `high` 50.4 %), on flat coloured backdrops, and turns pure white 255 into about (254, 254, 255); link `docs/COLOR.md`; say no fix ships and why (the tested grey step fails the quality gate at 800 px); (2) row 13 of `docs/OWNER_DECISIONS.md` is removed, and `test/owner-decisions-numbers.test.js` is re-targeted so it checks the README entry's figures against `docs/COLOR.md` (keep the check; do not delete it); (3) `npm test` passes.
 
-### [ ] OD8 — Linux is build-and-test only: remove the Linux CUDA attempt (owner-written 2026-12-09, D23)
+### [x] OD8 — Linux is build-and-test only: remove the Linux CUDA attempt (owner-written 2026-12-09, D23)
+- **Done 2026-12-10 (PR #400, D30):** `gpuProviders` is `['dml']` on Windows, `[]` elsewhere; `.npmrc` skips the CUDA download; stub tests use `_setPlatform('win32')`; new `test/linux-quiet.test.js`; README and `CLAUDE.md` updated; owner row 10 removed.
 - **Goal:** the owner ruled (D23) that this cloud sandbox (Linux) is the only place PushUP is developed, and that it
   is deployed only on Windows: first a Dell Precision 5580 laptop, then GPU-less Windows servers; GPUs are added
   once it is proven to work. The CUDA provider on Linux x64 serves no target and makes `auto` print a red

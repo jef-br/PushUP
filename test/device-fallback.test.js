@@ -1,11 +1,11 @@
 'use strict';
 // R5: device-fallback branches not covered by device.test.js. No real GPU: the GPU session is
-// a stub (as in device.test.js), so these run wherever _gpuProviders() is non-empty (win32
-// and linux x64 — CI and the cloud sandbox are linux x64).
+// a stub (as in device.test.js), with `_setPlatform('win32')` so the DirectML branch runs on any OS
+// (OD8: Linux itself has no GPU provider).
 const test = require('node:test');
 const assert = require('node:assert');
 const ort = require('onnxruntime-node');
-const { _run, _reset, _MODES } = require('../src');
+const { _run, _reset, _setPlatform, _MODES } = require('../src');
 
 // Small image keeps the tiled Remacri runs cheap on CPU: largest side 400, short side 12.
 const W = 400, H = 12;
@@ -22,11 +22,13 @@ function withEnv(vars, fn) {
     const saved = {};
     for (const k of Object.keys(vars)) { saved[k] = process.env[k]; process.env[k] = vars[k]; }
     _reset();
+    _setPlatform('win32'); // stubbed DirectML attempt (OD8: Linux has no GPU provider)
     try { await fn(); } finally {
       for (const k of Object.keys(vars)) {
         if (saved[k] === undefined) delete process.env[k]; else process.env[k] = saved[k];
       }
       _reset();
+      _setPlatform(null);
     }
   };
 }

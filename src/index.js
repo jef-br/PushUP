@@ -40,9 +40,10 @@ const MODES = {
 };
 
 // GPU execution providers that onnxruntime-node ships per platform.
-function gpuProviders(platform = process.platform, arch = process.arch) {
+// Linux is build-and-test only (D23, OD8): no GPU attempt there, so `auto` is the quiet CPU path.
+let platformOverride = null; // tests only, see _setPlatform
+function gpuProviders(platform = platformOverride ? platformOverride.platform : process.platform) {
   if (platform === 'win32') return ['dml']; // DirectML: NVIDIA, AMD and Intel GPUs
-  if (platform === 'linux' && arch === 'x64') return ['cuda']; // needs the CUDA runtime libraries
   return [];
 }
 
@@ -390,5 +391,7 @@ module.exports._reset = () => {
   gpuBroken = false;
   warnedNoGpu = false;
 };
+// Tests only: pretend to run on this platform (null = the real one), to exercise the GPU path.
+module.exports._setPlatform = (platform) => { platformOverride = platform ? { platform } : null; };
 // Tests only: the contract limits, so a test can compare them with CLAUDE.md and the README.
 module.exports._LIMITS = { MIN_INPUT, MAX_INPUT, MAX_OUTPUT };
