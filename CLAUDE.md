@@ -25,7 +25,7 @@ const [arr_out, stride_out] = await upscale(arr, stride, 1.5);
 | `upscale_factor` | Default `1.0`. Output largest side = `min(round(input_largest * factor), 1000)`. |
 | Output | `[arr_out, stride_out]`, tightly packed RGB, `stride_out = out_width * 3`. |
 
-Calls are async and run off the main thread, one at a time (each uses all CPU cores).
+Calls are async and run one at a time (each uses all CPU cores); inference blocks the Node.js event loop for most of each call (`docs/PERF.md` EL1).
 
 ## Stack
 
@@ -53,7 +53,7 @@ node bench/profile.js                  # per-stage latency
   - `high`: `models/4x_foolhardy_Remacri.onnx` (~67 MB, **CC BY-NC-SA 4.0, non-commercial**),
     192 px tiles, no mix. ~30x slower on CPU.
   - `auto` = `high` on a GPU, `fast` on CPU. GPU providers: DirectML (Windows), CUDA
-    (Linux x64), CoreML (macOS arm64). Any GPU load or run failure falls back to CPU.
+    (Linux x64). Any GPU load or run failure falls back to CPU.
 - Converters: `tools/build_compact_onnx.py`, `tools/build_rrdb_onnx.py`; attribution and
   source hashes in `models/LICENSES.md`. See `docs/DECISIONS.md`.
 
@@ -61,7 +61,7 @@ node bench/profile.js                  # per-stage latency
 
 1. The model upscales the image 4× (`fast`: one pass, no seams; `high`: 192 px tiles).
 2. `sharp` Lanczos-resizes down to target size.
-3. Optional: mix in a share of plain Lanczos (`DEFAULT_LANCZOS_MIX` in `src/index.js`).
+3. Optional: mix in a share of plain Lanczos: `MODES.fast.lanczosMix` (0.2) and `MODES.high.lanczosMix` (0) in `src/index.js`; `DEFAULT_LANCZOS_MIX` is only the fallback for an explicit `modelPath`.
 
 Feeding the model a shrunken input always made results worse, so it gets the full input.
 

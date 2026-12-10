@@ -8,8 +8,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { _gpuProviders } = require('../src');
 
-const PROVIDER_NAMES = { directml: 'dml', cuda: 'cuda', coreml: 'coreml' };
-const PLATFORMS = { windows: 'win32', linux: 'linux', macos: 'darwin' };
+const PROVIDER_NAMES = { directml: 'dml', cuda: 'cuda' };
+const PLATFORMS = { windows: 'win32', linux: 'linux' };
 // Every platform/arch pair the check looks at; pairs no row names must return [].
 const PAIRS = [
   ['win32', 'x64'], ['win32', 'arm64'], ['linux', 'x64'], ['linux', 'arm64'],
@@ -63,7 +63,7 @@ function checkTable(rows, gpuProviders) {
 test('README GPU table matches _gpuProviders', () => {
   const text = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
   const rows = parseGpuTable(text);
-  assert.ok(rows.length >= 3, 'the table has the three platform rows');
+  assert.ok(rows.length >= 2, 'the table has the two platform rows');
   const problems = checkTable(rows, _gpuProviders);
   assert.deepStrictEqual(problems, [], problems.join('\n'));
 });
@@ -73,7 +73,6 @@ test('the check reports a row that names the wrong provider', () => {
     '| Platform | GPU provider | Needs |', '|---|---|---|',
     '| Windows x64/arm64 | CUDA | x |',
     '| Linux x64 | CUDA | x |',
-    '| macOS arm64 | CoreML | x |',
   ].join('\n');
   const problems = checkTable(parseGpuTable(text), _gpuProviders);
   assert.strictEqual(problems.length, 2); // x64 and arm64 of the Windows row
@@ -85,11 +84,10 @@ test('the check reports a code provider that has no README row', () => {
   const text = [
     '| Platform | GPU provider | Needs |', '|---|---|---|',
     '| Windows x64/arm64 | DirectML | x |',
-    '| Linux x64 | CUDA | x |',
   ].join('\n');
   const problems = checkTable(parseGpuTable(text), _gpuProviders);
   assert.deepStrictEqual(problems.length, 1);
-  assert.match(problems[0], /darwin\/arm64 but the README table has no row/);
+  assert.match(problems[0], /linux\/x64 but the README table has no row/);
 });
 
 test('the check reports a README row for a pair the code does not support', () => {
@@ -97,9 +95,16 @@ test('the check reports a README row for a pair the code does not support', () =
     '| Platform | GPU provider | Needs |', '|---|---|---|',
     '| Windows x64/arm64 | DirectML | x |',
     '| Linux x64/arm64 | CUDA | x |',
-    '| macOS arm64 | CoreML | x |',
   ].join('\n');
   const problems = checkTable(parseGpuTable(text), _gpuProviders);
   assert.strictEqual(problems.length, 1);
   assert.match(problems[0], /Linux x64\/arm64.*_gpuProviders\('linux', 'arm64'\) returns \[\]/);
+});
+
+// OD2 / D19: macOS is not supported, so no CoreML attempt and no README row for it.
+test('macOS has no GPU provider and the README has no macOS or CoreML row', () => {
+  assert.deepStrictEqual(_gpuProviders('darwin', 'arm64'), []);
+  assert.deepStrictEqual(_gpuProviders('darwin', 'x64'), []);
+  const text = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
+  assert.deepStrictEqual(parseGpuTable(text).filter((r) => /macos|coreml|apple/i.test(r.line)), []);
 });

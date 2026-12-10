@@ -10,7 +10,7 @@ new block on Monday).
 
 ## 2026-W50 (Dec 7–13)
 
-- **Licences:** UltraSharpV2-Lite does not fit a for-profit workflow (CC BY-NC-SA), so T8 stays blocked; Remacri unclear, owner asked (row 17). — D25, `docs/LICENSE_REVIEW.md`
+- **Licences:** UltraSharpV2-Lite does not fit a for-profit workflow (CC BY-NC-SA), so T8 stays blocked; Remacri unclear, owner asked (row 17). — D26, `docs/LICENSE_REVIEW.md`
 
 ## 2026-W49 (Nov 30–Dec 6)
 

@@ -42,7 +42,6 @@ const MODES = {
 function gpuProviders(platform = process.platform, arch = process.arch) {
   if (platform === 'win32') return ['dml']; // DirectML: NVIDIA, AMD and Intel GPUs
   if (platform === 'linux' && arch === 'x64') return ['cuda']; // needs the CUDA runtime libraries
-  if (platform === 'darwin' && arch === 'arm64') return ['coreml'];
   return [];
 }
 
