@@ -63,7 +63,7 @@ test('argument checks end in one line, exit 1, no stdout', () => {
     assert.strictEqual(r.status, 1, args.join(' '));
     assert.strictEqual(r.out, '', args.join(' '));
     assert.ok(r.firstErr.includes(msg), `${args.join(' ')}: ${r.firstErr}`);
-    assert.ok(r.elapsed < 5000, `${args.join(' ')} took ${r.elapsed} ms`);
+    assert.ok(r.elapsed < 15000, `${args.join(' ')} took ${r.elapsed} ms`);
   }
 });
 

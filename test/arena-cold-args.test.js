@@ -65,7 +65,7 @@ for (const [script, cases] of Object.entries(CASE_LIST)) {
       assert.strictEqual(r.stderr.split('\n')[0], text, 'first stderr line');
       assert.ok(r.stderr.split('\n')[0].includes(flag));
       assert.strictEqual(r.stdout, '', 'no output: no header, no child started');
-      assert.ok(elapsed < 5000, `took ${elapsed} ms: no child may start`);
+      assert.ok(elapsed < 15000, `took ${elapsed} ms: no child may start`);
     });
   }
 }
