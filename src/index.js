@@ -1,5 +1,6 @@
 'use strict';
 
+const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const ort = require('onnxruntime-node');
@@ -45,14 +46,64 @@ function gpuProviders(platform = process.platform, arch = process.arch) {
   return [];
 }
 
-// PUSHUP_QUALITY = auto | fast | high, PUSHUP_DEVICE = auto | cpu | gpu (read on every call).
-function readSetting(name, allowed) {
-  const raw = process.env[name];
-  const v = raw === undefined || raw === '' ? 'auto' : String(raw).trim().toLowerCase();
-  if (!allowed.includes(v)) {
-    throw new RangeError(`${name} must be one of ${allowed.join(', ')}; got "${raw}"`);
+// Settings: `quality` (auto | fast | high) and `device` (auto | cpu | gpu), read on every call from a JSON file:
+// the path in PUSHUP_CONFIG, else pushup.config.json in process.cwd(), else the defaults (OD6a, D28).
+// TEMPORARY (until OD6 migrates the tests and bench scripts): a non-empty PUSHUP_QUALITY / PUSHUP_DEVICE
+// environment variable still wins over the file for its key.
+const CONFIG_KEYS = { quality: ['auto', 'fast', 'high'], device: ['auto', 'cpu', 'gpu'] };
+const ENV_OVERRIDE = { quality: 'PUSHUP_QUALITY', device: 'PUSHUP_DEVICE' };
+
+function readConfigFile() {
+  const explicit = process.env.PUSHUP_CONFIG;
+  const file = explicit !== undefined && explicit !== '' ? path.resolve(explicit) : path.join(process.cwd(), 'pushup.config.json');
+  let text;
+  try {
+    text = fs.readFileSync(file, 'utf8');
+  } catch (err) {
+    if (err.code === 'ENOENT' && !(explicit !== undefined && explicit !== '')) return {}; // no default file: defaults
+    throw new RangeError(`PushUP config ${file} cannot be read: ${err.message}`);
   }
-  return v;
+  let cfg;
+  try {
+    cfg = JSON.parse(text);
+  } catch (err) {
+    throw new RangeError(`PushUP config ${file} is not valid JSON: ${err.message}`);
+  }
+  if (cfg === null || typeof cfg !== 'object' || Array.isArray(cfg)) {
+    throw new RangeError(`PushUP config ${file} must be a JSON object`);
+  }
+  for (const key of Object.keys(cfg)) {
+    if (!(key in CONFIG_KEYS)) {
+      throw new RangeError(`PushUP config ${file}: unknown key "${key}"; allowed: ${Object.keys(CONFIG_KEYS).join(', ')}`);
+    }
+  }
+  for (const [key, allowed] of Object.entries(CONFIG_KEYS)) {
+    if (cfg[key] === undefined) continue;
+    const v = typeof cfg[key] === 'string' ? cfg[key].trim().toLowerCase() : cfg[key];
+    if (!allowed.includes(v)) {
+      throw new RangeError(`PushUP config ${file}: "${key}" must be one of ${allowed.join(', ')}; got ${JSON.stringify(cfg[key])}`);
+    }
+    cfg[key] = v;
+  }
+  return cfg;
+}
+
+function readSettings() {
+  const cfg = readConfigFile();
+  const out = {};
+  const envRaw = { quality: process.env.PUSHUP_QUALITY, device: process.env.PUSHUP_DEVICE };
+  for (const [key, allowed] of Object.entries(CONFIG_KEYS)) {
+    const name = ENV_OVERRIDE[key];
+    const raw = envRaw[key];
+    if (raw !== undefined && raw !== '') {
+      const v = String(raw).trim().toLowerCase();
+      if (!allowed.includes(v)) throw new RangeError(`${name} must be one of ${allowed.join(', ')}; got "${raw}"`);
+      out[key] = v;
+    } else {
+      out[key] = cfg[key] === undefined ? 'auto' : cfg[key];
+    }
+  }
+  return out;
 }
 
 function sessionOptions(providers) {
@@ -97,8 +148,7 @@ function getGpuSession(modelPath) {
 
 // Decide mode + device. A GPU is never required: every path ends on CPU if needed.
 async function resolveEngine() {
-  const quality = readSetting('PUSHUP_QUALITY', ['auto', 'fast', 'high']);
-  const device = readSetting('PUSHUP_DEVICE', ['auto', 'cpu', 'gpu']);
+  const { quality, device } = readSettings();
   const wanted = quality === 'auto' ? 'high' : quality;
   if (device !== 'cpu') {
     const gpu = await getGpuSession(MODES[wanted].modelPath);
