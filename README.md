@@ -11,7 +11,7 @@ automatically when one is available. No Python at runtime.
 npm install pushup
 ```
 
-Requires Node.js >= 20.9 (a `sharp` requirement). Both ONNX models ship in the
+Requires Node.js >= 22 (Node 20 reached end of life in April 2026). Both ONNX models ship in the
 package (~70 MB download, mostly the high-quality model). No Python or GPU is needed.
 
 ## Usage
