@@ -53,7 +53,7 @@ node bench/profile.js                  # per-stage latency
   - `high`: `models/4x_foolhardy_Remacri.onnx` (~67 MB, **CC BY-NC-SA 4.0, non-commercial**),
     192 px tiles, no mix. ~30x slower on CPU.
   - `auto` = `high` on a GPU, `fast` on CPU. GPU providers: DirectML (Windows), CUDA
-    (Linux x64), CoreML (macOS arm64). Any GPU load or run failure falls back to CPU.
+    (Linux x64). Any GPU load or run failure falls back to CPU.
 - Converters: `tools/build_compact_onnx.py`, `tools/build_rrdb_onnx.py`; attribution and
   source hashes in `models/LICENSES.md`. See `docs/DECISIONS.md`.
 

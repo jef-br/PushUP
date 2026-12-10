@@ -20,6 +20,8 @@ test('ci.yml has a test-os job for windows-latest that runs npm test', () => {
   const j = job(ci, 'test-os');
   assert.ok(j, 'no job "test-os" in .github/workflows/ci.yml');
   assert.match(j, /os:\s*windows-latest/);
+  assert.deepStrictEqual(j.match(/\bos:\s*\S+/g), ['os: windows-latest'], 'Windows is the only OS in test-os (D19)');
+  assert.doesNotMatch(j, /device:\s*cpu/, 'no cpu pin: it existed only for the macOS entry');
   assert.match(j, /run: npm test/);
   assert.match(j, /fail-fast: false/);
 });

@@ -45,7 +45,7 @@ async function fastRef() {
 test('GPU providers per platform', () => {
   assert.deepStrictEqual(_gpuProviders('win32', 'x64'), ['dml']);
   assert.deepStrictEqual(_gpuProviders('linux', 'x64'), ['cuda']);
-  assert.deepStrictEqual(_gpuProviders('darwin', 'arm64'), ['coreml']);
+  assert.deepStrictEqual(_gpuProviders('darwin', 'arm64'), []);
   assert.deepStrictEqual(_gpuProviders('linux', 'arm64'), []);
 });
 
