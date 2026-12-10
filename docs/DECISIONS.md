@@ -291,3 +291,9 @@ owner-written, so the limits of `docs/OVERNIGHT_RUN.md` section 5 on self-made t
   `test/tiny-factor-high.test.js` are deleted, the `Math.max(1, ...)` floor on the target is gone (the target is now at
   least 400), and the aspect test's 0.4 case became a 1 px side at factor 1. Factors >= 1 are unchanged. Contract row
   in `CLAUDE.md` and the README reworded as the owner dictated. (OD1's PR #391 also used D25; it renumbers on merge.)
+
+## D27 — Node.js >= 22 (OD5, 2026-12-10; supersedes the Node part of D13)
+
+- Owner answer (D20 row 4): Node 20 has been end-of-life since April 2026, so `engines.node` is `>=22` (package.json and the
+  lockfile root), the CI `test` matrix is 22 and 24, and the README says "Requires Node.js >= 22". The `sharp` minimum
+  (20.9) is no longer the limit. Dependencies' own `engines` entries in the lockfile are unchanged.
