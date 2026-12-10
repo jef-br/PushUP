@@ -27,11 +27,11 @@ const notTasks = (id) => /^D\d+$/.test(id);
 const idsOf = (text) => [...new Set(text.match(/\b[A-Z]{1,4}\d+[a-z]?\b/g) || [])].filter((id) => !notTasks(id));
 
 // (c) exceptions: rows whose Decision column names a finished task on purpose.
-// Row 10 names DOC20 (done: it only fixed the README quote) next to GP1, the open decision.
-const ALLOWED_DONE_IN_DECISION = new Map([[10, new Set(['DOC20'])]]);
+// None today (row 10, the only one, was answered and removed by OD8).
+const ALLOWED_DONE_IN_DECISION = new Map();
 
 test('OWNER_DECISIONS.md has a table with four non-empty cells per row', () => {
-  assert.ok(rows.length >= 10, `expected at least 10 rows, found ${rows.length}`);
+  assert.ok(rows.length >= 5, `expected at least 5 rows, found ${rows.length}`);
   for (const r of rows) {
     assert.strictEqual(r.cells.length, 4, `row does not have 4 cells: ${r.line.slice(0, 80)}`);
     r.cells.forEach((c, i) => assert.ok(c.length > 0, `empty cell ${i + 1} in row ${r.cells[0]}`));

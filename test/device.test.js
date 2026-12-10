@@ -6,7 +6,7 @@ const assert = require('node:assert');
 const ort = require('onnxruntime-node');
 const pushup = require('../src');
 
-const { _run, _reset, _MODES, _gpuProviders } = pushup;
+const { _run, _reset, _setPlatform, _MODES, _gpuProviders } = pushup;
 
 function image(w, h) {
   const arr = new Uint8Array(w * h * 3);
@@ -24,11 +24,13 @@ function withEnv(vars, fn) {
     const saved = {};
     for (const k of Object.keys(vars)) { saved[k] = process.env[k]; process.env[k] = vars[k]; }
     _reset();
+    _setPlatform('win32'); // stubbed DirectML attempt (OD8: Linux has no GPU provider)
     try { await fn(); } finally {
       for (const k of Object.keys(vars)) {
         if (saved[k] === undefined) delete process.env[k]; else process.env[k] = saved[k];
       }
       _reset();
+      _setPlatform(null);
     }
   };
 }
@@ -44,7 +46,7 @@ async function fastRef() {
 
 test('GPU providers per platform', () => {
   assert.deepStrictEqual(_gpuProviders('win32', 'x64'), ['dml']);
-  assert.deepStrictEqual(_gpuProviders('linux', 'x64'), ['cuda']);
+  assert.deepStrictEqual(_gpuProviders('linux', 'x64'), []); // OD8, D23
   assert.deepStrictEqual(_gpuProviders('darwin', 'arm64'), []);
   assert.deepStrictEqual(_gpuProviders('linux', 'arm64'), []);
 });

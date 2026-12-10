@@ -84,16 +84,13 @@ GPU support (whatever onnxruntime-node ships for the platform):
 | Platform | GPU provider | Needs |
 |---|---|---|
 | Windows x64/arm64 | DirectML | Any DirectX 12 GPU (NVIDIA, AMD, Intel) |
-| Linux x64 | CUDA | NVIDIA GPU + CUDA 13 runtime libraries (cuBLAS, cuDNN) |
 
 If the GPU can't load the model, or fails while running, PushUP falls back to the CPU
 (and to `fast` mode in auto) and keeps going. It never fails just because there is no
 GPU. GPU speeds were not measured (no GPU in the test environment).
 
-On Linux without CUDA, the first call logs one red onnxruntime error ("Failed to load
-library ... libonnxruntime_providers_shared.so"). It is harmless: PushUP catches it and uses
-the CPU (the attempt costs ~nothing and happens once per process). Set
-`PUSHUP_DEVICE=cpu` on CPU-only servers to skip the attempt and the message.
+Linux is supported for development and CI only: there is no GPU attempt on Linux, so `auto`
+is the CPU `fast` path and writes nothing to the console. PushUP is deployed on Windows.
 
 PushUP itself writes nothing to the console. Its only messages are two Node warnings
 of type `PushupWarning`, shown once and only on the GPU path:
@@ -378,9 +375,9 @@ node bench/worker.js                  # cost of running `upscale` in a worker_th
 ```
 
 - `PUSHUP_SLOW_TESTS=1 npm test` also runs the tests that are skipped by default because they are slow on a CPU (today: the `high` case of `bench/arena.js`, about 50 s, `bench/memory-breakdown.js`, about 15 s, and `bench/colors.js`, about 25 s). Only the value `1` turns it on. Run them with `npm run test:slow` (Linux/macOS shell syntax): it sets the variable and runs the test files one at a time, because in parallel the `high` case shares the CPU with the other files and runs into its own 120 s cap (236 s in the parallel run, 52 s one at a time, 4 vCPU). GitHub runs `npm run test:slow` weekly and on demand (`.github/workflows/slow-tests.yml`, Actions tab, "Run workflow"); `ci.yml` does not run them.
-- `npm install --onnxruntime-node-install-cuda=skip` skips the CUDA libraries download
-  (Linux x64 only; Windows doesn't download them). Use it where that download is
-  blocked or not wanted; PushUP then runs on the CPU there (see "Quality modes and GPU").
+- The repo's `.npmrc` sets `onnxruntime-node-install-cuda=skip`, so `npm install` and `npm ci` here never download the
+  CUDA libraries (Linux is build-and-test only and has no GPU attempt). For a package install elsewhere, pass
+  `--onnxruntime-node-install-cuda=skip` yourself where that download is blocked or not wanted.
 - `bench/cold.js` measures `high` mode too unless given the modes option shown above (`high`
   takes minutes on a CPU).
 - `scripts/pack-smoke.sh` is what CI's `pack-smoke` job runs; pass extra `npm install`

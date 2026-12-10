@@ -314,3 +314,16 @@ owner-written, so the limits of `docs/OVERNIGHT_RUN.md` section 5 on self-made t
   16.3 % against 0.2 % for Lanczos on neutral backdrops at 400 px, `high` 50.4 %, white 255 → about (254, 254, 255)).
   Owner row 13 is removed; its evidence paragraph is now `docs/COLOR.md` "Findings summary", and
   `test/owner-decisions-numbers.test.js` checks it (all earlier figure checks kept) plus the README entry's figures against the same tables.
+
+## D30 — Linux has no GPU attempt (OD8, 2026-12-10; applies D23, closes GP1)
+
+- `gpuProviders` returns `['dml']` on Windows and `[]` everywhere else, so `auto` on Linux is the CPU `fast` path and writes
+  nothing to stderr (no more red onnxruntime error line, GP1). Windows behaviour is unchanged.
+- A committed `.npmrc` sets `onnxruntime-node-install-cuda=skip`, so `npm install` and `npm ci` in the repo never fetch CUDA.
+  `.npmrc` is not in `files`, so installs of the package are unaffected; `pack-smoke` installs the tarball in a temp
+  directory and keeps `PUSHUP_SMOKE_NPM_ARGS`.
+- Tests that stubbed a CUDA attempt on Linux (`device.test.js`, `device-fallback.test.js`) now call the test hook
+  `_setPlatform('win32')` so the same fallback logic runs through the stubbed DirectML attempt; assertions unchanged.
+  `test/linux-quiet.test.js` checks the real `auto` call on Linux in a child process: exit 0, empty stderr.
+- Owner row 10 is answered and removed.
+
