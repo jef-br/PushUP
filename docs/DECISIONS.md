@@ -358,3 +358,8 @@ owner-written, so the limits of `docs/OVERNIGHT_RUN.md` section 5 on self-made t
   a burst after a pause pays session creation again. Switching the key back to `false` closes an idle pool.
 - Measured (`node bench/multiprocess.js`, 4 vCPU, `fast`, factor 1.5, 4 concurrent callers 20 s / 40 s): see `docs/PERF.md` "multiProcess (OD6b)".
   Throughput +2% to +10%, one call 2.9-3.3x slower, peak RSS about 3-3.5x higher. D22's 3 s target is missed at 800 px with it on, so it stays off.
+
+## D34 — Node 26 joins the CI test matrix (BL127, 2026-12-11; D21)
+
+- Owner rewrite of BL127 (2026-12-11): do not fetch a Node binary in the sandbox (refused twice); read the result from CI instead. `.github/workflows/ci.yml` `test` job now runs Node 22, 24 and 26.
+- Result: Node v26.13.1 on ubuntu: install fine, 865 tests, 857 pass, 0 fail, 8 skipped. No `src/`, `package.json` or `engines` change. Node 26 stays in the matrix.

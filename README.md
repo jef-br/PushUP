@@ -379,6 +379,8 @@ node bench/eventloop.js               # is the event loop blocked during a call?
 node bench/worker.js                  # cost of running `upscale` in a worker_threads worker: latency, cold start, memory, event loop (results: docs/PERF.md "Worker")
 ```
 
+Newer Node releases (BL127): CI also runs the suite on Node 26 (v26.13.1 on 2026-12-11, Linux). `npm ci` installed `onnxruntime-node` and `sharp` and `npm test` passed: 865 tests, 857 pass, 0 fail, 8 skipped (the same skips as on Node 22 and 24). Node 26 stays in the CI matrix; `engines` is unchanged (`>=22`).
+
 - `PUSHUP_SLOW_TESTS=1 npm test` also runs the tests that are skipped by default because they are slow on a CPU (today: the `high` case of `bench/arena.js`, about 50 s, `bench/memory-breakdown.js`, about 15 s, and `bench/colors.js`, about 25 s). Only the value `1` turns it on. Run them with `npm run test:slow` (Linux/macOS shell syntax): it sets the variable and runs the test files one at a time, because in parallel the `high` case shares the CPU with the other files and runs into its own 120 s cap (236 s in the parallel run, 52 s one at a time, 4 vCPU). GitHub runs `npm run test:slow` weekly and on demand (`.github/workflows/slow-tests.yml`, Actions tab, "Run workflow"); `ci.yml` does not run them.
 - The repo's `.npmrc` sets `onnxruntime-node-install-cuda=skip`, so `npm install` and `npm ci` here never download the
   CUDA libraries (Linux is build-and-test only and has no GPU attempt). For a package install elsewhere, pass
