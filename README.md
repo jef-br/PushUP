@@ -104,8 +104,8 @@ or silence them with `node --no-warnings`. `"device": "cpu"` never produces them
 
 Settings live in one JSON file, read on every call (a change applies to the next call, no restart).
 PushUP reads the file named in `PUSHUP_CONFIG`, else `pushup.config.json` in the working directory,
-else uses the defaults. Keys: `quality` (`auto`, `fast`, `high`) and `device` (`auto`, `cpu`, `gpu`);
-a missing key means `auto`. Example `pushup.config.json`:
+else uses the defaults. Keys: `quality` (`auto`, `fast`, `high`), `device` (`auto`, `cpu`, `gpu`) and `multiProcess` (below);
+a missing `quality` or `device` means `auto`. Example `pushup.config.json`:
 
 ```json
 { "quality": "fast", "device": "cpu" }
@@ -114,6 +114,13 @@ a missing key means `auto`. Example `pushup.config.json`:
 Bad JSON, an unknown key or a bad value throws a `RangeError` that names the file and the key.
 The old variables `PUSHUP_QUALITY` and `PUSHUP_DEVICE` are gone: the file is the only place for these settings.
 `quality: "high"` works on CPU, just slowly; `device: "gpu"` falls back to CPU with a warning.
+
+`multiProcess` (`true` or `false`, default `false`) spreads CPU calls over worker threads, one intra-op thread each, up to one
+worker per core, so several calls run at once. Output bytes are the same as with `false`. It trades latency for throughput:
+measured here it finishes only about 10% more images per second, but each image takes about 3x longer (numbers in
+`docs/PERF.md`), so `fast` at 800 px would miss a 3 s per-image target. Each worker holds its own model session: about 1 GB
+per worker in `fast` and 1.5 GB in `high` at 800 px. On an 8 GB server, `high` with many workers may not fit. It has no effect on a
+GPU (a GPU call is never sent to workers). Example: `{ "quality": "fast", "device": "cpu", "multiProcess": true }`.
 
 Environment variables:
 
@@ -344,6 +351,7 @@ node bench/profile.js                 # per-stage latency of the fast pipeline (
 node bench/cold.js --modes fast       # first-call vs warm latency, each in a fresh process
 node bench/threads.js                 # inference time vs ONNX Runtime thread count (--quality high: Remacri, one tile)
 node bench/throughput.js              # model calls per second: one N-thread process vs several smaller ones
+node bench/multiprocess.js            # end-to-end upscale(): calls/s, latency and peak RSS with `multiProcess` false vs true
 node bench/memory.js                  # peak memory (RSS) of one call, each size in a fresh process
 node bench/memory-breakdown.js        # where `high` mode's extra memory comes from (add --arena for the arena test)
 node bench/arena.js                   # latency, memory and output bytes with the ONNX Runtime CPU arena on vs off

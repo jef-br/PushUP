@@ -3,6 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
+const { isMainThread, workerData } = require('node:worker_threads');
 const ort = require('onnxruntime-node');
 
 // onnxruntime creates its environment once, at first use, with `env.logLevel` (default 'warning'), and warnings from
@@ -49,7 +50,8 @@ function gpuProviders(platform = platformOverride ? platformOverride.platform : 
 
 // Settings: `quality` (auto | fast | high) and `device` (auto | cpu | gpu), read on every call from a JSON file:
 // the path in PUSHUP_CONFIG, else pushup.config.json in process.cwd(), else the defaults (OD6a/OD6, D28, D32).
-const CONFIG_KEYS = { quality: ['auto', 'fast', 'high'], device: ['auto', 'cpu', 'gpu'] };
+// `multiProcess` (boolean, default false, OD6b/D33): spread CPU calls over worker threads with one intra-op thread each.
+const CONFIG_KEYS = { quality: ['auto', 'fast', 'high'], device: ['auto', 'cpu', 'gpu'], multiProcess: 'boolean' };
 
 function readConfigFile() {
   const explicit = process.env.PUSHUP_CONFIG;
@@ -77,6 +79,12 @@ function readConfigFile() {
   }
   for (const [key, allowed] of Object.entries(CONFIG_KEYS)) {
     if (cfg[key] === undefined) continue;
+    if (allowed === 'boolean') {
+      if (typeof cfg[key] !== 'boolean') {
+        throw new RangeError(`PushUP config ${file}: "${key}" must be true or false; got ${JSON.stringify(cfg[key])}`);
+      }
+      continue;
+    }
     const v = typeof cfg[key] === 'string' ? cfg[key].trim().toLowerCase() : cfg[key];
     if (!allowed.includes(v)) {
       throw new RangeError(`PushUP config ${file}: "${key}" must be one of ${allowed.join(', ')}; got ${JSON.stringify(cfg[key])}`);
@@ -89,15 +97,18 @@ function readConfigFile() {
 function readSettings() {
   const cfg = readConfigFile();
   const out = {};
-  for (const key of Object.keys(CONFIG_KEYS)) out[key] = cfg[key] === undefined ? 'auto' : cfg[key];
+  for (const key of ['quality', 'device']) out[key] = cfg[key] === undefined ? 'auto' : cfg[key];
+  out.multiProcess = cfg.multiProcess === true;
   return out;
 }
 
+// A multiProcess worker (src/pool.js) runs one intra-op thread; everything else uses every core.
+const IN_WORKER = !isMainThread && !!workerData && workerData.pushupWorker === true;
 function sessionOptions(providers) {
   return {
     executionProviders: providers,
     graphOptimizationLevel: 'all',
-    intraOpNumThreads: os.availableParallelism(),
+    intraOpNumThreads: IN_WORKER ? 1 : os.availableParallelism(),
     executionMode: 'sequential',
   };
 }
@@ -135,18 +146,20 @@ function getGpuSession(modelPath) {
 
 // Decide mode + device. A GPU is never required: every path ends on CPU if needed.
 async function resolveEngine() {
-  const { quality, device } = readSettings();
+  const { quality, device, multiProcess } = readSettings();
   const wanted = quality === 'auto' ? 'high' : quality;
   if (device !== 'cpu') {
     const gpu = await getGpuSession(MODES[wanted].modelPath);
-    if (gpu) return { mode: wanted, session: gpu, onGpu: true, quality };
+    if (gpu) return { mode: wanted, session: gpu, onGpu: true, quality, multiProcess };
     if (device === 'gpu' && !warnedNoGpu) {
       warnedNoGpu = true;
       process.emitWarning('device "gpu" was requested but no GPU provider could load; using CPU', 'PushupWarning');
     }
   }
   const mode = quality === 'auto' ? 'fast' : quality;
-  return { mode, session: await getSession(MODES[mode].modelPath), onGpu: false, quality };
+  const modelPath = MODES[mode].modelPath;
+  if (multiProcess) return { mode, modelPath, session: null, onGpu: false, quality, multiProcess }; // the workers make their own sessions
+  return { mode, modelPath, session: await getSession(modelPath), onGpu: false, quality, multiProcess };
 }
 let warnedNoGpu = false;
 
@@ -157,6 +170,16 @@ function serialize(fn) {
   const run = queue.then(fn, fn);
   queue = run.catch(() => {});
   return run;
+}
+
+// multiProcess: inference runs in src/pool.js workers instead of serialize(); loaded lazily so the default path is unchanged.
+let pool = null;
+function runInPool(modelPath, rgb, w, h, tile, pad) {
+  if (!pool) pool = require('./pool');
+  return pool.run({ modelPath, rgb, w, h, tile, pad });
+}
+function closePool(force) {
+  if (pool && (force || pool.idle())) pool.close();
 }
 
 function readDims(arr, stride) {
@@ -321,6 +344,7 @@ async function run(
   }
 
   let engine;
+  let useWorkers = false;
   if (modelPath) {
     engine = { session: await getSession(modelPath), onGpu: false };
   } else {
@@ -328,10 +352,14 @@ async function run(
     const m = MODES[engine.mode];
     if (opts.tile === undefined) tile = m.tile;
     if (opts.lanczosMix === undefined) lanczosMix = m.lanczosMix;
+    useWorkers = engine.multiProcess && !engine.onGpu;
   }
+  if (!useWorkers) closePool(); // the setting went back to false: free the workers' memory
   let sr;
   try {
-    sr = await serialize(() => infer(engine.session, rgb, w, h, tile, tilePad));
+    sr = useWorkers
+      ? await runInPool(engine.modelPath, rgb, w, h, tile, tilePad)
+      : await serialize(() => infer(engine.session, rgb, w, h, tile, tilePad));
   } catch (err) {
     if (!engine.onGpu) throw err;
     // GPU failed while running: stay on CPU from now on and retry this image once.
@@ -371,7 +399,9 @@ module.exports._gpuProviders = gpuProviders;
 module.exports._MODES = MODES;
 module.exports._sessionOptions = sessionOptions; // bench scripts reuse the shipped options
 // Tests only: forget cached sessions and GPU state.
+module.exports._infer = infer; // used by src/worker.js
 module.exports._reset = () => {
+  closePool(true);
   cpuSessions.clear();
   gpuSessions.clear();
   gpuBroken = false;

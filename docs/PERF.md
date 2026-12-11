@@ -771,7 +771,7 @@ runner can be much slower than this table; the 5x rule is a minimum, not a promi
 
 ## Test suite time (BL6)
 
-Where the time of `npm test` goes (refreshed by BL117). Measured 2026-12-03 with `node scripts/test-times.js`, 4 vCPU, no `PUSHUP_DEVICE` / `PUSHUP_QUALITY` set (see below): each of the 124 files runs alone in its own `node --test` process, one at a time, one run per file (the first measurement, BL6, was made by hand on 2026-11-19 with 458 tests and 172 s). A file's time includes starting Node and loading the model session. The shares are of the sum of the files, 352.5 s; `npm test` (all files together, 745 tests, 8 skipped) took about 265 s the same day on the same machine, so running the files together was slower than one by one here (each model call already uses all cores, so files running at the same time slow each other down), not faster.
+Where the time of `npm test` goes (refreshed by BL117). Measured 2026-12-03 with `node scripts/test-times.js`, 4 vCPU, no `PUSHUP_DEVICE` / `PUSHUP_QUALITY` set (see below): each of the 124 files runs alone in its own `node --test` process, one at a time, one run per file (the first measurement, BL6, was made by hand on 2026-11-19 with 458 tests and 172 s). A file's time includes starting Node and loading the model session. The shares are of the sum of the files, 354.1 s; `npm test` (all files together, 745 tests, 8 skipped) took about 265 s the same day on the same machine, so running the files together was slower than one by one here (each model call already uses all cores, so files running at the same time slow each other down), not faster.
 
 | Test file | Seconds | Share |
 | --- | ---: | ---: |
@@ -825,6 +825,7 @@ Where the time of `npm test` goes (refreshed by BL117). Measured 2026-12-03 with
 | `bench-run-sr.test.js` | 1.8 | 0.5% |
 | `extremes-high.test.js` | 1.8 | 0.5% |
 | `bench-run-edges-real.test.js` | 1.7 | 0.5% |
+| `multiprocess.test.js` | 1.5 | 0.4% |
 | `flags.test.js` | 1.4 | 0.4% |
 | `mix.test.js` | 1.3 | 0.4% |
 | `bench-run-clean.test.js` | 1.1 | 0.3% |
@@ -912,7 +913,7 @@ Where the time of `npm test` goes (refreshed by BL117). Measured 2026-12-03 with
 | `bench-method.test.js` | 0.1 | 0.0% |
 | `linux-quiet.test.js` | 0.1 | 0.0% |
 | `white-direction.test.js` | 0.1 | 0.0% |
-| **Total** | **352.6** | |
+| **Total** | **354.1** | |
 
 `input-high.test.js` (BL143, 36.0 s), `determinism-high.test.js` (BL144, 24.6 s) and `size-rule-high.test.js` (BL145, 2.8 s) and `padding-high.test.js` (BL146, 2.3 s) and `aspect-high.test.js` (BL147, 2.8 s) and `batch-reject-high.test.js` (BL148, 2.3 s) and `ownership-high.test.js` (BL149, 2.2 s) and `extremes-high.test.js` (BL150, 1.8 s) and `arr-types-high.test.js` (BL151, 2.3 s) and `tiny-factor-high.test.js` (BL152, 4.2 s) and `length-high.test.js` (BL153, 9.3 s) and `exit-high.test.js` (BL154, 3.7 s) and `queue-high.test.js` (BL155, 7.0 s) and `unhandled-high.test.js` (BL156, 5.7 s) and `quiet-high.test.js` (BL157, 3.0 s) were added on 2026-12-06, 2026-12-07, 2026-12-08 and 2026-12-09 and timed alone with `node --test`, not with `scripts/test-times.js`; the rest of the table is the 2026-12-03 measurement. Without them, the five slowest files take 80.2 s of 249.9 s (32%); the other 117 files take the rest, most of them under 2 s. Why each of the five is slow (read from the files):
 
@@ -971,3 +972,16 @@ The `bench-run-doc-tables.test.js` row (BL45) was measured on 2026-11-24, one ru
 The case keeps its 120 s cap (about 2.2x the slowest of these runs) and all its assertions.
 
 **Refresh (BL123, 2026-12-05).** `npm run test:slow` (`PUSHUP_SLOW_TESTS=1 node --test --test-concurrency=1 test/*.test.js`) on `main` at `1c4f471`, 4 vCPU, `PUSHUP_DEVICE` / `PUSHUP_QUALITY` unset, `bench/out/set` and `bench/out/sub20` freshly fetched with `bench/fetch_testset.sh`, one run: 763 tests, 763 pass, 0 fail, 0 skipped, whole run 378.9 s (the default suite skips 8 tests, all 8 ran). No group was left out. The earlier runs above (483 tests) predate the current suite size.
+
+## multiProcess (OD6b, 2026-12-11)
+
+`node bench/multiprocess.js --size WxH --seconds N` (each row in a fresh process; `multiProcess` false/true from a temp config file; `fast`, CPU, factor 1.5, 4 concurrent callers; 4 vCPU Xeon @ 2.1 GHz, Node 22). "single call" = median of 3-5 calls alone; "under load" = median latency with 4 callers always waiting (with `false` that includes queueing); RSS = peak of the whole process (workers are threads).
+
+| Input | multiProcess | single call ms | calls/s | median ms under load | peak RSS MB |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 400x300 | false | 392 | 2.73 | 1459 | 410 |
+| 400x300 | true | 1305 | 2.79 | 1407 | 1362 |
+| 800x600 | false | 1908 | 0.62 | 6216 | 1109 |
+| 800x600 | true | 5505 | 0.68 | 5665 | 3841 |
+
+One run each; the 400 px row is +2% calls/s (+4% in a 10 s trial), 800 px +10% on 26 vs 31 calls, within the noise of a call or two. A single call takes 3.3x / 2.9x longer, about 1 GB more peak RSS per worker at 800 px. `high` was not benchmarked here (about 30x slower on CPU; README gives about 1.5 GB per worker). Default stays off (D33).
