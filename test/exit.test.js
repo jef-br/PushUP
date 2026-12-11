@@ -2,6 +2,7 @@
 // EX1: a script that awaits `upscale()` must end on its own. If a session, timer or the queue
 // kept the event loop alive, a batch job would hang after its last image.
 // The child never calls process.exit; it must simply run out of work.
+const cfg = require('./helpers/config');
 const test = require('node:test');
 const assert = require('node:assert');
 const path = require('node:path');
@@ -24,7 +25,7 @@ Promise.all(Array.from({ length: n }, () => upscale(arr, 400 * 3))).then((rs) =>
 function runChild(calls) {
   return new Promise((resolve) => {
     const child = spawn(process.execPath, ['-e', CHILD, String(calls)], {
-      env: { ...process.env, PUSHUP_QUALITY: 'fast', PUSHUP_DEVICE: 'cpu' },
+      env: cfg.childEnv({ quality: 'fast', device: 'cpu' }),
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     let out = '', err = '';

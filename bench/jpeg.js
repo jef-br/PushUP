@@ -6,6 +6,7 @@
 //   (the input). The shipped `fast` pipeline (CPU) runs on the decoded input at factor 1 (same size out). Per quality,
 //   mean over the images of: PSNR (luma) against the 600 px reference for the decoded JPEG and for the `fast` output,
 //   and a blockiness figure for the reference, the decoded JPEG and the output (blockiness() below). Prints markdown.
+const settings = require('./settings');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -47,8 +48,8 @@ async function main(argv) {
   const files = fs.readdirSync(dir).filter((f) => /\.(png|jpe?g|webp)$/i.test(f)).sort().slice(0, Number(limitArg));
   if (files.length === 0) fail(`no images in ${dir}`);
 
-  process.env.PUSHUP_QUALITY = 'fast';
-  process.env.PUSHUP_DEVICE = 'cpu';
+  settings.set('quality', 'fast');
+  settings.set('device', 'cpu');
   const { upscale } = require('../src/index.js');
   const raw = async (img) => { const { data, info } = await img.removeAlpha().raw().toBuffer({ resolveWithObject: true }); return { data, w: info.width, h: info.height }; };
 

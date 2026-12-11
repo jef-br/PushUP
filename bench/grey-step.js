@@ -7,7 +7,7 @@
 //   --changed (BL55): after the lines above, a second table per T: the share of all output pixels the step changes; among them the share
 //   whose ground-truth pixel has a channel spread above T (a real tint removed) and the mean absolute error to the ground truth per channel
 //   (0-255) before and after the step. Without the flag the output is unchanged.
-//   --quality (BL54): model mode, sets PUSHUP_QUALITY for the run (default fast); rows are labelled with it. `high` takes about 5 min per run on CPU.
+//   --quality (BL54): model mode, sets the `quality` setting for the run (default fast); rows are labelled with it. `high` takes about 5 min per run on CPU.
 //   --size (BL53): input size in px, 400 (default) or 800; the output is always 1000 px on its longest side.
 //   Offline only: nothing here is part of the shipped pipeline (src/ is untouched).
 //   Per image: ground truth and the degraded input (400 px unless --size) as bench/bench.js builds them (bench/groundtruth.js); the shipped `fast`
@@ -17,6 +17,7 @@
 //   and, over the near-neutral flat blocks of the input found as bench/neutral-real.js finds them (same box rule), the mean channel
 //   spread and the share of pixels with spread >= 3. Then one line per T: the quality gate (docs/OVERNIGHT_RUN.md: PSNR down at most
 //   0.02 dB, SSIM down at most 0.001, GMSD up at most 0.001, against `fast`) and whether the share is within 1 point of Lanczos's.
+const settings = require('./settings');
 const fs = require('node:fs');
 const path = require('node:path');
 const { checkFlags } = require('./flags');
@@ -115,8 +116,8 @@ async function main(argv) {
   const files = fs.readdirSync(dir).filter((f) => /\.(png|jpe?g|webp)$/i.test(f)).sort().slice(0, Number(limitArg));
   if (files.length === 0) fail(`no images in ${dir}`);
 
-  process.env.PUSHUP_QUALITY = quality;
-  process.env.PUSHUP_DEVICE = 'cpu';
+  settings.set('quality', quality);
+  settings.set('device', 'cpu');
   const { upscale } = require('../src/index.js');
   const { loadGt, inputAt, crop } = require('./groundtruth');
 

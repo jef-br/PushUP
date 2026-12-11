@@ -2,11 +2,12 @@
 // BL145: the output size rule (README "Contract": largest side = min(round(input largest * factor), 1000), other side
 // scaled by the same ratio and rounded, stride_out = out_width * 3) holds in `high` mode (tiled Remacri path).
 // Thin images keep the cost low; 800 px cases are left out (about 45 s per call).
+const cfg = require('./helpers/config');
 const test = require('node:test');
 const assert = require('node:assert');
 
-process.env.PUSHUP_DEVICE = 'cpu';
-process.env.PUSHUP_QUALITY = 'high';
+cfg.set('device', 'cpu');
+cfg.set('quality', 'high');
 const { upscale } = require('../src');
 
 function image(w, h) {

@@ -3,6 +3,7 @@
 // which CI lacks, so the run case uses a generated folder of two small images: a neutral gradient with noise (has regions)
 // and a saturated red one (none). Measured 2026-11-24, 4 vCPU, CPU: the 20-image sub20 run takes about 11 s; the generated
 // two-image run about 2 s. Timeout 60 s.
+const cfg = require('./helpers/config');
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -15,7 +16,7 @@ const { findBlocks, scaleBox, summary, newAcc, addBox } = require('../bench/neut
 const SCRIPT = path.join(__dirname, '..', 'bench', 'neutral-real.js');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pushup-neutralreal-'));
 test.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
-const run = (args) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8', timeout: 60000, env: { ...process.env, PUSHUP_DEVICE: 'cpu' } });
+const run = (args) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8', timeout: 60000, env: cfg.childEnv({ device: 'cpu' }) });
 
 const img = (w, h, f) => { const d = Buffer.alloc(w * h * 3); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) d.set(f(x, y), (y * w + x) * 3); return d; };
 
@@ -104,7 +105,7 @@ test('--quality high labels the row and the result line with the mode (BL49)',
   const w = 600, h = 450;
   const grey = img(w, h, (x, y) => { const v = Math.round(140 + (x / w) * 20 + (((x * 31 + y * 17) % 5) - 2)); return [v, v, v]; });
   await sharp(grey, { raw: { width: w, height: h, channels: 3 } }).png().toFile(path.join(dir, 'a_grey.png'));
-  const h1 = spawnSync(process.execPath, [SCRIPT, '--dir', dir, '--quality', 'high'], { encoding: 'utf8', timeout: 300000, env: { ...process.env, PUSHUP_DEVICE: 'cpu' } });
+  const h1 = spawnSync(process.execPath, [SCRIPT, '--dir', dir, '--quality', 'high'], { encoding: 'utf8', timeout: 300000, env: cfg.childEnv({ device: 'cpu' }) });
   assert.strictEqual(h1.status, 0, h1.stderr);
   assert.match(h1.stdout.split('\n')[4], /^\| `high` \|/);
   assert.match(h1.stdout, /\nshare >= 3, high minus Lanczos:/);

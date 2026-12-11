@@ -7,6 +7,7 @@
 // PUSHUP_DEVICE=cpu, `--sizes 400`, 3 runs: 15.2 s, 15.8 s, 15.5 s; 882 MB peak). `--arena` (BL33) is a second opt-in case: it
 // runs the model again twice per size (measured 2026-11-22, 4 vCPU: 47.3 s and 47.2 s in total). Its argument checks are in
 // test/throughput-breakdown-args.test.js.
+const cfg = require('./helpers/config');
 const test = require('node:test');
 const assert = require('node:assert');
 const path = require('node:path');
@@ -16,7 +17,7 @@ const run = (script, args, timeout = 30000) => {
   const r = spawnSync(process.execPath, [path.join(__dirname, '..', 'bench', script), ...args], {
     encoding: 'utf8',
     timeout,
-    env: { ...process.env, PUSHUP_DEVICE: 'cpu' },
+    env: cfg.childEnv({ device: 'cpu' }),
   });
   return { ...r, lines: r.stdout.split('\n').filter((l) => l !== '') };
 };

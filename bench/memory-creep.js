@@ -1,4 +1,5 @@
 'use strict';
+const settings = require('./settings');
 // Task M5: does memory creep up over repeated calls? One fresh process, `fast` (or `high`, BL125) on CPU, the public
 // upscale() on a synthetic 800x600 image at factor 1.0, `--calls` sequential calls.
 // Usage: node bench/memory-creep.js [--calls 30] [--size 800] [--arena on|off] [--quality fast|high]   (--size: integer 400-800, the contract range)
@@ -7,7 +8,7 @@
 // Prints the RSS (MB, process.memoryUsage().rss) after calls 1, 2, 5, 10, 20 and the last, the
 // OS-reported max RSS (process.resourceUsage().maxRSS), and the change from call 5 to the last call.
 // Run it as `node bench/memory-creep.js` (it is its own fresh process; no child is spawned).
-process.env.PUSHUP_DEVICE = 'cpu';
+settings.set('device', 'cpu');
 
 const { checkFlags } = require('./flags');
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i > 0 ? process.argv[i + 1] : d; };
@@ -20,7 +21,7 @@ const flagError = checkFlags(process.argv.slice(2), { values: ['--calls', '--siz
 if (flagError) fail(flagError);
 if (arena !== 'on' && arena !== 'off') fail('--arena must be on or off');
 if (quality !== 'fast' && quality !== 'high') fail('--quality must be fast or high');
-process.env.PUSHUP_QUALITY = quality;
+settings.set('quality', quality);
 
 function synth(longest) {
   const w = longest, h = Math.round(longest * 0.75);

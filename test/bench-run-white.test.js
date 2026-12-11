@@ -1,6 +1,7 @@
 'use strict';
 // BL74: bench/white.js (docs/COLOR.md "White backdrops (BL74)"). The real run needs bench/out/sub20, which CI lacks, so the run
 // case uses a generated folder of two small images (white page with a coloured block). Timeout 60 s.
+const cfg = require('./helpers/config');
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -13,7 +14,7 @@ const { borderRegion, erode, newAcc, addMasked, summary } = require('../bench/wh
 const SCRIPT = path.join(__dirname, '..', 'bench', 'white.js');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pushup-white-'));
 test.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
-const run = (args) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8', timeout: 60000, env: { ...process.env, PUSHUP_DEVICE: 'cpu' } });
+const run = (args) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8', timeout: 60000, env: cfg.childEnv({ device: 'cpu' }) });
 
 function image(w, h, f) {
   const d = Buffer.alloc(w * h * 3);

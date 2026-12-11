@@ -1,6 +1,6 @@
 'use strict';
 // OD6a (D28): settings come from a JSON file (PUSHUP_CONFIG, else ./pushup.config.json, else defaults), read on every call.
-// While OD6 is open the PUSHUP_QUALITY / PUSHUP_DEVICE variables still override the file; these tests clear them.
+// OD6 (D32): the old PUSHUP_QUALITY / PUSHUP_DEVICE variables are gone; the file is the only source.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -58,17 +58,6 @@ test('the file is read per call: quality switches between calls; the high model 
   }
 });
 
-test('file settings give the same bytes as the old environment variables', async () => {
-  write({ quality: 'fast', device: 'cpu' });
-  const [fromFile] = await upscale(image(), STRIDE, 1.5);
-  process.env.PUSHUP_CONFIG = path.join(dir, 'missing-but-unused.json');
-  process.env.PUSHUP_QUALITY = 'fast';
-  process.env.PUSHUP_DEVICE = 'cpu';
-  delete process.env.PUSHUP_CONFIG;
-  const [fromEnv] = await upscale(image(), STRIDE, 1.5);
-  assert.deepStrictEqual(fromFile, fromEnv);
-});
-
 test('an empty object and a missing default file both mean the defaults', async () => {
   write({ device: 'cpu' });
   await upscale(image(), STRIDE, 1.0); // device cpu, quality auto = fast on CPU: works
@@ -108,23 +97,24 @@ test('PUSHUP_CONFIG pointing at a missing file is an error that names the file',
   await assert.rejects(upscale(image(), STRIDE, 1.0), (e) => e instanceof RangeError && e.message.includes('nope.json'));
 });
 
-test('values are case-insensitive and trimmed, as the env vars were', async () => {
+test('values are case-insensitive and trimmed', async () => {
   write({ quality: ' FAST ', device: 'CPU' });
   const [out] = await upscale(image(), STRIDE, 1.0);
   assert.strictEqual(out.length, STRIDE * H);
 });
 
-test('while OD6 is open, a non-empty environment variable overrides the file', async () => {
+test('the old PUSHUP_QUALITY / PUSHUP_DEVICE variables are ignored (OD6, D32)', async () => {
   const realCreate = ort.InferenceSession.create;
   const created = [];
   try {
     _reset();
     ort.InferenceSession.create = (modelPath, options) => { created.push(modelPath); return realCreate.call(ort.InferenceSession, modelPath, options); };
-    write({ quality: 'high', device: 'cpu' }); // the file asks for the (slow) high model
-    process.env.PUSHUP_QUALITY = 'fast';
+    write({ quality: 'fast', device: 'cpu' });
+    process.env.PUSHUP_QUALITY = 'high'; // would pick the slow model, or throw for 'ultra', if still read
+    process.env.PUSHUP_DEVICE = 'tpu';
     const [out] = await upscale(image(), STRIDE, 1.0);
     assert.strictEqual(out.length, STRIDE * H);
-    assert.deepStrictEqual(created, [_MODES.fast.modelPath], 'the variable won: only the fast model loaded');
+    assert.deepStrictEqual(created, [_MODES.fast.modelPath], 'the file decided: only the fast model loaded');
   } finally {
     ort.InferenceSession.create = realCreate;
     _reset();

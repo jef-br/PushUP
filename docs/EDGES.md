@@ -291,7 +291,7 @@ are a result. At factor 1.0 the control reads 0.0 for every row, so those rows a
 190 674 feature pixels are more than 8 levels below the dark level for `high` against 5.1 % for `fast` and 0.58 % for Lanczos; more than 24 levels: 5.8 % against 1.3 % and 0.18 %; the largest values are 141.6, 119.0 and 74.2. The direction
 agrees with the synthetic line (BK9). Factor 1.0 shows the same order (11.0 % and 5.6 % above 8) but is not validated by the control. `fast` has the 20 % Lanczos mix and `high` has none, and
 BL80 found that the mix dilutes the undershoot, so part of the difference may come from the mix and not from the model; this was not separated here. On a GPU the default is `high`
-([README](../README.md#quality-modes-and-gpu)), so GPU users get the larger undershoot unless they set `PUSHUP_QUALITY=fast`. No change of a default is proposed here.
+([README](../README.md#quality-modes-and-gpu)), so GPU users get the larger undershoot unless they set `"quality": "fast"` in the config file. No change of a default is proposed here.
 
 ### Control width (BL84)
 

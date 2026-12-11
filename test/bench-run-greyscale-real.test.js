@@ -2,6 +2,7 @@
 // BL72: bench/greyscale-real.js (docs/COLOR.md "Greyscale photos (BL72)"). The real run needs bench/out/sub20, which CI lacks, so the run
 // case uses a generated folder of two small images. Measured 2026-11-27, 4 vCPU, CPU: the 20-image sub20 run takes about 13 s at 400 px;
 // the generated two-image run about 2 s. Timeout 60 s.
+const cfg = require('./helpers/config');
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -14,7 +15,7 @@ const { toGrey, newAcc, addInterior, summary } = require('../bench/greyscale-rea
 const SCRIPT = path.join(__dirname, '..', 'bench', 'greyscale-real.js');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pushup-greyreal-'));
 test.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
-const run = (args) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8', timeout: 60000, env: { ...process.env, PUSHUP_DEVICE: 'cpu' } });
+const run = (args) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8', timeout: 60000, env: cfg.childEnv({ device: 'cpu' }) });
 
 test('toGrey sets every channel to the rounded Rec. 601 luma', () => {
   const g = toGrey(Buffer.from([255, 0, 0, 0, 255, 0, 0, 0, 255, 10, 10, 10, 255, 255, 255]));

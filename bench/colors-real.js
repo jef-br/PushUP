@@ -8,6 +8,7 @@
 //   bias = mean(out - ref), mean |out - ref|, and the 99th percentile of |out - ref| (from a 256-bin histogram of
 //   all pixels of all images). Then the three images with the largest |bias| of `fast` on any channel.
 //   Output sizes can differ from the reference by 1 px after rounding: the shared top-left area is scored.
+const settings = require('./settings');
 const fs = require('node:fs');
 const path = require('node:path');
 const sharp = require('sharp');
@@ -35,8 +36,8 @@ if (!stat.isDirectory()) fail(`${dir} is not a directory`);
 const files = fs.readdirSync(dir).filter((f) => /\.(png|jpe?g|webp)$/i.test(f)).sort().slice(0, limit);
 if (files.length === 0) fail(`no images in ${dir}`);
 
-process.env.PUSHUP_QUALITY = 'fast';
-process.env.PUSHUP_DEVICE = 'cpu';
+settings.set('quality', 'fast');
+settings.set('device', 'cpu');
 const { upscale } = require('../src/index.js');
 
 const raw = async (img) => { const { data, info } = await img.removeAlpha().raw().toBuffer({ resolveWithObject: true }); return { data, w: info.width, h: info.height }; };

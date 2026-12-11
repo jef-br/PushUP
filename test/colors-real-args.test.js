@@ -1,6 +1,7 @@
 'use strict';
 // BL13: bench/colors-real.js rejects bad usage in one line before any model is loaded, and a valid run on
 // generated images prints the table (the real run needs bench/out/sub20, which CI lacks).
+const cfg = require('./helpers/config');
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -12,7 +13,7 @@ const sharp = require('sharp');
 const SCRIPT = path.join(__dirname, '..', 'bench', 'colors-real.js');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pushup-colorsreal-'));
 test.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
-const run = (args, extra = {}) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8', timeout: 60000, env: { ...process.env, PUSHUP_DEVICE: 'cpu' }, ...extra });
+const run = (args, extra = {}) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8', timeout: 60000, env: cfg.childEnv({ device: 'cpu' }), ...extra });
 
 test('bad usage ends with exit 1, one stderr line, no stdout, and returns fast', () => {
   const empty = path.join(tmp, 'empty');

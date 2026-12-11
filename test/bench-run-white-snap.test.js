@@ -1,6 +1,7 @@
 'use strict';
 // BL104: bench/white-snap.js (docs/COLOR.md "White-snap (BL104)"). The real run needs bench/out/sub20, which CI lacks, so the run
 // case uses a generated folder of two small images. Timeout 60 s.
+const cfg = require('./helpers/config');
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -13,7 +14,7 @@ const { snap, changedSplit, outsideStats, bucketStats, kindStats } = require('..
 const SCRIPT = path.join(__dirname, '..', 'bench', 'white-snap.js');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pushup-white-snap-'));
 test.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
-const run = (args) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8', timeout: 60000, env: { ...process.env, PUSHUP_DEVICE: 'cpu' } });
+const run = (args) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8', timeout: 60000, env: cfg.childEnv({ device: 'cpu' }) });
 
 function image(w, h, f) {
   const d = Buffer.alloc(w * h * 3);

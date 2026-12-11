@@ -2,11 +2,12 @@
 // BL150: flat white, black and red stay flat in `high` mode and R, G, B stay in their slots.
 // test/extremes.test.js pins this in `fast` mode only; `high` is a different network (Remacri) with tile context
 // padding. Thin 400x4 images keep the `high` model cheap.
+const cfg = require('./helpers/config');
 const test = require('node:test');
 const assert = require('node:assert');
 
-process.env.PUSHUP_DEVICE = 'cpu';
-process.env.PUSHUP_QUALITY = 'high';
+cfg.set('device', 'cpu');
+cfg.set('quality', 'high');
 const ort = require('onnxruntime-node');
 const { upscale, _reset, _MODES } = require('../src');
 

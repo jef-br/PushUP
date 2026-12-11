@@ -47,8 +47,8 @@ node bench/profile.js                  # per-stage latency
 
 ## Model
 
-- Two modes (`MODES` in `src/index.js`), chosen per call from `PUSHUP_QUALITY`
-  (`auto|fast|high`) and `PUSHUP_DEVICE` (`auto|cpu|gpu`):
+- Two modes (`MODES` in `src/index.js`), chosen per call from the JSON settings file
+  (`PUSHUP_CONFIG`, else `./pushup.config.json`): `quality` (`auto|fast|high`) and `device` (`auto|cpu|gpu`):
   - `fast`: `models/4xLSDIRCompactC3.onnx` (~2.5 MB, CC BY 4.0), whole image, 20% Lanczos mix.
   - `high`: `models/4x_foolhardy_Remacri.onnx` (~67 MB, **CC BY-NC-SA 4.0, non-commercial**),
     192 px tiles, no mix. ~30x slower on CPU.

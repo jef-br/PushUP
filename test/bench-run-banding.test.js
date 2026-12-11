@@ -1,6 +1,7 @@
 'use strict';
 // BL41: bench/banding.js runs (one small case) and its helpers measure what they claim. The full table is in
 // docs/BANDING.md. Measured 2026-11-24 on 4 vCPU, CPU: the single case below takes about 0.6 s; timeout 120 s.
+const cfg = require('./helpers/config');
 const test = require('node:test');
 const assert = require('node:assert');
 const path = require('node:path');
@@ -12,7 +13,7 @@ test('banding.js prints the table header and one row for one case', () => {
     '--sizes', '400x300', '--factors', '1', '--grads', 'hramp', '--noise', '0'], {
     encoding: 'utf8',
     timeout: 120000,
-    env: { ...process.env, PUSHUP_DEVICE: 'cpu' },
+    env: cfg.childEnv({ device: 'cpu' }),
   });
   assert.strictEqual(r.status, 0, r.stderr);
   const lines = r.stdout.split('\n').filter((l) => l !== '');

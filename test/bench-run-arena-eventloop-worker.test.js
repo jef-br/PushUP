@@ -2,6 +2,7 @@
 // HP4: a valid run of bench/arena.js, bench/eventloop.js and bench/worker.js (all `fast`, 400 px, one run/call)
 // ends with exit 0 and prints its table. Only the shape and the byte-equality claims are checked, never times,
 // tick counts or memory figures. Measured 2026-11-18 on 4 vCPU: arena.js 2.4 s, eventloop.js 2.0 s, worker.js 2.2 s.
+const cfg = require('./helpers/config');
 const test = require('node:test');
 const assert = require('node:assert');
 const path = require('node:path');
@@ -11,7 +12,7 @@ const run = (script, args, timeout = 30000) => {
   const r = spawnSync(process.execPath, [path.join(__dirname, '..', 'bench', script), ...args], {
     encoding: 'utf8',
     timeout,
-    env: { ...process.env, PUSHUP_DEVICE: 'cpu' },
+    env: cfg.childEnv({ device: 'cpu' }),
   });
   return { ...r, lines: r.stdout.split('\n').filter((l) => l !== '') };
 };

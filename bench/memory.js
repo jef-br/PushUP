@@ -8,6 +8,7 @@
 // (process.memoryUsage().rss every 10 ms during the call) and the OS-reported max RSS
 // (process.resourceUsage().maxRSS, the authoritative peak for the whole process). Input is a
 // deterministic synthetic 4:3 image, like bench/cold.js.
+const settings = require('./settings');
 const { spawnSync } = require('node:child_process');
 const { checkFlags } = require('./flags');
 
@@ -27,8 +28,8 @@ function synth(longest) {
 
 if (process.argv[2] === '--child') {
   const [mode, size, factor] = [process.argv[3], Number(process.argv[4]), Number(process.argv[5])];
-  process.env.PUSHUP_QUALITY = mode;
-  process.env.PUSHUP_DEVICE = 'cpu';
+  settings.set('quality', mode);
+  settings.set('device', 'cpu');
   (async () => {
     const { upscale } = require('../src/index.js');
     const afterRequire = process.memoryUsage().rss;

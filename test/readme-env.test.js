@@ -62,7 +62,8 @@ function readmeNames() {
 test('the README variable table matches the variables the code reads', () => {
   const read = readNames();
   const doc = readmeNames();
-  assert.ok(read.has('PUSHUP_QUALITY') && read.has('PUSHUP_DEVICE'), `scan found ${[...read]}`);
+  assert.ok(read.has('PUSHUP_CONFIG'), `scan found ${[...read]}`);
+  assert.ok(!read.has('PUSHUP_QUALITY') && !read.has('PUSHUP_DEVICE'), 'OD6: the old variables are gone');
   const missing = [...read].filter((n) => !doc.has(n));
   const extra = [...doc].filter((n) => !read.has(n));
   assert.deepStrictEqual(missing, [], `read in the code but missing from the README table: ${missing}`);
@@ -71,7 +72,7 @@ test('the README variable table matches the variables the code reads', () => {
 
 test('the scan sees the variables read in each place (guards the patterns)', () => {
   const read = readNames();
-  for (const n of ['PUSHUP_QUALITY', 'PUSHUP_DEVICE', 'PUSHUP_SMOKE_NPM_ARGS', 'P4_THREADS', 'P4_SIZE', 'P5_CHILD_INDEX', 'P5_FAIL_CHILD']) {
+  for (const n of ['PUSHUP_CONFIG', 'PUSHUP_SMOKE_NPM_ARGS', 'P4_THREADS', 'P4_SIZE', 'P5_CHILD_INDEX', 'P5_FAIL_CHILD']) {
     assert.ok(read.has(n), `${n} not found by the scan`);
   }
 });

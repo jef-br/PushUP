@@ -1,6 +1,7 @@
 'use strict';
 // Q1: calls are serialised through one queue; a failure inside the queue must not poison it.
 // Sessions are wrapped (no change to src/) so the test can see and fail individual inferences.
+const cfg = require('./helpers/config');
 const test = require('node:test');
 const assert = require('node:assert');
 const ort = require('onnxruntime-node');
@@ -24,9 +25,9 @@ function image(tag) {
 
 // Wrap every session created while `hook` is installed. `onRun(feeds, real)` runs in place of session.run.
 async function withSessionHook(onRun, fn) {
-  const saved = { q: process.env.PUSHUP_QUALITY, d: process.env.PUSHUP_DEVICE };
-  process.env.PUSHUP_QUALITY = 'fast';
-  process.env.PUSHUP_DEVICE = 'cpu';
+  const saved = cfg.get();
+  cfg.set('quality', 'fast');
+  cfg.set('device', 'cpu');
   _reset();
   const realCreate = ort.InferenceSession.create;
   ort.InferenceSession.create = async (...args) => {
@@ -39,8 +40,8 @@ async function withSessionHook(onRun, fn) {
   };
   try { await fn(); } finally {
     ort.InferenceSession.create = realCreate;
-    if (saved.q === undefined) delete process.env.PUSHUP_QUALITY; else process.env.PUSHUP_QUALITY = saved.q;
-    if (saved.d === undefined) delete process.env.PUSHUP_DEVICE; else process.env.PUSHUP_DEVICE = saved.d;
+    cfg.set('quality', saved.quality);
+    cfg.set('device', saved.device);
     _reset();
   }
 }

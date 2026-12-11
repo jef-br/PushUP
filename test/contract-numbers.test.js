@@ -4,13 +4,14 @@
 // and `MODES.fast.lanczosMix` (`_MODES`; DEFAULT_LANCZOS_MIX is NOT the fast mix: it only applies to an explicit
 // modelPath). The default factor 1.0 is a parameter default, so it is checked by behaviour. Read only: this test
 // never edits CLAUDE.md or the README.
+const cfg = require('./helpers/config');
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 
-process.env.PUSHUP_DEVICE = 'cpu';
-process.env.PUSHUP_QUALITY = 'fast';
+cfg.set('device', 'cpu');
+cfg.set('quality', 'fast');
 const pushup = require('../src');
 const { upscale, _LIMITS: L, _MODES } = pushup;
 

@@ -1,8 +1,9 @@
 'use strict';
-// R13: PUSHUP_QUALITY is read on every call, not once. With PUSHUP_DEVICE=cpu, switching the
+// R13: the `quality` setting is read on every call, not once. With `device: cpu`, switching the
 // setting between calls in one process creates the session for the newly chosen model, and going
 // back to a model that already has a session reuses it (no new create).
 // The `high` model is never loaded: its create is made to reject, so the test stays cheap.
+const cfg = require('./helpers/config');
 const test = require('node:test');
 const assert = require('node:assert');
 const ort = require('onnxruntime-node');
@@ -21,9 +22,9 @@ function image() {
   return arr;
 }
 
-test('PUSHUP_QUALITY is read per call: fast, then high, then fast again reuses the fast session', async () => {
-  const saved = { q: process.env.PUSHUP_QUALITY, d: process.env.PUSHUP_DEVICE };
-  process.env.PUSHUP_DEVICE = 'cpu';
+test('quality is read per call: fast, then high, then fast again reuses the fast session', async () => {
+  const saved = cfg.get();
+  cfg.set('device', 'cpu');
   const realCreate = ort.InferenceSession.create;
   try {
     _reset();
@@ -34,20 +35,20 @@ test('PUSHUP_QUALITY is read per call: fast, then high, then fast again reuses t
       return realCreate.call(ort.InferenceSession, modelPath, options);
     };
 
-    process.env.PUSHUP_QUALITY = 'fast';
+    cfg.set('quality', 'fast');
     const [first, firstStride] = await upscale(image(), STRIDE, 1.0);
     assert.deepStrictEqual(created, [_MODES.fast.modelPath], 'fast: a session for the fast model');
     assert.strictEqual(firstStride, W * 3);
     assert.strictEqual(first.length, firstStride * H);
 
     // Same process, only the setting changes: the high model is chosen for this call.
-    process.env.PUSHUP_QUALITY = 'high';
+    cfg.set('quality', 'high');
     await assert.rejects(upscale(image(), STRIDE, 1.0), /high model not loaded in this test/);
     assert.deepStrictEqual(created, [_MODES.fast.modelPath, _MODES.high.modelPath],
       'high: a session is requested for the high model');
 
     // Back to fast: the cached fast session is reused, and the output is unchanged.
-    process.env.PUSHUP_QUALITY = 'fast';
+    cfg.set('quality', 'fast');
     const [again, againStride] = await upscale(image(), STRIDE, 1.0);
     assert.deepStrictEqual(created, [_MODES.fast.modelPath, _MODES.high.modelPath],
       'fast again: no new create call');
@@ -55,8 +56,8 @@ test('PUSHUP_QUALITY is read per call: fast, then high, then fast again reuses t
     assert.ok(Buffer.from(again).equals(Buffer.from(first)), 'same bytes as the first fast call');
   } finally {
     ort.InferenceSession.create = realCreate;
-    if (saved.q === undefined) delete process.env.PUSHUP_QUALITY; else process.env.PUSHUP_QUALITY = saved.q;
-    if (saved.d === undefined) delete process.env.PUSHUP_DEVICE; else process.env.PUSHUP_DEVICE = saved.d;
+    cfg.set('quality', saved.quality);
+    cfg.set('device', saved.device);
     _reset();
   }
 });

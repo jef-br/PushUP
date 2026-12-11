@@ -1,5 +1,6 @@
 'use strict';
 // P2: the Lanczos mix uses (v + 0.5) | 0 instead of Math.round(v). Same bytes, checked here.
+const cfg = require('./helpers/config');
 const test = require('node:test');
 const assert = require('node:assert');
 const { upscale, _run, _mixLanczos, _MODES } = require('../src');
@@ -45,9 +46,9 @@ test('_mixLanczos equals Math.round over all byte pairs for shares 0, 0.05 .. 0.
 });
 
 test('a real upscale output: shipped mix = model output mixed with Math.round', async () => {
-  const saved = { q: process.env.PUSHUP_QUALITY, d: process.env.PUSHUP_DEVICE };
-  process.env.PUSHUP_QUALITY = 'fast';
-  process.env.PUSHUP_DEVICE = 'cpu';
+  const saved = cfg.get();
+  cfg.set('quality', 'fast');
+  cfg.set('device', 'cpu');
   try {
     const W = 400, H = 300, arr = new Uint8Array(W * H * 3);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -66,7 +67,7 @@ test('a real upscale output: shipped mix = model output mixed with Math.round', 
     const i = firstDiff(out, ref);
     assert.strictEqual(i, -1, `byte ${i} differs: ${out[i]} vs Math.round reference ${ref[i]}`);
   } finally {
-    if (saved.q === undefined) delete process.env.PUSHUP_QUALITY; else process.env.PUSHUP_QUALITY = saved.q;
-    if (saved.d === undefined) delete process.env.PUSHUP_DEVICE; else process.env.PUSHUP_DEVICE = saved.d;
+    cfg.set('quality', saved.quality);
+    cfg.set('device', saved.device);
   }
 });

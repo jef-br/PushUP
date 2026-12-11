@@ -1,5 +1,6 @@
 'use strict';
 // Q6: the README "Errors" list must match what upscale() actually throws.
+const cfg = require('./helpers/config');
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -11,12 +12,9 @@ const valid = () => new Uint8Array(W * H * 3).fill(100);
 
 function withEnv(vars, fn) {
   return async () => {
-    const saved = {};
-    for (const k of Object.keys(vars)) { saved[k] = process.env[k]; process.env[k] = vars[k]; }
+    const restore = cfg.applyEnv(vars);
     try { return await fn(); } finally {
-      for (const k of Object.keys(vars)) {
-        if (saved[k] === undefined) delete process.env[k]; else process.env[k] = saved[k];
-      }
+      restore();
     }
   };
 }
@@ -52,7 +50,7 @@ const TRIGGERS = [
     () => upscale(new Uint8Array(801 * H * 3), 801 * 3),
     () => upscale(new Uint8Array(4 * 801 * 3), 4 * 3), // tall: height is the largest side
   ] },
-  { match: /`PUSHUP_QUALITY` or `PUSHUP_DEVICE`/, message: /PUSHUP_(QUALITY|DEVICE) must be one of/, calls: [
+  { match: /settings file is unreadable/, message: /"(quality|device)" must be one of/, calls: [
     withEnv({ PUSHUP_QUALITY: 'ultra', PUSHUP_DEVICE: 'cpu' }, () => upscale(valid(), W * 3)),
     withEnv({ PUSHUP_QUALITY: 'fast', PUSHUP_DEVICE: 'tpu' }, () => upscale(valid(), W * 3)),
   ] },

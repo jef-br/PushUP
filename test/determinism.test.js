@@ -1,5 +1,6 @@
 'use strict';
 // R8: results must not depend on call history (session cache, call queue, stride padding).
+const cfg = require('./helpers/config');
 const test = require('node:test');
 const assert = require('node:assert');
 const { upscale, _reset } = require('../src');
@@ -20,14 +21,12 @@ function synth(stridePad) {
 }
 
 const withFast = (fn) => async () => {
-  const saved = { q: process.env.PUSHUP_QUALITY, d: process.env.PUSHUP_DEVICE };
-  process.env.PUSHUP_QUALITY = 'fast';
-  process.env.PUSHUP_DEVICE = 'cpu';
+  const saved = cfg.get();
+  cfg.set('quality', 'fast');
+  cfg.set('device', 'cpu');
   _reset();
   try { await fn(); } finally {
-    for (const [k, v] of [['PUSHUP_QUALITY', saved.q], ['PUSHUP_DEVICE', saved.d]]) {
-      if (v === undefined) delete process.env[k]; else process.env[k] = v;
-    }
+    cfg.setAll(saved);
     _reset();
   }
 };

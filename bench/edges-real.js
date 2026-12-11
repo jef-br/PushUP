@@ -12,6 +12,7 @@
 //   a sample whose window leaves the image is skipped and counted. A positive control runs first: an 800x600 ideal
 //   step (40 | 215, edge between x = 399 and 400) degraded like the photos; if `fast` reads < 4 levels beside the
 //   edge there, the real-photo result is "inconclusive" (bench/edges.js shows 12 to 17 on a clean step).
+const settings = require('./settings');
 const fs = require('node:fs');
 const path = require('node:path');
 const sharp = require('sharp');
@@ -99,8 +100,8 @@ async function main() {
   const files = fs.readdirSync(dir).filter((f) => /\.(png|jpe?g|webp)$/i.test(f)).sort().slice(0, limit);
   if (!files.length) { console.error(`no images in ${dir}`); process.exit(1); }
 
-  process.env.PUSHUP_QUALITY = 'fast';
-  process.env.PUSHUP_DEVICE = 'cpu';
+  settings.set('quality', 'fast');
+  settings.set('device', 'cpu');
   const { _run } = require('../src/index.js');
   const METHODS = ['fast', 'lanczos'];
 

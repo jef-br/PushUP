@@ -2,11 +2,12 @@
 // BL148: a call rejected before the queue (RangeError for a too-small largest side) in the middle of a `high` batch
 // does not disturb the calls around it, and the queue keeps working afterwards. test/batch-reject.test.js pins this
 // in `fast` mode only. Thin images keep the `high` model cheap.
+const cfg = require('./helpers/config');
 const test = require('node:test');
 const assert = require('node:assert');
 
-process.env.PUSHUP_DEVICE = 'cpu';
-process.env.PUSHUP_QUALITY = 'high';
+cfg.set('device', 'cpu');
+cfg.set('quality', 'high');
 const ort = require('onnxruntime-node');
 const { upscale, _reset, _MODES } = require('../src');
 

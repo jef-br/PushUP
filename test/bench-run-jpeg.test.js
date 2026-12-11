@@ -2,6 +2,7 @@
 // BL42: bench/jpeg.js (README "Usage": a factor-1 call removes JPEG blocks; numbers in docs/JPEG.md). Runs the script on one
 // generated 800x600 image in a temp folder (no download), checks its table, the missing-folder exit 1, and the blockiness
 // helper on made-up arrays. Timeout 120 s (the one-image run takes a few seconds).
+const cfg = require('./helpers/config');
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -13,7 +14,7 @@ const { blockiness } = require('../bench/jpeg.js');
 
 const script = path.join(__dirname, '..', 'bench', 'jpeg.js');
 const run = (args) => spawnSync(process.execPath, [script, ...args], {
-  encoding: 'utf8', timeout: 120000, env: { ...process.env, PUSHUP_DEVICE: 'cpu' },
+  encoding: 'utf8', timeout: 120000, env: cfg.childEnv({ device: 'cpu' }),
 });
 
 test('blockiness: block borders that jump score above a smooth ramp; a flat image has none', () => {

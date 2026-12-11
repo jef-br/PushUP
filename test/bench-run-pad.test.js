@@ -2,6 +2,7 @@
 // HP5: a valid run of bench/pad.js on generated images (the real run needs bench/out/sub20, which CI lacks).
 // Asserts the shape of the output and that every metric is finite; no absolute quality number (it depends on
 // the sharp build). Argument checks are in test/pad-args.test.js.
+const cfg = require('./helpers/config');
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -33,7 +34,7 @@ function run(args) {
   const t0 = Date.now();
   const r = spawnSync(process.execPath, [SCRIPT, ...args], {
     encoding: 'utf8', timeout: 300000, // ~10 s alone; the 60 s limit was hit on a loaded CI runner (F-2026-11-19-0025)
-    env: { ...process.env, PUSHUP_DEVICE: 'cpu' },
+    env: cfg.childEnv({ device: 'cpu' }),
   });
   return { status: r.status, out: r.stdout, err: r.stderr, why: `${r.stderr}\n[signal=${r.signal} error=${r.error && r.error.code}]`, elapsed: Date.now() - t0 };
 }

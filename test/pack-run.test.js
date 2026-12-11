@@ -3,6 +3,7 @@
 // unpacks the tarball outside the repo and runs it, so a file that src/index.js needs but `files` leaves out
 // (a model, a helper module) fails here. Dependencies are not reinstalled (no network): NODE_PATH points at this
 // repo's node_modules, which is what `npm install pushup` would put next to the package.
+const cfg = require('./helpers/config');
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -41,7 +42,7 @@ test('the packed tarball, unpacked outside the repo, loads and upscales a 400x30
         cwd: pkgDir,
         encoding: 'utf8',
         timeout: 60000,
-        env: { ...process.env, NODE_PATH: path.join(root, 'node_modules'), PUSHUP_DEVICE: 'cpu', PUSHUP_QUALITY: 'fast' },
+        env: cfg.childEnv({ device: 'cpu', quality: 'fast' }, { NODE_PATH: path.join(root, 'node_modules') }),
       });
       assert.strictEqual(r.status, 0, `child failed: ${r.stderr}`);
       const { len, s } = JSON.parse(r.stdout.trim().split('\n').pop());

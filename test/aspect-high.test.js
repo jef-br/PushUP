@@ -2,11 +2,12 @@
 // BL147: thin and tall inputs give the shape the size rule gives in `high` mode (tiled Remacri path).
 // test/aspect.test.js pins this in the default mode only; `high` tiles with a context pad, so a side far smaller
 // than the 192 px tile (4 px, 1 px) and a single column or row of tiles are a separate code path.
+const cfg = require('./helpers/config');
 const test = require('node:test');
 const assert = require('node:assert');
 
-process.env.PUSHUP_DEVICE = 'cpu';
-process.env.PUSHUP_QUALITY = 'high';
+cfg.set('device', 'cpu');
+cfg.set('quality', 'high');
 const ort = require('onnxruntime-node');
 const { upscale, _reset, _MODES } = require('../src');
 

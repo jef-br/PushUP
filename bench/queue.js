@@ -1,4 +1,5 @@
 'use strict';
+const settings = require('./settings');
 // Task BL137: many calls waiting at once. One fresh process, `fast` on CPU, the public upscale() on a synthetic image
 // at factor 1.0. One warm-up call, then --calls calls started at once (not awaited one by one), each with its own input.
 // Usage: node bench/queue.js [--calls 50] [--size 800] [--quality fast|high]   (--calls: integer >= 1; --size: integer 400-800, the contract range;
@@ -10,7 +11,7 @@
 // Prints RSS after the warm-up (baseline), after the last call was started, after all settled, the OS max RSS, the median
 // wall time per call (from the end of the previous call to the end of this one: calls run one at a time) and whether
 // the results arrived in start order.
-process.env.PUSHUP_DEVICE = 'cpu';
+settings.set('device', 'cpu');
 
 const { checkFlags } = require('./flags');
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i > 0 ? process.argv[i + 1] : d; };
@@ -25,7 +26,7 @@ if (!/^\d+$/.test(callsArg) || Number(callsArg) < 1) fail('--calls must be an in
 if (!/^\d+$/.test(sizeArg) || Number(sizeArg) < 400 || Number(sizeArg) > 800) fail('--size must be an integer from 400 to 800');
 const quality = String(arg('quality', 'fast'));
 if (quality !== 'fast' && quality !== 'high') fail('--quality must be fast or high');
-process.env.PUSHUP_QUALITY = quality;
+settings.set('quality', quality);
 const calls = Number(callsArg);
 const size = Number(sizeArg);
 

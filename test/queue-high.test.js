@@ -2,11 +2,12 @@
 // BL155: one queue, in call order, and a failed inference does not poison later calls, in `high` mode (tiled Remacri).
 // test/queue.test.js (Q1) pins this in `fast` mode only. A 400x4 image is three tiles wide in `high` (192 px tiles), so
 // each call runs three inferences. Sessions are wrapped (no change to src/) so the test can see and fail single runs.
+const cfg = require('./helpers/config');
 const test = require('node:test');
 const assert = require('node:assert');
 
-process.env.PUSHUP_DEVICE = 'cpu';
-process.env.PUSHUP_QUALITY = 'high';
+cfg.set('device', 'cpu');
+cfg.set('quality', 'high');
 const ort = require('onnxruntime-node');
 const { upscale, _reset, _MODES } = require('../src');
 

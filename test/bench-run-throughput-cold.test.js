@@ -2,6 +2,7 @@
 // HP2: a valid run of bench/throughput.js and bench/cold.js ends with exit 0 and prints its table.
 // Only the shape is checked, never absolute times. The configuration rows follow bench/throughput.js:
 // [1 x N], [floor(N/2) x 2] when N >= 4, [N x 1], with N = os.availableParallelism().
+const cfg = require('./helpers/config');
 const test = require('node:test');
 const assert = require('node:assert');
 const os = require('node:os');
@@ -12,7 +13,7 @@ const run = (script, args) => {
   const r = spawnSync(process.execPath, [path.join(__dirname, '..', 'bench', script), ...args], {
     encoding: 'utf8',
     timeout: 30000,
-    env: { ...process.env, PUSHUP_DEVICE: 'cpu' },
+    env: cfg.childEnv({ device: 'cpu' }),
   });
   return { ...r, lines: r.stdout.split('\n').filter((l) => l !== '') };
 };

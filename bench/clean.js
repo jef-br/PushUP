@@ -6,6 +6,7 @@
 //   the same size. Compared with the input: PSNR, SSIM and GMSD (bench/metrics.js, luma) and the mean absolute difference per
 //   channel byte (0-255). Prints one markdown row (means over the images, plus the lowest PSNR and its image) and the names of
 //   images whose PSNR is below 30 dB.
+const settings = require('./settings');
 const fs = require('node:fs');
 const path = require('node:path');
 const { checkFlags } = require('./flags');
@@ -37,8 +38,8 @@ async function main(argv) {
   const files = fs.readdirSync(dir).filter((f) => /\.(png|jpe?g|webp)$/i.test(f)).sort().slice(0, Number(limitArg));
   if (files.length === 0) fail(`no images in ${dir}`);
 
-  process.env.PUSHUP_QUALITY = 'fast';
-  process.env.PUSHUP_DEVICE = 'cpu';
+  settings.set('quality', 'fast');
+  settings.set('device', 'cpu');
   const { upscale } = require('../src/index.js');
   const { loadGt, raw } = require('./groundtruth');
   const { psnr, ssim, gmsd } = require('./metrics');

@@ -10,6 +10,7 @@
 // and RSS after the call. Next to that: the sizes (MB) of the whole-image arrays that src/index.js
 // holds, computed from the image size (MODEL_SCALE 4 and the 16 px tile pad mirror src/index.js, where DEFAULT_TILE_PAD is not exported, so keep them in sync by hand; the tile size comes from _MODES.high.tile),
 // and the tile count. The arrays are arithmetic, not measured: infer() and getSession() are not exported.
+const settings = require('./settings');
 const { spawnSync } = require('node:child_process');
 const { checkFlags } = require('./flags');
 
@@ -74,8 +75,8 @@ if (process.argv[2] === '--tiles') {
   })();
 } else if (process.argv[2] === '--child') {
   const size = Number(process.argv[3]);
-  process.env.PUSHUP_QUALITY = 'high';
-  process.env.PUSHUP_DEVICE = 'cpu';
+  settings.set('quality', 'high');
+  settings.set('device', 'cpu');
   (async () => {
     const { _run, _MODES } = require('../src/index.js');
     const rss = () => process.memoryUsage().rss;

@@ -48,11 +48,8 @@ function gpuProviders(platform = platformOverride ? platformOverride.platform : 
 }
 
 // Settings: `quality` (auto | fast | high) and `device` (auto | cpu | gpu), read on every call from a JSON file:
-// the path in PUSHUP_CONFIG, else pushup.config.json in process.cwd(), else the defaults (OD6a, D28).
-// TEMPORARY (until OD6 migrates the tests and bench scripts): a non-empty PUSHUP_QUALITY / PUSHUP_DEVICE
-// environment variable still wins over the file for its key.
+// the path in PUSHUP_CONFIG, else pushup.config.json in process.cwd(), else the defaults (OD6a/OD6, D28, D32).
 const CONFIG_KEYS = { quality: ['auto', 'fast', 'high'], device: ['auto', 'cpu', 'gpu'] };
-const ENV_OVERRIDE = { quality: 'PUSHUP_QUALITY', device: 'PUSHUP_DEVICE' };
 
 function readConfigFile() {
   const explicit = process.env.PUSHUP_CONFIG;
@@ -92,18 +89,7 @@ function readConfigFile() {
 function readSettings() {
   const cfg = readConfigFile();
   const out = {};
-  const envRaw = { quality: process.env.PUSHUP_QUALITY, device: process.env.PUSHUP_DEVICE };
-  for (const [key, allowed] of Object.entries(CONFIG_KEYS)) {
-    const name = ENV_OVERRIDE[key];
-    const raw = envRaw[key];
-    if (raw !== undefined && raw !== '') {
-      const v = String(raw).trim().toLowerCase();
-      if (!allowed.includes(v)) throw new RangeError(`${name} must be one of ${allowed.join(', ')}; got "${raw}"`);
-      out[key] = v;
-    } else {
-      out[key] = cfg[key] === undefined ? 'auto' : cfg[key];
-    }
-  }
+  for (const key of Object.keys(CONFIG_KEYS)) out[key] = cfg[key] === undefined ? 'auto' : cfg[key];
   return out;
 }
 
@@ -156,7 +142,7 @@ async function resolveEngine() {
     if (gpu) return { mode: wanted, session: gpu, onGpu: true, quality };
     if (device === 'gpu' && !warnedNoGpu) {
       warnedNoGpu = true;
-      process.emitWarning('PUSHUP_DEVICE=gpu but no GPU provider could load; using CPU', 'PushupWarning');
+      process.emitWarning('device "gpu" was requested but no GPU provider could load; using CPU', 'PushupWarning');
     }
   }
   const mode = quality === 'auto' ? 'fast' : quality;

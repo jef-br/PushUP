@@ -14,7 +14,7 @@ purpose (re-run `sha256sum models/*.onnx` after rebuilding with `tools/`).
 
 **CC BY-NC-SA 4.0 (Remacri):** non-commercial use only; credit the author; the converted
 `4x_foolhardy_Remacri.onnx` is shared under the same license. PushUP is a non-commercial
-project. If PushUP is ever used commercially, remove this model (set `PUSHUP_QUALITY=fast`
+project. If PushUP is ever used commercially, remove this model (set `"quality": "fast"` in the config file
 and delete the file) — the fast mode has no such restriction.
 
 **Licence review (OD1, 2026-12-09, research not legal advice; `docs/LICENSE_REVIEW.md`):** `4xLSDIRCompactC3`

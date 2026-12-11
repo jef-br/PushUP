@@ -6,6 +6,7 @@
 // `module.exports` object, so `import pushup from ...` gives that object (`pushup.upscale === upscale`).
 // `pushup.default` is the `upscale` alias set by `module.exports.default = upscale` in src/index.js. It is
 // deliberately NOT asserted here: pinning it would make that alias a public promise.
+const cfg = require('./helpers/config');
 const test = require('node:test');
 const assert = require('node:assert');
 const crypto = require('node:crypto');
@@ -38,7 +39,7 @@ console.log(JSON.stringify({
 function runChild() {
   return new Promise((resolve) => {
     const child = spawn(process.execPath, ['--input-type=module', '-e', CHILD], {
-      env: { ...process.env, PUSHUP_QUALITY: 'fast', PUSHUP_DEVICE: 'cpu' },
+      env: cfg.childEnv({ quality: 'fast', device: 'cpu' }),
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     let out = '', err = '';
@@ -50,18 +51,16 @@ function runChild() {
 }
 
 test('import { upscale } from an ES module works and gives the same bytes as require', async () => {
-  const saved = { q: process.env.PUSHUP_QUALITY, d: process.env.PUSHUP_DEVICE };
-  process.env.PUSHUP_QUALITY = 'fast';
-  process.env.PUSHUP_DEVICE = 'cpu';
+  const saved = cfg.get();
+  cfg.set('quality', 'fast');
+  cfg.set('device', 'cpu');
   let expected;
   try {
     const { upscale } = require(SRC);
     const [out, stride] = await upscale(image(), W * 3, 1);
     expected = digest(out, stride);
   } finally {
-    for (const [k, v] of [['PUSHUP_QUALITY', saved.q], ['PUSHUP_DEVICE', saved.d]]) {
-      if (v === undefined) delete process.env[k]; else process.env[k] = v;
-    }
+    cfg.setAll(saved);
   }
 
   const r = await runChild();

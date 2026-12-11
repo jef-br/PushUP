@@ -9,6 +9,7 @@
 // left behind), but emptying the body of killAll() does NOT fail any case: forked children exit on their own when
 // the parent's IPC channel closes, so killAll() is a belt-and-braces stop that this test cannot tell apart.
 // Child discovery uses `ps --ppid` and /proc (Linux); the signal cases are skipped elsewhere.
+const cfg = require('./helpers/config');
 const test = require('node:test');
 const assert = require('node:assert');
 const path = require('node:path');
@@ -19,7 +20,7 @@ const SCRIPT = path.join(__dirname, '..', 'bench', 'throughput.js');
 const ARGS = [SCRIPT, '--seconds', '1', '--sizes', '400'];
 const linux = process.platform === 'linux';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const env = (extra = {}) => ({ ...process.env, PUSHUP_DEVICE: 'cpu', ...extra });
+const env = (extra = {}) => (cfg.childEnv({ device: 'cpu' }, { ...extra }));
 
 function childrenOf(pid) {
   const r = spawnSync('ps', ['-o', 'pid=', '--ppid', String(pid)], { encoding: 'utf8' });
