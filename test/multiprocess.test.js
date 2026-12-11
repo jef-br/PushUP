@@ -33,7 +33,7 @@ test('default (no key) does not start workers', async () => {
   assert.strictEqual(pool.stats.spawned, before);
 });
 
-test('multiProcess true gives the same bytes as false, for fast mode with padding-free and factor 1.5', async () => {
+test('multiProcess true gives the same bytes as false, in fast mode at factor 1.5', async () => {
   _reset();
   write({ quality: 'fast', device: 'cpu', multiProcess: false });
   const [off, offStride] = await upscale(image(5), STRIDE, 1.5);
