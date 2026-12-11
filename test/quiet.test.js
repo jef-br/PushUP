@@ -4,6 +4,7 @@
 // that fails, which cannot fire with PUSHUP_DEVICE=cpu. onnxruntime-node could print warnings in some environments;
 // if it does, this test must not filter them: that is a finding for the owner.)
 // Measured 2026-11-15 (4 vCPU container, Node 22): 0 bytes on both streams in 10 of 10 runs, about 0.2 s per child.
+const cfg = require('./helpers/config');
 const test = require('node:test');
 const assert = require('node:assert');
 const path = require('node:path');
@@ -28,7 +29,7 @@ const img = (w) => new Uint8Array(w * 4 * 3).map((_, i) => (i * 7) & 255);
 function runChild(mode) {
   return new Promise((resolve) => {
     const child = spawn(process.execPath, ['-e', CHILD, mode], {
-      env: { ...process.env, PUSHUP_QUALITY: 'fast', PUSHUP_DEVICE: 'cpu' },
+      env: cfg.childEnv({ quality: 'fast', device: 'cpu' }),
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     let out = '', err = '';

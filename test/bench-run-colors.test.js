@@ -9,6 +9,7 @@
 //
 // The figures are compared with `===` on purpose: a deliberate change of the model or the Lanczos mix must update
 // the README, docs/COLOR.md and this test together.
+const cfg = require('./helpers/config');
 const test = require('node:test');
 const assert = require('node:assert');
 const path = require('node:path');
@@ -19,7 +20,7 @@ test('colors.js prints 27 colours and the shifts the README and docs/COLOR.md qu
     const r = spawnSync(process.execPath, [path.join(__dirname, '..', 'bench', 'colors.js')], {
       encoding: 'utf8',
       timeout: 150000,
-      env: { ...process.env, PUSHUP_DEVICE: 'cpu' },
+      env: cfg.childEnv({ device: 'cpu' }),
     });
     assert.strictEqual(r.status, 0, r.stderr);
     assert.ok(!/Error/.test(r.stderr), r.stderr);

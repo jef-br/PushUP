@@ -2,6 +2,7 @@
 // BL73: bench/clean.js (docs/JPEG.md "Clean input at factor 1.0"). The real run needs bench/out/sub20, which CI lacks, so the run case
 // uses a generated one-image folder. Measured 2026-11-27, 4 vCPU, CPU: the 20-image sub20 run takes about 29 s at 600 px; the generated
 // one-image run about 1.5 s. Timeout 60 s.
+const cfg = require('./helpers/config');
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -14,7 +15,7 @@ const { meanAbsDiff } = require('../bench/clean.js');
 const SCRIPT = path.join(__dirname, '..', 'bench', 'clean.js');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pushup-clean-'));
 test.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
-const run = (args) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8', timeout: 60000, env: { ...process.env, PUSHUP_DEVICE: 'cpu' } });
+const run = (args) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8', timeout: 60000, env: cfg.childEnv({ device: 'cpu' }) });
 
 test('meanAbsDiff is the mean absolute byte difference', () => {
   assert.strictEqual(meanAbsDiff(Buffer.from([10, 20, 30, 40]), Buffer.from([12, 20, 27, 40])), 1.25);

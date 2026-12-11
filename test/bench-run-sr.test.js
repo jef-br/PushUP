@@ -2,6 +2,7 @@
 // BL12: bench/bench.js runs the model path (`--methods sr-full`), the branch of method() that every other
 // bench test skips by using only the model-free `lanczos`. A break there would corrupt every quality number
 // in the PRs without failing a test. Two generated images, 400 px, `fast` mode on CPU.
+const cfg = require('./helpers/config');
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -27,7 +28,7 @@ test('bench.js --methods lanczos,sr-full runs the model and reports different, f
     }
     const r = spawnSync(process.execPath,
       [path.join(__dirname, '..', 'bench', 'bench.js'), dir, '--sizes', '400', '--methods', 'lanczos,sr-full', '--json'],
-      { encoding: 'utf8', timeout: 60000, env: { ...process.env, PUSHUP_DEVICE: 'cpu', PUSHUP_QUALITY: 'fast' } });
+      { encoding: 'utf8', timeout: 60000, env: cfg.childEnv({ device: 'cpu', quality: 'fast' }) });
     assert.strictEqual(r.status, 0, r.stderr);
     const out = JSON.parse(r.stdout);
     assert.strictEqual(out.images, 2);

@@ -1,6 +1,7 @@
 'use strict';
 // R12: a failed session creation is not cached. getSession() drops a rejected promise from its
 // cache, so the call after a failed create retries instead of failing forever.
+const cfg = require('./helpers/config');
 const test = require('node:test');
 const assert = require('node:assert');
 const ort = require('onnxruntime-node');
@@ -20,9 +21,9 @@ function image() {
 }
 
 test('a failed CPU session creation is not cached: the next call retries and succeeds', async () => {
-  const saved = { q: process.env.PUSHUP_QUALITY, d: process.env.PUSHUP_DEVICE };
-  process.env.PUSHUP_QUALITY = 'fast';
-  process.env.PUSHUP_DEVICE = 'cpu';
+  const saved = cfg.get();
+  cfg.set('quality', 'fast');
+  cfg.set('device', 'cpu');
   const realCreate = ort.InferenceSession.create;
   try {
     // Reference: the same call with no stub, on a fresh session.
@@ -53,8 +54,8 @@ test('a failed CPU session creation is not cached: the next call retries and suc
     assert.strictEqual(creates, 2, 'a successful session is cached (no further create)');
   } finally {
     ort.InferenceSession.create = realCreate;
-    if (saved.q === undefined) delete process.env.PUSHUP_QUALITY; else process.env.PUSHUP_QUALITY = saved.q;
-    if (saved.d === undefined) delete process.env.PUSHUP_DEVICE; else process.env.PUSHUP_DEVICE = saved.d;
+    cfg.set('quality', saved.quality);
+    cfg.set('device', saved.device);
     _reset();
   }
 });

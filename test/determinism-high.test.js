@@ -1,11 +1,12 @@
 'use strict';
 // BL144: `high` mode (tiled Remacri path, ONNX arena reused after the first call) gives equal bytes on every call.
 // test/determinism.test.js pins `fast` only. 400x200 needs more than one 192 px tile.
+const cfg = require('./helpers/config');
 const test = require('node:test');
 const assert = require('node:assert');
 
-process.env.PUSHUP_DEVICE = 'cpu';
-process.env.PUSHUP_QUALITY = 'high';
+cfg.set('device', 'cpu');
+cfg.set('quality', 'high');
 const { upscale } = require('../src');
 
 const W = 400, H = 200;

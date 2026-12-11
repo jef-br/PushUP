@@ -6,6 +6,7 @@
 // Measured 2026-11-24 on 4 vCPU, PUSHUP_DEVICE=cpu: banding.js 25.9 s, neutral.js 4.9 s, exit 0. Timeouts 150 s and
 // 60 s (about 6x and 12x). Skipped by default, so exempt from the 5x rule of test/bench-run-timeouts.test.js,
 // but still above its 20 s floor.
+const cfg = require('./helpers/config');
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -72,7 +73,7 @@ for (const [script, docFile, heading, timeout] of [
 ]) {
   test(`${script} prints the table that docs/${docFile} quotes`, { skip }, () => {
     const r = spawnSync(process.execPath, [path.join(root, 'bench', script)], {
-      encoding: 'utf8', timeout, env: { ...process.env, PUSHUP_DEVICE: 'cpu' },
+      encoding: 'utf8', timeout, env: cfg.childEnv({ device: 'cpu' }),
     });
     assert.strictEqual(r.status, 0, r.stderr);
     const doc = fs.readFileSync(path.join(root, 'docs', docFile), 'utf8');

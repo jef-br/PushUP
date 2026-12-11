@@ -2,11 +2,12 @@
 // BL153: how upscale() reads the image height from arr.length (R4, readDims) in `high` mode (tiled Remacri path).
 // Same cases and expectations as test/length.test.js, which pins them in the default mode only. Added: a rejecting
 // call must come before any model session is created (a bad call must not pay for loading the 67 MB model).
+const cfg = require('./helpers/config');
 const test = require('node:test');
 const assert = require('node:assert');
 
-process.env.PUSHUP_DEVICE = 'cpu';
-process.env.PUSHUP_QUALITY = 'high';
+cfg.set('device', 'cpu');
+cfg.set('quality', 'high');
 const ort = require('onnxruntime-node');
 const { upscale, _reset, _MODES } = require('../src');
 

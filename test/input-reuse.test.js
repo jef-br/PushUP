@@ -4,11 +4,12 @@
 // directly as the model input when the rows are tightly packed, so overwriting the array right after the call changed
 // the result. The test starts a call, overwrites the array synchronously, awaits, and compares the output with a solo
 // call on the original bytes, for tightly packed input and for input with 1 and 2 padding bytes per row.
+const cfg = require('./helpers/config');
 const test = require('node:test');
 const assert = require('node:assert');
 
-process.env.PUSHUP_DEVICE = 'cpu';
-process.env.PUSHUP_QUALITY = 'fast';
+cfg.set('device', 'cpu');
+cfg.set('quality', 'fast');
 const { upscale } = require('../src');
 
 const W = 400, H = 300;

@@ -6,6 +6,7 @@
 // that fails, which cannot fire with PUSHUP_DEVICE=cpu. onnxruntime-node could print warnings in some environments;
 // if it does, this test must not filter them: that is a finding for the owner.)
 // (BL122's measurement of the default mode, 0 bytes in 10 of 10 runs, does not apply here; the time of this file is in the PR.)
+const cfg = require('./helpers/config');
 const test = require('node:test');
 const assert = require('node:assert');
 const path = require('node:path');
@@ -37,7 +38,7 @@ const img = (w) => new Uint8Array(w * 4 * 3).map((_, i) => (i * 7) & 255);
 function runChild(mode) {
   return new Promise((resolve) => {
     const child = spawn(process.execPath, ['-e', CHILD, mode], {
-      env: { ...process.env, PUSHUP_QUALITY: 'high', PUSHUP_DEVICE: 'cpu' },
+      env: cfg.childEnv({ quality: 'high', device: 'cpu' }),
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     let out = '', err = '';

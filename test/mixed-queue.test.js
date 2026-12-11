@@ -1,6 +1,7 @@
 'use strict';
 // R9: calls of different sizes and factors queued together each get the output for their own
 // input (no swapped or shared buffers), byte-identical to the same call made alone afterwards.
+const cfg = require('./helpers/config');
 const test = require('node:test');
 const assert = require('node:assert');
 const { upscale, _reset } = require('../src');
@@ -18,9 +19,9 @@ function image(w, h, tag) {
 }
 
 test('four queued calls of mixed sizes and factors return their own result, equal to a solo call', async () => {
-  const saved = { q: process.env.PUSHUP_QUALITY, d: process.env.PUSHUP_DEVICE };
-  process.env.PUSHUP_QUALITY = 'fast';
-  process.env.PUSHUP_DEVICE = 'cpu';
+  const saved = cfg.get();
+  cfg.set('quality', 'fast');
+  cfg.set('device', 'cpu');
   _reset();
   try {
     const calls = [
@@ -51,8 +52,8 @@ test('four queued calls of mixed sizes and factors return their own result, equa
     assert.ok(lens.size >= 3, 'expected mixed output sizes');
     assert.ok(!Buffer.from(together[0][0]).equals(Buffer.from(together[3][0].subarray(0, together[0][0].length))), 'distinct inputs gave equal outputs');
   } finally {
-    if (saved.q === undefined) delete process.env.PUSHUP_QUALITY; else process.env.PUSHUP_QUALITY = saved.q;
-    if (saved.d === undefined) delete process.env.PUSHUP_DEVICE; else process.env.PUSHUP_DEVICE = saved.d;
+    cfg.set('quality', saved.quality);
+    cfg.set('device', saved.device);
     _reset();
   }
 });

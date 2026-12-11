@@ -2,11 +2,12 @@
 // BL146: in `high` mode (tiled Remacri path) row padding of 1 and 2 bytes gives the same output as no padding
 // (README "Contract": width = floor(stride / 3)). test/upscale.test.js pins this in `fast` mode only;
 // test/input-high.test.js (BL143) checks only that `high` leaves the input unchanged.
+const cfg = require('./helpers/config');
 const test = require('node:test');
 const assert = require('node:assert');
 
-process.env.PUSHUP_DEVICE = 'cpu';
-process.env.PUSHUP_QUALITY = 'high';
+cfg.set('device', 'cpu');
+cfg.set('quality', 'high');
 const { upscale } = require('../src');
 
 const W = 401, H = 4; // odd width, thin (several 192 px tiles across, one row of tiles): cheap

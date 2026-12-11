@@ -2,11 +2,12 @@
 // BL149: in `high` mode the returned array owns its memory (offset 0, exactly its bytes, no SharedArrayBuffer) and two
 // calls return independent buffers. test/output-ownership.test.js pins this in `fast` mode only; the `high` path builds
 // its output from tiles. Thin images keep the `high` model cheap.
+const cfg = require('./helpers/config');
 const test = require('node:test');
 const assert = require('node:assert');
 
-process.env.PUSHUP_DEVICE = 'cpu';
-process.env.PUSHUP_QUALITY = 'high';
+cfg.set('device', 'cpu');
+cfg.set('quality', 'high');
 const ort = require('onnxruntime-node');
 const { upscale, _reset, _MODES } = require('../src');
 

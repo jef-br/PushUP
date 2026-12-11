@@ -7,13 +7,14 @@
 // whitespace normalised). Also checked: "(<n>, capped)" equals round(input * factor) of the example before it, and the
 // sentence "With 1.0 the size stays the same" holds for a 400 px input. Calls are the distinct (input, factor) pairs of the
 // sentence plus one at 1.0 (four calls today); CPU, `fast`.
+const cfg = require('./helpers/config');
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 
-process.env.PUSHUP_DEVICE = 'cpu';
-process.env.PUSHUP_QUALITY = 'fast';
+cfg.set('device', 'cpu');
+cfg.set('quality', 'fast');
 const { upscale } = require('../src');
 
 const readme = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');

@@ -1,5 +1,6 @@
 'use strict';
 // R2: the usage example in README.md must keep working.
+const cfg = require('./helpers/config');
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -22,9 +23,9 @@ test('the README upscale example runs and returns the documented shape', async (
     return require('../src');
   };
 
-  const saved = { q: process.env.PUSHUP_QUALITY, d: process.env.PUSHUP_DEVICE };
-  process.env.PUSHUP_QUALITY = 'fast';
-  process.env.PUSHUP_DEVICE = 'cpu';
+  const saved = cfg.get();
+  cfg.set('quality', 'fast');
+  cfg.set('device', 'cpu');
   try {
     const w = 400, h = 300;
     const arr = new Uint8Array(w * h * 3);
@@ -33,8 +34,8 @@ test('the README upscale example runs and returns the documented shape', async (
     assert.strictEqual(stride_out, 1800, 'stride_out for 400x300 at factor 1.5');
     assert.strictEqual(arr_out.length, 1800 * 450);
   } finally {
-    if (saved.q === undefined) delete process.env.PUSHUP_QUALITY; else process.env.PUSHUP_QUALITY = saved.q;
-    if (saved.d === undefined) delete process.env.PUSHUP_DEVICE; else process.env.PUSHUP_DEVICE = saved.d;
+    cfg.set('quality', saved.quality);
+    cfg.set('device', saved.device);
   }
 });
 

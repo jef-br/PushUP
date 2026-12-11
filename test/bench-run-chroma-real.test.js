@@ -2,6 +2,7 @@
 // BL58: bench/chroma-real.js (docs/COLOR.md "Flat coloured backdrops (BL58)"). The real run needs bench/out/sub20, which CI lacks, so the
 // run case uses a generated folder of two small images: a blue backdrop with a gentle horizontal gradient (flat enough, has regions) and a neutral grey one (none).
 // Timeout 60 s per child; the two-image run takes a few seconds.
+const cfg = require('./helpers/config');
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -14,7 +15,7 @@ const { findColourBlocks, chromaNoise } = require('../bench/chroma-real.js');
 const SCRIPT = path.join(__dirname, '..', 'bench', 'chroma-real.js');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pushup-chromareal-'));
 test.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
-const run = (args) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8', timeout: 60000, env: { ...process.env, PUSHUP_DEVICE: 'cpu' } });
+const run = (args) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8', timeout: 60000, env: cfg.childEnv({ device: 'cpu' }) });
 const img = (w, h, f) => { const d = Buffer.alloc(w * h * 3); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) d.set(f(x, y), (y * w + x) * 3); return d; };
 const noise = (x, y) => ((x * 7 + y * 13) % 5) - 2; // -2 .. 2
 

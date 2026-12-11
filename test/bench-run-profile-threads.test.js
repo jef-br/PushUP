@@ -2,6 +2,7 @@
 // HP1: a valid run of bench/profile.js and bench/threads.js ends with exit 0 and prints its table:
 // one info line, one header line, then one row per size. Only the shape is checked, never absolute times,
 // and the CPU count is not assumed (the N-thread row uses os.availableParallelism()).
+const cfg = require('./helpers/config');
 const test = require('node:test');
 const assert = require('node:assert');
 const os = require('node:os');
@@ -12,7 +13,7 @@ const run = (script, args) => {
   const r = spawnSync(process.execPath, [path.join(__dirname, '..', 'bench', script), ...args], {
     encoding: 'utf8',
     timeout: 30000,
-    env: { ...process.env, PUSHUP_DEVICE: 'cpu' },
+    env: cfg.childEnv({ device: 'cpu' }),
   });
   return { ...r, lines: r.stdout.split('\n').filter((l) => l !== '') };
 };

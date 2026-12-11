@@ -10,18 +10,17 @@
 // White and black stay tight on purpose (a white haze is what this test is for).
 // Green and blue move by 20-30 bytes on flat saturated colours: a colour-fidelity finding of the
 // model, recorded here, not a failure of this test.
+const cfg = require('./helpers/config');
 const test = require('node:test');
 const assert = require('node:assert');
 const { upscale } = require('../src');
 
 // Measured on the `fast` model on CPU; pin it so a GPU or an env override cannot change the model.
-const saved = { q: process.env.PUSHUP_QUALITY, d: process.env.PUSHUP_DEVICE };
-process.env.PUSHUP_QUALITY = 'fast';
-process.env.PUSHUP_DEVICE = 'cpu';
+const saved = cfg.get();
+cfg.set('quality', 'fast');
+cfg.set('device', 'cpu');
 test.after(() => {
-  for (const [k, v] of [['PUSHUP_QUALITY', saved.q], ['PUSHUP_DEVICE', saved.d]]) {
-    if (v === undefined) delete process.env[k]; else process.env[k] = v;
-  }
+  cfg.setAll(saved);
 });
 
 const W = 400;

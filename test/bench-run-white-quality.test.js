@@ -2,6 +2,7 @@
 // BL106: the --quality option of bench/white.js (docs/COLOR.md "White backdrops through `high` (BL106)"). The default `fast`
 // output is pinned by test/bench-run-white.test.js, which is unchanged. The run case uses one generated 400 px image through `high`
 // on CPU (about 10 s), so its child timeout is 180 s.
+const cfg = require('./helpers/config');
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -13,7 +14,7 @@ const sharp = require('sharp');
 const SCRIPT = path.join(__dirname, '..', 'bench', 'white.js');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pushup-white-quality-'));
 test.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
-const run = (args) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8', timeout: 180000, env: { ...process.env, PUSHUP_DEVICE: 'cpu' } });
+const run = (args) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8', timeout: 180000, env: cfg.childEnv({ device: 'cpu' }) });
 
 test('a bad --quality value exits 1 with one stderr line before any model loads; the usage line names the flag', () => {
   for (const args of [['--quality', 'ultra'], ['--quality', ''], ['--quality', 'High']]) {

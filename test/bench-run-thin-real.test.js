@@ -1,6 +1,7 @@
 'use strict';
 // BL78: bench/thin-real.js (docs/EDGES.md "Thin real features (BL78)"). The real run needs bench/out/sub20, which CI lacks,
 // so the run case uses a generated folder with one small image (white page with dark 1 px and 3 px lines). Timeout 120 s.
+const cfg = require('./helpers/config');
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -13,7 +14,7 @@ const { thinFeatures, score, lumaOf, pasteLine } = require('../bench/thin-real.j
 const SCRIPT = path.join(__dirname, '..', 'bench', 'thin-real.js');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pushup-thin-'));
 test.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
-const run = (args) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8', timeout: 120000, env: { ...process.env, PUSHUP_DEVICE: 'cpu' } });
+const run = (args) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8', timeout: 120000, env: cfg.childEnv({ device: 'cpu' }) });
 
 test('thinFeatures finds runs of 1 to 3 dark pixels and not a 4 px run, an edge or a low-contrast line', () => {
   const w = 40, h = 12, ref = new Float32Array(w * h).fill(200);

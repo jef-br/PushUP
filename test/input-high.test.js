@@ -2,11 +2,12 @@
 // BL143: the caller's input is left unchanged, and may be reused at once, in `high` mode (tiled Remacri path), with and
 // without row padding. test/input.test.js and test/input-reuse.test.js run in `fast` mode only.
 // 400x200 needs more than one tile (192 px tiles), so the tile path reads the input more than once.
+const cfg = require('./helpers/config');
 const test = require('node:test');
 const assert = require('node:assert');
 
-process.env.PUSHUP_DEVICE = 'cpu';
-process.env.PUSHUP_QUALITY = 'high';
+cfg.set('device', 'cpu');
+cfg.set('quality', 'high');
 const { upscale } = require('../src');
 
 const W = 400, H = 200;

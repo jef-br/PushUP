@@ -2,11 +2,12 @@
 // BL26: the array `upscale` returns must own its memory: offset 0 and exactly out_width * out_height * 3 bytes,
 // not a view into a bigger or shared ArrayBuffer (a caller may pass `arr_out.buffer` on to a worker, sharp or a
 // file write), and two calls must never share bytes (a later call must not change an earlier result).
+const cfg = require('./helpers/config');
 const test = require('node:test');
 const assert = require('node:assert');
 
-process.env.PUSHUP_DEVICE = 'cpu';
-process.env.PUSHUP_QUALITY = 'fast';
+cfg.set('device', 'cpu');
+cfg.set('quality', 'fast');
 const { upscale } = require('../src');
 
 function image(w, h, seed) {

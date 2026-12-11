@@ -14,7 +14,7 @@ upscale(a, w * 3, 1.5).then(([o, s]) => { console.log(o.length, s); });
 
 test('auto on Linux: no GPU attempt, nothing on stderr', { skip: process.platform !== 'linux' }, () => {
   const env = { ...process.env };
-  delete env.PUSHUP_QUALITY; delete env.PUSHUP_DEVICE;
+  delete env.PUSHUP_QUALITY; delete env.PUSHUP_DEVICE; delete env.PUSHUP_CONFIG;
   const r = spawnSync(process.execPath, ['-e', CHILD], { cwd: require('node:path').join(__dirname, '..'), env, encoding: 'utf8', timeout: 120000 });
   assert.strictEqual(r.status, 0, r.stderr);
   assert.strictEqual(r.stderr, '');

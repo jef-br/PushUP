@@ -3,6 +3,7 @@
 // Asserts the shape of the output: header, control rows before real-photo rows, finite numeric cells, and the
 // final `control:` decision line. No absolute overshoot value is asserted. Helpers and argument checks are in
 // test/edges-real.test.js.
+const cfg = require('./helpers/config');
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -31,7 +32,7 @@ test('bench/edges-real.js on two generated images prints control rows, then real
   await writeImage(path.join(dir, 'b.png'), 800, 1000);
   const t0 = Date.now();
   const r = spawnSync(process.execPath, [SCRIPT, '--dir', dir, '--limit', '2'], {
-    encoding: 'utf8', timeout: 60000, env: { ...process.env, PUSHUP_DEVICE: 'cpu' },
+    encoding: 'utf8', timeout: 60000, env: cfg.childEnv({ device: 'cpu' }),
   });
   console.log(`bench/edges-real.js two-image run: ${Date.now() - t0} ms`);
   assert.strictEqual(r.status, 0, r.stderr);

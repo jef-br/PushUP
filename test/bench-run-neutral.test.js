@@ -3,6 +3,7 @@
 // Measured 2026-11-24, 4 vCPU, CPU, `fast`: a flat grey 400x300 image at factor 1 comes out with a per-pixel channel spread
 // (max(R,G,B) - min(R,G,B)) of at most 2 for 64, 128, 192 (3 for 240 over the whole image, 1 away from the border) and a mean of
 // about 1.0 (1.00-1.02 away from the border, up to 1.03 over the whole image). The product test below allows that figure plus 1, so a later model change that adds a colour cast fails it.
+const cfg = require('./helpers/config');
 const test = require('node:test');
 const assert = require('node:assert');
 const path = require('node:path');
@@ -43,7 +44,7 @@ test('a flat grey image keeps its channels within the measured spread plus 1', a
 
 test('neutral.js prints the table header and one row for one case', () => {
   const r = spawnSync(process.execPath, [path.join(__dirname, '..', 'bench', 'neutral.js'), '--cases', 'flat128', '--factors', '1'], {
-    encoding: 'utf8', timeout: 120000, env: { ...process.env, PUSHUP_DEVICE: 'cpu' },
+    encoding: 'utf8', timeout: 120000, env: cfg.childEnv({ device: 'cpu' }),
   });
   assert.strictEqual(r.status, 0, r.stderr);
   const lines = r.stdout.split('\n').filter((l) => l !== '');

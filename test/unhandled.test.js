@@ -3,6 +3,7 @@
 // `uncaughtException`, whether the call fails validation (RangeError), fails at session creation, fails inside the queue (a model run that rejects), or is
 // followed by another call. The chain is `queue` in src/index.js (`serialize`). Runs in a child so that the
 // process-level handlers see only what the library does.
+const cfg = require('./helpers/config');
 const test = require('node:test');
 const assert = require('node:assert');
 const path = require('node:path');
@@ -49,7 +50,7 @@ const fail = (code, msg) => { process.stderr.write(msg + '\\n'); process.exit(co
 test('caught failures (bad size, failing session) and a following good call raise no unhandledRejection or uncaughtException', async () => {
   const r = await new Promise((resolve) => {
     const child = spawn(process.execPath, ['-e', CHILD], {
-      env: { ...process.env, PUSHUP_QUALITY: 'fast', PUSHUP_DEVICE: 'cpu' },
+      env: cfg.childEnv({ quality: 'fast', device: 'cpu' }),
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     let out = '', err = '';

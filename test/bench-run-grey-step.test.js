@@ -3,6 +3,7 @@
 // ground-truth helper bench/groundtruth.js that bench/bench.js and the script use. The real run needs bench/out/sub20, which CI lacks,
 // so the run case uses a generated folder of two small images (a noisy neutral gradient with regions, a saturated red one).
 // Timeout 60 s per child; the two-image run takes a few seconds.
+const cfg = require('./helpers/config');
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -16,7 +17,7 @@ const { loadGt, inputAt, crop } = require('../bench/groundtruth.js');
 const SCRIPT = path.join(__dirname, '..', 'bench', 'grey-step.js');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pushup-greystep-'));
 test.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
-const run = (args) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8', timeout: 60000, env: { ...process.env, PUSHUP_DEVICE: 'cpu' } });
+const run = (args) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8', timeout: 60000, env: cfg.childEnv({ device: 'cpu' }) });
 
 test('greyStep sets pixels with spread <= T to their rounded channel mean and copies the rest', () => {
   // spreads: 0, 2, 3, 4, 20
@@ -215,7 +216,7 @@ test('--quality high labels the rows with the mode (BL54)',
   const grey = Buffer.alloc(w * h * 3);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = Math.round(140 + (x / w) * 20 + (((x * 31 + y * 17) % 5) - 2)); grey.fill(v, (y * w + x) * 3, (y * w + x) * 3 + 3); }
   await sharp(grey, { raw: { width: w, height: h, channels: 3 } }).png().toFile(path.join(dir, 'a_grey.png'));
-  const r = spawnSync(process.execPath, [SCRIPT, '--dir', dir, '--quality', 'high', '--t', '4'], { encoding: 'utf8', timeout: 300000, env: { ...process.env, PUSHUP_DEVICE: 'cpu' } });
+  const r = spawnSync(process.execPath, [SCRIPT, '--dir', dir, '--quality', 'high', '--t', '4'], { encoding: 'utf8', timeout: 300000, env: cfg.childEnv({ device: 'cpu' }) });
   assert.strictEqual(r.status, 0, r.stderr);
   const lines = r.stdout.split('\n').filter((l) => l !== '');
   assert.deepStrictEqual(lines.slice(3, 6).map((l) => l.split('|')[1].trim()), ['Lanczos', '`high` (no step)', '`high` + step T=4']);

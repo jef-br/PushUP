@@ -5,8 +5,9 @@
 //      only when `modelInputMax` shrinks the model input: 400x400, factor 2.5 -> target 1000, model
 //      sees 250x250 (modelMax = max(ceil(1000/4), min(400, 250)) = 250), 4x of that is exactly 1000.
 //      The height only matches when 0.625 * N is an integer, hence 400x400 (N a multiple of 8).
-process.env.PUSHUP_QUALITY = 'fast';
-process.env.PUSHUP_DEVICE = 'cpu';
+cfg.set('quality', 'fast');
+cfg.set('device', 'cpu');
+const cfg = require('./helpers/config');
 const test = require('node:test');
 const assert = require('node:assert');
 const path = require('node:path');

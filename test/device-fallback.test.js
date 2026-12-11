@@ -2,6 +2,7 @@
 // R5: device-fallback branches not covered by device.test.js. No real GPU: the GPU session is
 // a stub (as in device.test.js), with `_setPlatform('win32')` so the DirectML branch runs on any OS
 // (OD8: Linux itself has no GPU provider).
+const cfg = require('./helpers/config');
 const test = require('node:test');
 const assert = require('node:assert');
 const ort = require('onnxruntime-node');
@@ -19,14 +20,11 @@ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
 
 function withEnv(vars, fn) {
   return async () => {
-    const saved = {};
-    for (const k of Object.keys(vars)) { saved[k] = process.env[k]; process.env[k] = vars[k]; }
+    const restore = cfg.applyEnv(vars);
     _reset();
     _setPlatform('win32'); // stubbed DirectML attempt (OD8: Linux has no GPU provider)
     try { await fn(); } finally {
-      for (const k of Object.keys(vars)) {
-        if (saved[k] === undefined) delete process.env[k]; else process.env[k] = saved[k];
-      }
+      restore();
       _reset();
       _setPlatform(null);
     }
@@ -88,9 +86,9 @@ test('high: after one run-time GPU failure, later calls make no GPU create and n
     const runs = log.gpuRuns;
     assert.strictEqual(creates, 1);
     // Even a model whose GPU session was never created stays on CPU (no new create).
-    process.env.PUSHUP_QUALITY = 'fast';
+    cfg.set('quality', 'fast');
     const [fastOut] = await _run(arr, W * 3, 1.5);
-    process.env.PUSHUP_QUALITY = 'high';
+    cfg.set('quality', 'high');
     const [highOut] = await _run(arr, W * 3, 1.5);
     assert.strictEqual(log.gpuCreates.length, creates, 'no further GPU create call');
     assert.strictEqual(log.gpuRuns, runs, 'no further GPU run');
@@ -108,8 +106,8 @@ test('setting values are trimmed and case-insensitive',
   assert.ok(fastOut.equals(await cpuRef('fast')), "' FAST ' + 'Cpu' = fast on CPU");
   assert.strictEqual(log.gpuCreates.length, 0, "'Cpu' must not try a GPU");
 
-  process.env.PUSHUP_QUALITY = 'High';
-  process.env.PUSHUP_DEVICE = ' CPU';
+  cfg.set('quality', 'High');
+  cfg.set('device', ' CPU');
   const [highOut] = await _run(arr, W * 3, 1.5);
   assert.ok(highOut.equals(await cpuRef('high')), "'High' + ' CPU' = high on CPU");
   assert.strictEqual(log.gpuCreates.length, 0);

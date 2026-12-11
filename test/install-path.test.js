@@ -7,6 +7,7 @@
 // child must write nothing to stdout/stderr beyond its result line. pack-run.test.js has no exported helper, so its
 // pack and unpack steps are repeated here. Dependencies come from the repo's node_modules through NODE_PATH, as in
 // pack-run.test.js; that folder keeps its own path, so this tests the package folder (models, src), not the binding's.
+const cfg = require('./helpers/config');
 const test = require('node:test');
 const assert = require('node:assert');
 const crypto = require('node:crypto');
@@ -53,8 +54,8 @@ function problems(results, expected) {
 
 test('the packed package in a folder with spaces and non-ASCII letters, run from another cwd, gives the repo\'s bytes',
   { skip: hasTar ? false : 'tar is not available' }, async () => {
-    process.env.PUSHUP_DEVICE = 'cpu';
-    process.env.PUSHUP_QUALITY = 'fast';
+    cfg.set('device', 'cpu');
+    cfg.set('quality', 'fast');
     const { upscale } = require('../src');
     const { arr, stride } = gradient();
     const expected = [];
@@ -106,7 +107,7 @@ test('the packed package in a folder with spaces and non-ASCII letters, run from
           cwd: elsewhere,
           encoding: 'utf8',
           timeout: 120000,
-          env: { ...process.env, NODE_PATH: path.join(root, 'node_modules'), PUSHUP_DEVICE: 'cpu', PUSHUP_QUALITY: 'fast' },
+          env: cfg.childEnv({ device: 'cpu', quality: 'fast' }, { NODE_PATH: path.join(root, 'node_modules') }),
         });
         assert.strictEqual(r.status, 0, `child failed: ${r.stderr}`);
         assert.strictEqual(r.stderr, '', `child wrote to stderr: ${r.stderr}`);

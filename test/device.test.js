@@ -1,6 +1,7 @@
 'use strict';
 // T6: device + quality selection. This machine may have no GPU; GPU paths are exercised
 // through their fallback, and a run-time GPU failure is simulated with a stub session.
+const cfg = require('./helpers/config');
 const test = require('node:test');
 const assert = require('node:assert');
 const ort = require('onnxruntime-node');
@@ -21,14 +22,11 @@ function image(w, h) {
 
 function withEnv(vars, fn) {
   return async () => {
-    const saved = {};
-    for (const k of Object.keys(vars)) { saved[k] = process.env[k]; process.env[k] = vars[k]; }
+    const restore = cfg.applyEnv(vars);
     _reset();
     _setPlatform('win32'); // stubbed DirectML attempt (OD8: Linux has no GPU provider)
     try { await fn(); } finally {
-      for (const k of Object.keys(vars)) {
-        if (saved[k] === undefined) delete process.env[k]; else process.env[k] = saved[k];
-      }
+      restore();
       _reset();
       _setPlatform(null);
     }
@@ -52,11 +50,11 @@ test('GPU providers per platform', () => {
 });
 
 test('invalid settings throw a clear error', withEnv({ PUSHUP_QUALITY: 'ultra' }, async () => {
-  await assert.rejects(_run(arr, W * 3, 2), /PUSHUP_QUALITY must be one of auto, fast, high/);
+  await assert.rejects(_run(arr, W * 3, 2), /"quality" must be one of auto, fast, high/);
 }));
 
 test('invalid device throws a clear error', withEnv({ PUSHUP_DEVICE: 'tpu' }, async () => {
-  await assert.rejects(_run(arr, W * 3, 2), /PUSHUP_DEVICE must be one of auto, cpu, gpu/);
+  await assert.rejects(_run(arr, W * 3, 2), /"device" must be one of auto, cpu, gpu/);
 }));
 
 test('CPU-only: default output is the fast model, byte-identical', withEnv({ PUSHUP_DEVICE: 'cpu' }, async () => {

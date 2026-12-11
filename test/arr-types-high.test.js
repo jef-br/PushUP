@@ -2,11 +2,12 @@
 // BL151: in `high` mode a whole Buffer, a Buffer slice with a non-zero byteOffset and a Uint8Array over a
 // SharedArrayBuffer give the same output as a plain Uint8Array, and a Uint8ClampedArray still rejects with TypeError
 // before any session is created. test/arr-types.test.js pins the accepted and rejected types in the default mode only.
+const cfg = require('./helpers/config');
 const test = require('node:test');
 const assert = require('node:assert');
 
-process.env.PUSHUP_DEVICE = 'cpu';
-process.env.PUSHUP_QUALITY = 'high';
+cfg.set('device', 'cpu');
+cfg.set('quality', 'high');
 const ort = require('onnxruntime-node');
 const { upscale, _reset, _MODES } = require('../src');
 
