@@ -10,6 +10,7 @@ new block on Monday).
 
 ## 2026-W50 (Dec 7–13)
 
+- **Node 26 in the CI matrix:** installs and passes (865 tests, 0 fail), so it stays. — D34, task BL127
 - **Multi-process mode is a config toggle, off by default:** `multiProcess` runs CPU calls in worker threads, +2–10% calls/s, ~3x latency, ~3x RSS. — D33, task OD6b
 - **Linux has no GPU attempt:** CUDA provider removed, `.npmrc` skips the CUDA download; `auto` on Linux is quiet CPU `fast`. — D30, task OD8
 - **Colour noise documented, not fixed:** README "Known limits" entry; owner row 13 removed, its evidence now in `docs/COLOR.md`. — D29, task OD7
