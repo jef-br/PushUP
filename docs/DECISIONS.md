@@ -346,3 +346,15 @@ owner-written, so the limits of `docs/OVERNIGHT_RUN.md` section 5 on self-made t
 - Not changed: past measurement notes in `docs/` (they record the command as it was run) and `docs/OVERNIGHT_RUN.md` line 82
   (`PUSHUP_QUALITY=high PUSHUP_DEVICE=cpu`), because the playbook is owner-only; it needs the owner to say
   `PUSHUP_CONFIG=<file with {"quality":"high","device":"cpu"}>`.
+
+## D33 — `multiProcess` config key: CPU calls spread over worker threads, off by default (OD6b, 2026-12-11; reopens D15)
+
+- Owner answer (D20 row 5): keep the P4 layout as an option, behind a boolean in the config file. `multiProcess: true` runs
+  inference in `src/pool.js` workers (`worker_threads`, `src/worker.js`), one intra-op thread each, up to `os.availableParallelism()`
+  workers, started on demand. I picked `worker_threads` over child processes: no IPC protocol, same `infer()` code, tile
+  arithmetic and bytes as the default path (tested equal), results come back as a transferred buffer. Resize and the Lanczos mix stay on the main thread.
+- `false` (default) never loads the pool: same code path, same bytes. A GPU engine ignores the key. A non-boolean value is a `RangeError` naming file and key.
+- Live ORT worker threads keep Node from exiting even when unref'd (checked on Node 22), so the pool closes itself after 1 s idle (ref'd timer);
+  a burst after a pause pays session creation again. Switching the key back to `false` closes an idle pool.
+- Measured (`node bench/multiprocess.js`, 4 vCPU, `fast`, factor 1.5, 4 concurrent callers 20 s / 40 s): see `docs/PERF.md` "multiProcess (OD6b)".
+  Throughput +2% to +10%, one call 2.9-3.3x slower, peak RSS about 3-3.5x higher. D22's 3 s target is missed at 800 px with it on, so it stays off.

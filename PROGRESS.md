@@ -10,6 +10,7 @@ new block on Monday).
 
 ## 2026-W50 (Dec 7–13)
 
+- **Multi-process mode is a config toggle, off by default:** `multiProcess` runs CPU calls in worker threads, +2–10% calls/s, ~3x latency, ~3x RSS. — D33, task OD6b
 - **Linux has no GPU attempt:** CUDA provider removed, `.npmrc` skips the CUDA download; `auto` on Linux is quiet CPU `fast`. — D30, task OD8
 - **Colour noise documented, not fixed:** README "Known limits" entry; owner row 13 removed, its evidence now in `docs/COLOR.md`. — D29, task OD7
 - **Config file (step 1):** `quality` / `device` come from `PUSHUP_CONFIG` or `pushup.config.json`; the env vars stay as a temporary override until OD6 migrates tests and bench. — D28, task OD6a
