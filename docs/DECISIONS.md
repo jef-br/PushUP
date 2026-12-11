@@ -327,3 +327,9 @@ owner-written, so the limits of `docs/OVERNIGHT_RUN.md` section 5 on self-made t
   `test/linux-quiet.test.js` checks the real `auto` call on Linux in a child process: exit 0, empty stderr.
 - Owner row 10 is answered and removed.
 
+## D31 — Licence research result (OD1, 2026-12-09)
+
+- UltraSharpV2-Lite is CC BY-NC-SA 4.0 and its author (hedged: "from my understanding", not a lawyer) says commercial use is not allowed, so by the OD1 rule
+  (D11) **T8 stays `[blocked]`**. Remacri is unclear, leaning no; the owner is asked in `docs/OWNER_DECISIONS.md`
+  row 17. LSDIRCompactC3 (`fast`, the CPU default) fits (weights licence as recorded; LSDIR dataset terms not verified). Evidence and the sources that could not be reached:
+  `docs/LICENSE_REVIEW.md`.
