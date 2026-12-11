@@ -11,6 +11,7 @@
 //   Outputs: the shipped `fast` pipeline (`upscale`, factor 1000 / longest side, CPU) and plain sharp lanczos3 of the input to the same size.
 //   Box rule: as bench/neutral-real.js (scaleBox). Chroma noise of a box = standard deviation (population) of R-G and of B-G inside the box,
 //   in levels; per method the mean over all kept blocks (each block counts once), as a markdown table.
+const settings = require('./settings');
 const fs = require('node:fs');
 const path = require('node:path');
 const { checkFlags } = require('./flags');
@@ -89,8 +90,8 @@ async function main(argv) {
   const files = fs.readdirSync(dir).filter((f) => /\.(png|jpe?g|webp)$/i.test(f)).sort().slice(0, Number(limitArg));
   if (files.length === 0) fail(`no images in ${dir}`);
 
-  process.env.PUSHUP_QUALITY = quality;
-  process.env.PUSHUP_DEVICE = 'cpu';
+  settings.set('quality', quality);
+  settings.set('device', 'cpu');
   const { upscale } = require('../src/index.js');
   const { loadGt, inputAt } = require('./groundtruth');
 

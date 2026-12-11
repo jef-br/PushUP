@@ -2,7 +2,7 @@
 // Do near-neutral backdrops of real photos keep R = G = B through `fast`? (BL46; docs/COLOR.md "Neutral backdrops on real photos")
 // Usage: node bench/neutral-real.js [--dir bench/out/sub20] [--limit 20] [--size 400] [--mix 0..1] [--quality fast|high] [--jpeg 50..100]
 //   --jpeg (BL57): JPEG quality of the degraded input (integer, default 85); the first output line ends with `; input JPEG q<N>` when it is not 85.
-//   --quality (BL49): model mode, sets PUSHUP_QUALITY for the run (default fast); the table row is labelled with it.
+//   --quality (BL49): model mode, sets the `quality` setting for the run (default fast); the table row is labelled with it.
 //   --mix (BL47): Lanczos share of the `fast` output, via the internal `_run`; without it the shipped pipeline (`upscale`) runs.
 //   Inputs are built exactly as bench/colors-real.js builds them: source resized to 1000 px on its longest side
 //   (lanczos3), downscaled to --size px (cubic), JPEG q85 (--jpeg), decoded. Near-neutral flat regions of the INPUT are found:
@@ -14,6 +14,7 @@
 //   f = 1000 / longest side of the input, clamped to the output size, so the box lies inside the block's pixels.
 //   Per method over all kept blocks: mean channel spread, 99th percentile (256-bin histogram) and the share of pixels
 //   with spread >= 3, as a markdown table.
+const settings = require('./settings');
 const fs = require('node:fs');
 const path = require('node:path');
 const { checkFlags } = require('./flags');
@@ -88,8 +89,8 @@ async function main(argv) {
   const files = fs.readdirSync(dir).filter((f) => /\.(png|jpe?g|webp)$/i.test(f)).sort().slice(0, Number(limitArg));
   if (files.length === 0) fail(`no images in ${dir}`);
 
-  process.env.PUSHUP_QUALITY = quality;
-  process.env.PUSHUP_DEVICE = 'cpu';
+  settings.set('quality', quality);
+  settings.set('device', 'cpu');
   const { upscale, _run } = require('../src/index.js');
   const mix = mixArg === null ? null : Number(mixArg);
   const raw = async (img) => { const { data, info } = await img.removeAlpha().raw().toBuffer({ resolveWithObject: true }); return { data, w: info.width, h: info.height }; };

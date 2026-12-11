@@ -3,6 +3,7 @@
 // (sessions are cached per model, so a second size in the same process would not be cold).
 // Usage: node bench/cold.js [--sizes 400,800] [--modes fast,high] [--warm 3] [--factor 1.5]   (--sizes: integers 400-800; --modes: fast and/or high; --warm: integer >= 1; --factor: number > 0)
 //   Parent mode spawns one child per (mode, size); child mode: node bench/cold.js --child <mode> <size> <warm> <factor>
+const settings = require('./settings');
 const { spawnSync } = require('node:child_process');
 const { checkFlags } = require('./flags');
 
@@ -23,8 +24,8 @@ function synth(longest) {
 
 if (process.argv[2] === '--child') {
   const [mode, size, warm, factor] = [process.argv[3], Number(process.argv[4]), Number(process.argv[5]), Number(process.argv[6])];
-  process.env.PUSHUP_QUALITY = mode;
-  process.env.PUSHUP_DEVICE = 'cpu';
+  settings.set('quality', mode);
+  settings.set('device', 'cpu');
   (async () => {
     const t0 = now();
     const { upscale } = require('../src/index.js'); // module load (onnxruntime, sharp) counts as cold cost

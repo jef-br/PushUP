@@ -1,5 +1,5 @@
 'use strict';
-// R13: PUSHUP_QUALITY is read on every call, not once. With PUSHUP_DEVICE=cpu, switching the
+// R13: the `quality` setting is read on every call, not once. With `device: cpu`, switching the
 // setting between calls in one process creates the session for the newly chosen model, and going
 // back to a model that already has a session reuses it (no new create).
 // The `high` model is never loaded: its create is made to reject, so the test stays cheap.
@@ -22,7 +22,7 @@ function image() {
   return arr;
 }
 
-test('PUSHUP_QUALITY is read per call: fast, then high, then fast again reuses the fast session', async () => {
+test('quality is read per call: fast, then high, then fast again reuses the fast session', async () => {
   const saved = cfg.get();
   cfg.set('device', 'cpu');
   const realCreate = ort.InferenceSession.create;

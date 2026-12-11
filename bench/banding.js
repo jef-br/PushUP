@@ -7,10 +7,11 @@
 //   of each output (on the gradient only: for the radial shadow its left half) the table gives: distinct grey levels, the longest run of equal values
 //   (px) and the mean absolute second difference (roughness). `banded` = the model's longest run is longer than
 //   Lanczos's. Prints a markdown table; results are in docs/BANDING.md.
+const settings = require('./settings');
 const sharp = require('sharp');
 
-process.env.PUSHUP_QUALITY = 'fast';
-process.env.PUSHUP_DEVICE = 'cpu';
+settings.set('quality', 'fast');
+settings.set('device', 'cpu');
 
 function rng(seed) { // mulberry32
   let a = seed >>> 0;

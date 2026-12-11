@@ -15,6 +15,7 @@
 //   connected to the frame border; a white product touching the frame edge counts here too), product white (>= 252, not connected) or not white.
 //   --changed (BL109): also, for the pixels the step changes OUTSIDE the eroded region, their mean absolute error against the reference before and
 //   after the step, the share whose error got larger, and the share whose reference is a real white (>= 252 in all channels).
+const settings = require('./settings');
 const fs = require('node:fs');
 const path = require('node:path');
 const { checkFlags } = require('./flags');
@@ -159,8 +160,8 @@ async function main(argv) {
   const files = fs.readdirSync(dir).filter((f) => /\.(png|jpe?g|webp)$/i.test(f)).sort().slice(0, Number(limitArg));
   if (files.length === 0) fail(`no images in ${dir}`);
 
-  process.env.PUSHUP_QUALITY = 'fast';
-  process.env.PUSHUP_DEVICE = 'cpu';
+  settings.set('quality', 'fast');
+  settings.set('device', 'cpu');
   const { upscale } = require('../src/index.js');
   const { loadGt, inputAt, crop } = require('./groundtruth');
   const { psnr, ssim, gmsd } = require('./metrics');

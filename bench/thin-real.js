@@ -19,6 +19,7 @@
 //   Positive control (first image of the run): a 1 px vertical line of 40 on a 215 patch (21 x 200 px) pasted into the
 //   INPUT, as bench/edges.js builds its synthetic line; `fast` at the larger factor must read at least 15 levels below 40
 //   (mean over the line's rows, in the darkest of the output pixels within 6 px of the line), else the result is INCONCLUSIVE.
+const settings = require('./settings');
 const fs = require('node:fs');
 const path = require('node:path');
 const sharp = require('sharp');
@@ -113,8 +114,8 @@ function main() {
 }
 
 async function run(dir, files, size, mixes, quality, ctlWidth = 1) {
-  process.env.PUSHUP_QUALITY = quality;
-  process.env.PUSHUP_DEVICE = 'cpu';
+  settings.set('quality', quality);
+  settings.set('device', 'cpu');
   const { _run } = require('../src/index.js');
   const big = 1000 / size;
   const factors = [1.0, big];

@@ -3,8 +3,8 @@
 // BL117: wall time of every test/*.test.js file, each run alone in its own `node --test` process, one at a time,
 // printed in the format of the table in docs/PERF.md "Test suite time" (slowest first, with shares and a Total row).
 // Usage: node scripts/test-times.js [--only <substring of the file name>]
-// Exit 1 on bad use or when a file fails. PUSHUP_DEVICE / PUSHUP_QUALITY are removed from the children's
-// environment: a test that stubs a GPU attempt fails with PUSHUP_DEVICE=cpu.
+// Exit 1 on bad use or when a file fails. PUSHUP_CONFIG is removed from the children's
+// environment so a settings file in the caller's shell cannot change what the tests expect.
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
@@ -60,8 +60,7 @@ function main(argv) {
     return 1;
   }
   const env = { ...process.env };
-  delete env.PUSHUP_DEVICE;
-  delete env.PUSHUP_QUALITY;
+  delete env.PUSHUP_CONFIG;
   const rows = [];
   let failed = false;
   for (const file of files) {

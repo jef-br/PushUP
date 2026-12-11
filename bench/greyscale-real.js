@@ -8,6 +8,7 @@
 //   Outputs: the shipped `fast` pipeline (`upscale`, CPU) at factor 1000 / longest side, and plain sharp lanczos3 of the input to the
 //   same size. Per method, over all output pixels more than 16 px from every edge: mean and 99th percentile of the channel spread
 //   max(R,G,B) - min(R,G,B), the share of pixels with spread >= 3, and the largest spread. Prints a markdown table.
+const settings = require('./settings');
 const fs = require('node:fs');
 const path = require('node:path');
 const { checkFlags } = require('./flags');
@@ -60,8 +61,8 @@ async function main(argv) {
   const files = fs.readdirSync(dir).filter((f) => /\.(png|jpe?g|webp)$/i.test(f)).sort().slice(0, Number(limitArg));
   if (files.length === 0) fail(`no images in ${dir}`);
 
-  process.env.PUSHUP_QUALITY = 'fast';
-  process.env.PUSHUP_DEVICE = 'cpu';
+  settings.set('quality', 'fast');
+  settings.set('device', 'cpu');
   const { upscale } = require('../src/index.js');
   const { loadGt, inputAt } = require('./groundtruth');
 

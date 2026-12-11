@@ -40,9 +40,6 @@ jobs:
       matrix:
         include:
           - os: windows-latest
-            device: auto
-    env:
-      PUSHUP_DEVICE: ${{ matrix.device }}
     steps:
       # Windows checks files out with CRLF by default; several tests read repo files and expect LF (as on Linux and in git).
       - run: git config --global core.autocrlf false

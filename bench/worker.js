@@ -14,6 +14,7 @@
 // not allowed together with --workers)
 // The input copy for each call is made before its timer starts (a transfer detaches the buffer); the output copy
 // into a transferable ArrayBuffer is inside the timed call.
+const settings = require('./settings');
 const { Worker, isMainThread, parentPort } = require('node:worker_threads');
 const crypto = require('node:crypto');
 const { spawnSync, fork } = require('node:child_process');
@@ -90,8 +91,8 @@ function makeProcess(stride) {
 
 // ---- child side: one mode, one size, one fresh process; prints one JSON line.
 async function child(mode, size, calls, quality) {
-  process.env.PUSHUP_QUALITY = quality;
-  process.env.PUSHUP_DEVICE = 'cpu';
+  settings.set('quality', quality);
+  settings.set('device', 'cpu');
   const { b, w } = synth(size);
   const stride = w * 3;
   let call;
@@ -137,8 +138,8 @@ async function child(mode, size, calls, quality) {
 // calls are shared out: a lane takes the next call as soon as it is free, so up to `workers` calls run at once. One probe
 // runs across the whole batch. Prints one JSON line.
 async function childBatch(mode, size, calls, quality, workers) {
-  process.env.PUSHUP_QUALITY = quality;
-  process.env.PUSHUP_DEVICE = 'cpu';
+  settings.set('quality', quality);
+  settings.set('device', 'cpu');
   const { b, w } = synth(size);
   const stride = w * 3;
   const lanes = [];

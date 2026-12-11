@@ -5,8 +5,8 @@
 //   and seeded grey noise (128 +- 8). Each goes through the shipped `fast` pipeline on CPU at the given factors. Per case
 //   and factor: the largest and the mean per-pixel channel spread max(R,G,B) - min(R,G,B) of the output, over the whole image
 //   and away from the border (more than 16 px from every edge, as bench/colors.js). Prints a markdown table.
-process.env.PUSHUP_QUALITY = 'fast';
-process.env.PUSHUP_DEVICE = 'cpu';
+settings.set('quality', 'fast');
+settings.set('device', 'cpu');
 
 const W = 400, H = 300, EDGE = 16;
 const CASES = ['flat64', 'flat128', 'flat192', 'flat240', 'ramp', 'noise'];

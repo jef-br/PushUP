@@ -9,6 +9,7 @@
 //   to the same size. Prints a markdown table; results are in docs/EDGES.md.
 //   The step and line windows skip the 40 output rows at the top and bottom, where the feature meets the
 //   image border (BK8); --include-border keeps them. The disc never reaches the border.
+const settings = require('./settings');
 const sharp = require('sharp');
 const { checkFlags } = require('./flags');
 const { crossing } = require('./stats');
@@ -31,8 +32,8 @@ if (quality !== 'fast' && quality !== 'high') {
   console.error('--quality must be fast or high');
   process.exit(1);
 }
-process.env.PUSHUP_QUALITY = quality;
-process.env.PUSHUP_DEVICE = 'cpu';
+settings.set('quality', quality);
+settings.set('device', 'cpu');
 const { upscale } = require('../src/index.js');
 const includeBorder = process.argv.includes('--include-border');
 const BORDER = 40; // output rows skipped at the top and bottom for the step and line

@@ -14,7 +14,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { _run, _MODES } = require('../src');
 
-// Pin the model: without modelPath the engine follows PUSHUP_QUALITY / PUSHUP_DEVICE and a GPU
+// Pin the model: without modelPath the engine follows the quality / device settings and a GPU
 // would pick the 67 MB `high` model, which makes this comparison meaningless and slow.
 const FAST = { modelPath: _MODES.fast.modelPath, lanczosMix: 0 };
 

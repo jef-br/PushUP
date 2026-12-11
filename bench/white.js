@@ -1,7 +1,7 @@
 'use strict';
 // Does `fast` keep a pure white (255) backdrop pure white? (BL74; docs/COLOR.md "White backdrops (BL74)")
 // Usage: node bench/white.js [--dir bench/out/sub20] [--limit 20] [--size 400|600|800] [--backdrop white|black] [--quality fast|high]
-//   --quality (BL106): model mode of the shipped pipeline, sets PUSHUP_QUALITY for the run (default fast; `high` runs on CPU, about 15 s per 400 px
+//   --quality (BL106): model mode of the shipped pipeline, sets the `quality` setting for the run (default fast; `high` runs on CPU, about 15 s per 400 px
 //   image, so use --limit); the table row and the last line are labelled with it, and a line lists the images used. Default output unchanged.
 //   --backdrop (BL105): `black` mirrors everything for a pure black (0) backdrop: the region is the near-black area connected to the border
 //   (R, G and B all <= 10), set to exactly 0 after the JPEG round trip; each statistic is taken on 255 - value, so `share exactly 255` reads
@@ -16,6 +16,7 @@
 //   (floor((x + 0.5) * input width / output width)) is inside the eroded region. Per method: pixels counted, share exactly 255
 //   (all channels), the share of 255 in each channel (R, G, B), share with all channels >= 252, lowest channel value seen, mean luma deficit
 //   255 - luma (Rec. 601).
+const settings = require('./settings');
 const fs = require('node:fs');
 const path = require('node:path');
 const { checkFlags } = require('./flags');
@@ -108,8 +109,8 @@ async function main(argv) {
   const files = fs.readdirSync(dir).filter((f) => /\.(png|jpe?g|webp)$/i.test(f)).sort().slice(0, Number(limitArg));
   if (files.length === 0) fail(`no images in ${dir}`);
 
-  process.env.PUSHUP_QUALITY = quality;
-  process.env.PUSHUP_DEVICE = 'cpu';
+  settings.set('quality', quality);
+  settings.set('device', 'cpu');
   const { upscale } = require('../src/index.js');
   const { loadGt, inputAt } = require('./groundtruth');
 

@@ -2,7 +2,7 @@
 // Do the 192 px tiles of `high` leave visible seams on real photos? (BL71; docs/SEAMS.md)
 // Usage: node bench/seams.js [--dir bench/out/sub20] [--limit 20] [--size 400|600|800]
 //   Inputs are built as bench/neutral-real.js builds them (bench/groundtruth.js: 1000 px reference, cubic down to --size,
-//   JPEG q85, decoded). Each runs through the `high` model (Remacri, PUSHUP_DEVICE=cpu) at factor 1, no Lanczos mix, twice via
+//   JPEG q85, decoded). Each runs through the `high` model (Remacri, device cpu) at factor 1, no Lanczos mix, twice via
 //   the internal `_run`: tiled (the shipped 192 px tiles, 16 px pad) and whole image (tile Infinity). If the whole-image run
 //   fails (memory), the image is reported with the tiled figure only.
 //   Seams: the tile borders at input px k * 192 (k >= 1, below the side length), in output px round(k * 192 * out / in).
@@ -15,6 +15,7 @@
 //       it far from 1.00) is printed next to it, and the summary gives the mean of tiled minus whole.
 //   Prints one markdown row per image and a summary: mean gradient ratio, mean near, mean far, and the verdict
 //   "seams visible: yes" when the mean gradient ratio is above 1.05 or mean near is more than twice mean far.
+const settings = require('./settings');
 const fs = require('node:fs');
 const path = require('node:path');
 const { checkFlags } = require('./flags');
@@ -88,8 +89,8 @@ async function main(argv) {
   const files = fs.readdirSync(dir).filter((f) => /\.(png|jpe?g|webp)$/i.test(f)).sort().slice(0, Number(limitArg));
   if (files.length === 0) fail(`no images in ${dir}`);
 
-  process.env.PUSHUP_QUALITY = 'high';
-  process.env.PUSHUP_DEVICE = 'cpu';
+  settings.set('quality', 'high');
+  settings.set('device', 'cpu');
   const { _run, _MODES } = require('../src/index.js');
   const { loadGt, inputAt } = require('./groundtruth');
   const HIGH = { modelPath: _MODES.high.modelPath, lanczosMix: 0 };

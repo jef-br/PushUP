@@ -62,7 +62,7 @@ about 200 ms more on the first call, and about 40 MB more memory at 800×600 (no
 | `stride` is not an integer >= 3 | `TypeError` |
 | `arr` is shorter than one row (`width * 3` bytes) | `RangeError` |
 | Largest side outside 400-800 px | `RangeError` |
-| `PUSHUP_QUALITY` or `PUSHUP_DEVICE` is not one of its allowed values | `RangeError` |
+| The settings file is unreadable, not valid JSON, has an unknown key, or `quality` / `device` is not one of its allowed values (the message names the file and the key) | `RangeError` |
 
 Checks run in that order, so only the first problem is reported.
 
@@ -95,12 +95,12 @@ is the CPU `fast` path and writes nothing to the console. PushUP is deployed on 
 PushUP itself writes nothing to the console. Its only messages are two Node warnings
 of type `PushupWarning`, shown once and only on the GPU path:
 
-- `PUSHUP_DEVICE=gpu but no GPU provider could load; using CPU` (you asked for a GPU and none could load);
+- `device "gpu" was requested but no GPU provider could load; using CPU` (you asked for a GPU and none could load);
 - `GPU inference failed (<error message>); falling back to CPU` (a GPU run failed; PushUP
   retries that image on the CPU and stays on the CPU from then on).
 
 They go through Node's warning channel: listen with `process.on('warning', (w) => { if (w.name === 'PushupWarning') ... })`,
-or silence them with `node --no-warnings`. `PUSHUP_DEVICE=cpu` never produces them.
+or silence them with `node --no-warnings`. `"device": "cpu"` never produces them.
 
 Settings live in one JSON file, read on every call (a change applies to the next call, no restart).
 PushUP reads the file named in `PUSHUP_CONFIG`, else `pushup.config.json` in the working directory,
@@ -112,23 +112,20 @@ a missing key means `auto`. Example `pushup.config.json`:
 ```
 
 Bad JSON, an unknown key or a bad value throws a `RangeError` that names the file and the key.
-(Transition, OD6: until the tests and bench scripts move over, the variables below still work and win over the
-file for their key; they will be removed.)
+The old variables `PUSHUP_QUALITY` and `PUSHUP_DEVICE` are gone: the file is the only place for these settings.
+`quality: "high"` works on CPU, just slowly; `device: "gpu"` falls back to CPU with a warning.
 
 Environment variables:
 
 
 | Variable | Values | Default | Read by |
 |---|---|---|---|
-| `PUSHUP_CONFIG` | path of the JSON settings file (see above) | `pushup.config.json` in the working directory | `src/index.js` (every call) |
-| `PUSHUP_QUALITY` | `auto` (high on GPU, fast on CPU), `fast`, `high` | `auto` | `src/index.js` (every call); the `bench/` scripts only set them for the model they start |
-| `PUSHUP_DEVICE` | `auto`, `cpu`, `gpu` (falls back to CPU with a warning) | `auto` | `src/index.js` (every call); the `bench/` scripts only set them for the model they start |
+| `PUSHUP_CONFIG` | path of the JSON settings file (see above) | `pushup.config.json` in the working directory | `src/index.js` (every call); the tests and `bench/` scripts point it at a temporary file |
 | `PUSHUP_SMOKE_NPM_ARGS` | extra arguments for the `npm install` of the tarball, e.g. `--onnxruntime-node-install-cuda=skip` | none | `scripts/pack-smoke.sh` and the CI `pack-smoke` job (not used at runtime) |
 | `P4_THREADS`, `P4_SIZE`, `P5_CHILD_INDEX` | internal | none | `bench/throughput.js`, which sets them for its own child processes; not for users |
 | `P5_FAIL_CHILD` | `load` or `run` (test hook) | none | `bench/throughput.js`: makes child 0 crash before the session is created (`load`) or after the warm-up (`run`); for testing the script only |
 
-For `PUSHUP_QUALITY` and `PUSHUP_DEVICE`, any other value throws a `RangeError`.
-`PUSHUP_QUALITY=high` works on CPU, just slowly. The other variables do not affect `upscale`.
+The other variables do not affect `upscale`.
 
 Licenses: `fast` is CC BY 4.0. `high` (Remacri) is **CC BY-NC-SA 4.0, non-commercial
 only**; see `models/LICENSES.md`.
@@ -223,9 +220,9 @@ parquet files from Hugging Face and builds `bench/out/set` (60 images) and `benc
 
 ```bash
 bash bench/fetch_testset.sh
-PUSHUP_QUALITY=fast PUSHUP_DEVICE=cpu node bench/bench.js bench/out/sub20 --sizes 400,800 --methods lanczos,sr-full --json > before.json
+PUSHUP_CONFIG=bench/cpu-fast.config.json node bench/bench.js bench/out/sub20 --sizes 400,800 --methods lanczos,sr-full --json > before.json
 # ...make the change...
-PUSHUP_QUALITY=fast PUSHUP_DEVICE=cpu node bench/bench.js bench/out/sub20 --sizes 400,800 --methods lanczos,sr-full --json > after.json
+PUSHUP_CONFIG=bench/cpu-fast.config.json node bench/bench.js bench/out/sub20 --sizes 400,800 --methods lanczos,sr-full --json > after.json
 node bench/gate.js before.json after.json   # GATE: PASS / FAIL (exit 0 / 1)
 ```
 
@@ -239,7 +236,7 @@ to every size; it checks the overall rows only, not the per-source or per-aspect
 
 Current default, `fast` mode (4xLSDIRCompactC3 + 20% Lanczos), CPU, 60 images, measured
 2026-11-11 with
-`PUSHUP_QUALITY=fast PUSHUP_DEVICE=cpu node bench/bench.js bench/out/set --methods lanczos,sr-full`
+`PUSHUP_CONFIG=bench/cpu-fast.config.json node bench/bench.js bench/out/set --methods lanczos,sr-full`
 on a 4-core CPU (higher PSNR/SSIM is better, lower GMSD is better):
 
 | Input | Method | PSNR | SSIM | GMSD | Time |

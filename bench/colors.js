@@ -6,10 +6,11 @@
 //   (reference). Per setting: the largest absolute byte deviation per channel (R/G/B); for the model only also
 //   the mean signed shift per channel, and the largest deviation away from the image border (more than
 //   16 px from every edge: the model's padding makes the border worse). Prints a markdown table; results are in docs/COLOR.md.
+const settings = require('./settings');
 const sharp = require('sharp');
 
-process.env.PUSHUP_QUALITY = 'fast';
-process.env.PUSHUP_DEVICE = 'cpu';
+settings.set('quality', 'fast');
+settings.set('device', 'cpu');
 const { upscale, _run } = require('../src/index.js');
 
 const W = 400, H = 300, LEVELS = [0, 128, 255];

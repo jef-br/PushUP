@@ -1,4 +1,5 @@
 'use strict';
+const settings = require('./settings');
 // Task EL1: does a call block the event loop? A timer probe (setInterval, 2 ms) runs during (a) a full
 // public upscale() call and (b) a bare ONNX Runtime session.run on a same-sized input, `fast` (default) or `high` model, CPU.
 // Usage: node bench/eventloop.js [--sizes 400,800] [--calls 3] [--threads default] [--quality fast|high]   (--sizes: contract range 400-800; --threads: comma list of integers >= 1 or "default", applies to the bare session.run rows only; --quality high: the `high` model, Remacri, 192 px tiles; about 15 s per upscale() call at 400 px on 4 vCPU)
@@ -6,7 +7,7 @@
 // end count as ticks) and the time spent in gaps above 10 ms ("blocked"). A free loop shows about call_ms / 2 ticks
 // and a longest gap of a few ms; a blocked loop shows few ticks and a longest gap close to the call time.
 // The probe runs on the main thread, so it shows how long the main thread cannot serve timers, not CPU use.
-process.env.PUSHUP_DEVICE = 'cpu';
+settings.set('device', 'cpu');
 
 const { checkFlags } = require('./flags');
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i > 0 ? process.argv[i + 1] : d; };
@@ -29,7 +30,7 @@ const calls = Number(callsArg);
 const threadList = threadsArg.split(',').map((s) => (s === 'default' ? 'default' : /^\d+$/.test(s) && Number(s) >= 1 ? Number(s) : NaN));
 if (threadList.some((t) => Number.isNaN(t))) fail('--threads must be a comma list of integers >= 1 or "default"');
 if (quality !== 'fast' && quality !== 'high') fail('--quality must be fast or high');
-process.env.PUSHUP_QUALITY = quality;
+settings.set('quality', quality);
 // The tile `high` mode feeds the model: 192 px plus 16 px context each side (DEFAULT_TILE_PAD in src/index.js, not exported).
 const TILE = 192, TILE_PAD = 16, TILE_IN = TILE + 2 * TILE_PAD;
 

@@ -50,7 +50,7 @@ const TRIGGERS = [
     () => upscale(new Uint8Array(801 * H * 3), 801 * 3),
     () => upscale(new Uint8Array(4 * 801 * 3), 4 * 3), // tall: height is the largest side
   ] },
-  { match: /`PUSHUP_QUALITY` or `PUSHUP_DEVICE`/, message: /"(quality|device)" must be one of/, calls: [
+  { match: /settings file is unreadable/, message: /"(quality|device)" must be one of/, calls: [
     withEnv({ PUSHUP_QUALITY: 'ultra', PUSHUP_DEVICE: 'cpu' }, () => upscale(valid(), W * 3)),
     withEnv({ PUSHUP_QUALITY: 'fast', PUSHUP_DEVICE: 'tpu' }, () => upscale(valid(), W * 3)),
   ] },

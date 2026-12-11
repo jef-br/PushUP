@@ -7,13 +7,14 @@
 //   side (432 px in, 864 px out, under the 1000 px cap), then cropped by 32 px on every side: 2 * (n + 32) - 64
 //   = 2n, so the crop equals the as-is output for any aspect ratio. Scores: whole image, interior (32 px left
 //   out on every side), border band (four 32 px strips; PSNR from the pooled squared error). Results: docs/PAD.md.
+const settings = require('./settings');
 const fs = require('node:fs');
 const path = require('node:path');
 const sharp = require('sharp');
 const { ssim, gmsd } = require('./metrics.js');
 
-process.env.PUSHUP_QUALITY = 'fast';
-process.env.PUSHUP_DEVICE = 'cpu';
+settings.set('quality', 'fast');
+settings.set('device', 'cpu');
 const { _run } = require('../src/index.js');
 const { checkFlags } = require('./flags');
 const { degrade } = require('./degrade');
