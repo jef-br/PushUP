@@ -6,7 +6,7 @@ Owner criterion (D20): "free license. pushup won't be sold to anybody. i will us
 money from that workflow". So the question is internal use inside a workflow that earns money.
 
 **What this run could and could not reach.** The session's network allows `huggingface.co` and `github.com`; it does
-**not** resolve `creativecommons.org` or `openmodeldb.info` (`getaddrinfo ENOTFOUND`). The deep-research skill
+**not** resolve `creativecommons.org` or `openmodeldb.info` (`getaddrinfo ENOTFOUND` in the first run; the proxy answered 403 for both when re-checked 2026-12-11). The deep-research skill
 was not used: with those two hosts closed, a multi-agent search had nothing more to read than the few pages below.
 Claims that rest on the unreachable hosts are marked *not re-verified*.
 
