@@ -284,7 +284,50 @@ owner-written, so the limits of `docs/OVERNIGHT_RUN.md` section 5 on self-made t
   already removed; `test/ci-os.test.js` now checks `test-os` runs Windows only. D17's macOS half is superseded.
   Linux (CUDA) is untouched here; OD8 handles it (D23).
 
-## D26 — Licence research result (OD1, 2026-12-09)
+## D26 — `upscale_factor` below 1.0 is rejected (OD4, 2026-12-10)
+
+- Owner row 7 / D20: factors below 1.0 throw `RangeError` ("upscale_factor must be a number >= 1, got X"). This removes the
+  downscale path (BK5) and the 1 px floor (R14): `test/downscale.test.js`, `test/tiny-factor.test.js` and
+  `test/tiny-factor-high.test.js` are deleted, the `Math.max(1, ...)` floor on the target is gone (the target is now at
+  least 400), and the aspect test's 0.4 case became a 1 px side at factor 1. Factors >= 1 are unchanged. Contract row
+  in `CLAUDE.md` and the README reworded as the owner dictated. (OD1's PR #391 also used D25; it renumbers on merge.)
+
+## D27 — Node.js >= 22 (OD5, 2026-12-10; supersedes the Node part of D13)
+
+- Owner answer (D20 row 4): Node 20 has been end-of-life since April 2026, so `engines.node` is `>=22` (package.json and the
+  lockfile root), the CI `test` matrix is 22 and 24, and the README says "Requires Node.js >= 22". The `sharp` minimum
+  (20.9) is no longer the limit. Dependencies' own `engines` entries in the lockfile are unchanged.
+
+## D28 — Settings in a JSON config file; env vars kept for now (OD6a, 2026-12-10; step 1 of OD6, supersedes D9 once OD6 lands)
+
+- Owner row 5 (D20): one config file for every setting. OD6 was split because 64 test files and 25 bench scripts set
+  `PUSHUP_QUALITY` / `PUSHUP_DEVICE`. OD6a adds the file: `PUSHUP_CONFIG` path, else `pushup.config.json` in
+  `process.cwd()`, else defaults; keys `quality` and `device`; read on every call; errors are `RangeError` naming the file
+  and key (bad JSON, non-object, unknown key, bad value, unreadable file named by `PUSHUP_CONFIG`; a missing default file is
+  not an error). Validation of the whole file happens before the env override, so a bad file always errors.
+- Precedence while both exist: a non-empty env var wins for its key, so every existing test and bench script is unchanged.
+  This is temporary: OD6 removes the env vars. Bytes with no file and no variable are unchanged.
+
+## D29 — Colour noise is documented, not fixed; row 13's evidence moves to COLOR.md (OD7, 2026-12-10)
+
+- Owner answer (D20 row 13): leave the pipeline as it is and document the limit. README "Known limits" has the entry (`fast`
+  16.3 % against 0.2 % for Lanczos on neutral backdrops at 400 px, `high` 50.4 %, white 255 → about (254, 254, 255)).
+  Owner row 13 is removed; its evidence paragraph is now `docs/COLOR.md` "Findings summary", and
+  `test/owner-decisions-numbers.test.js` checks it (all earlier figure checks kept) plus the README entry's figures against the same tables.
+
+## D30 — Linux has no GPU attempt (OD8, 2026-12-10; applies D23, closes GP1)
+
+- `gpuProviders` returns `['dml']` on Windows and `[]` everywhere else, so `auto` on Linux is the CPU `fast` path and writes
+  nothing to stderr (no more red onnxruntime error line, GP1). Windows behaviour is unchanged.
+- A committed `.npmrc` sets `onnxruntime-node-install-cuda=skip`, so `npm install` and `npm ci` in the repo never fetch CUDA.
+  `.npmrc` is not in `files`, so installs of the package are unaffected; `pack-smoke` installs the tarball in a temp
+  directory and keeps `PUSHUP_SMOKE_NPM_ARGS`.
+- Tests that stubbed a CUDA attempt on Linux (`device.test.js`, `device-fallback.test.js`) now call the test hook
+  `_setPlatform('win32')` so the same fallback logic runs through the stubbed DirectML attempt; assertions unchanged.
+  `test/linux-quiet.test.js` checks the real `auto` call on Linux in a child process: exit 0, empty stderr.
+- Owner row 10 is answered and removed.
+
+## D31 — Licence research result (OD1, 2026-12-09)
 
 - UltraSharpV2-Lite is CC BY-NC-SA 4.0 and its author says commercial use is not allowed, so by the OD1 rule
   (D11) **T8 stays `[blocked]`**. Remacri is unclear, leaning no; the owner is asked in `docs/OWNER_DECISIONS.md`

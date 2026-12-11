@@ -22,7 +22,7 @@ const [arr_out, stride_out] = await upscale(arr, stride, 1.5);
 | --- | --- |
 | Input | 8-bit RGB. Largest side 400–800 px, else `RangeError`. |
 | `stride` | Bytes per row = `width * 3` (+0–2 padding). Width = `floor(stride / 3)`. |
-| `upscale_factor` | Default `1.0`. Output largest side = `min(round(input_largest * factor), 1000)`. |
+| `upscale_factor` | Default `1.0`, must be `>= 1.0`, else `RangeError`. Output largest side = `min(round(input_largest * factor), 1000)`. |
 | Output | `[arr_out, stride_out]`, tightly packed RGB, `stride_out = out_width * 3`. |
 
 Calls are async and run one at a time (each uses all CPU cores); inference blocks the Node.js event loop for most of each call (`docs/PERF.md` EL1).
@@ -52,8 +52,8 @@ node bench/profile.js                  # per-stage latency
   - `fast`: `models/4xLSDIRCompactC3.onnx` (~2.5 MB, CC BY 4.0), whole image, 20% Lanczos mix.
   - `high`: `models/4x_foolhardy_Remacri.onnx` (~67 MB, **CC BY-NC-SA 4.0, non-commercial**),
     192 px tiles, no mix. ~30x slower on CPU.
-  - `auto` = `high` on a GPU, `fast` on CPU. GPU providers: DirectML (Windows), CUDA
-    (Linux x64). Any GPU load or run failure falls back to CPU.
+  - `auto` = `high` on a GPU, `fast` on CPU. GPU provider: DirectML (Windows); Linux has none
+    (build-and-test only). Any GPU load or run failure falls back to CPU.
 - Converters: `tools/build_compact_onnx.py`, `tools/build_rrdb_onnx.py`; attribution and
   source hashes in `models/LICENSES.md`. See `docs/DECISIONS.md`.
 

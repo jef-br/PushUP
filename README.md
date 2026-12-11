@@ -11,7 +11,7 @@ automatically when one is available. No Python at runtime.
 npm install pushup
 ```
 
-Requires Node.js >= 20.9 (a `sharp` requirement). Both ONNX models ship in the
+Requires Node.js >= 22 (Node 20 reached end of life in April 2026). Both ONNX models ship in the
 package (~70 MB download, mostly the high-quality model). No Python or GPU is needed.
 
 ## Usage
@@ -27,7 +27,7 @@ const [arr_out, stride_out] = await upscale(arr, stride, 1.5);
 |---|---|
 | Input | 8-bit RGB. Largest side must be 400-800 px, otherwise `RangeError`. |
 | `stride` | Bytes per row: `width * 3`, plus 0-2 padding bytes. Width is read as `floor(stride / 3)`. |
-| `upscale_factor` | Default `1.0`. Output largest side = `min(round(input largest side * factor), 1000)`. |
+| `upscale_factor` | Default `1.0`, must be `>= 1.0`, else `RangeError`. Output largest side = `min(round(input largest side * factor), 1000)`. |
 | Output | `[arr_out, stride_out]`: tightly packed RGB, `stride_out = out_width * 3`. |
 
 Examples: 800 px at 1.5 gives 1000 px (1200, capped); 400 px at 2.5 gives
@@ -58,7 +58,7 @@ about 200 ms more on the first call, and about 40 MB more memory at 800×600 (no
 | Trigger | Rejects with |
 |---|---|
 | `arr` is not a byte array (`Uint8Array`, `Buffer`) or a plain `Array` (an `Array` is not checked: its values are converted to bytes as by `Uint8Array.from`) | `TypeError` |
-| `upscale_factor` is not a finite number > 0 | `RangeError` |
+| `upscale_factor` is not a finite number >= 1.0 | `RangeError` |
 | `stride` is not an integer >= 3 | `TypeError` |
 | `arr` is shorter than one row (`width * 3` bytes) | `RangeError` |
 | Largest side outside 400-800 px | `RangeError` |
@@ -84,16 +84,13 @@ GPU support (whatever onnxruntime-node ships for the platform):
 | Platform | GPU provider | Needs |
 |---|---|---|
 | Windows x64/arm64 | DirectML | Any DirectX 12 GPU (NVIDIA, AMD, Intel) |
-| Linux x64 | CUDA | NVIDIA GPU + CUDA 13 runtime libraries (cuBLAS, cuDNN) |
 
 If the GPU can't load the model, or fails while running, PushUP falls back to the CPU
 (and to `fast` mode in auto) and keeps going. It never fails just because there is no
 GPU. GPU speeds were not measured (no GPU in the test environment).
 
-On Linux without CUDA, the first call logs one red onnxruntime error ("Failed to load
-library ... libonnxruntime_providers_shared.so"). It is harmless: PushUP catches it and uses
-the CPU (the attempt costs ~nothing and happens once per process). Set
-`PUSHUP_DEVICE=cpu` on CPU-only servers to skip the attempt and the message.
+Linux is supported for development and CI only: there is no GPU attempt on Linux, so `auto`
+is the CPU `fast` path and writes nothing to the console. PushUP is deployed on Windows.
 
 PushUP itself writes nothing to the console. Its only messages are two Node warnings
 of type `PushupWarning`, shown once and only on the GPU path:
@@ -105,10 +102,25 @@ of type `PushupWarning`, shown once and only on the GPU path:
 They go through Node's warning channel: listen with `process.on('warning', (w) => { if (w.name === 'PushupWarning') ... })`,
 or silence them with `node --no-warnings`. `PUSHUP_DEVICE=cpu` never produces them.
 
-Override with environment variables, read on every call:
+Settings live in one JSON file, read on every call (a change applies to the next call, no restart).
+PushUP reads the file named in `PUSHUP_CONFIG`, else `pushup.config.json` in the working directory,
+else uses the defaults. Keys: `quality` (`auto`, `fast`, `high`) and `device` (`auto`, `cpu`, `gpu`);
+a missing key means `auto`. Example `pushup.config.json`:
+
+```json
+{ "quality": "fast", "device": "cpu" }
+```
+
+Bad JSON, an unknown key or a bad value throws a `RangeError` that names the file and the key.
+(Transition, OD6: until the tests and bench scripts move over, the variables below still work and win over the
+file for their key; they will be removed.)
+
+Environment variables:
+
 
 | Variable | Values | Default | Read by |
 |---|---|---|---|
+| `PUSHUP_CONFIG` | path of the JSON settings file (see above) | `pushup.config.json` in the working directory | `src/index.js` (every call) |
 | `PUSHUP_QUALITY` | `auto` (high on GPU, fast on CPU), `fast`, `high` | `auto` | `src/index.js` (every call); the `bench/` scripts only set them for the model they start |
 | `PUSHUP_DEVICE` | `auto`, `cpu`, `gpu` (falls back to CPU with a warning) | `auto` | `src/index.js` (every call); the `bench/` scripts only set them for the model they start |
 | `PUSHUP_SMOKE_NPM_ARGS` | extra arguments for the `npm install` of the tarball, e.g. `--onnxruntime-node-install-cuda=skip` | none | `scripts/pack-smoke.sh` and the CI `pack-smoke` job (not used at runtime) |
@@ -269,6 +281,12 @@ case, so the model always gets the full-size input.
 
 ## Known limits / next steps
 
+- **Colour noise on neutral and white backdrops:** `fast` adds faint colour noise on flat grey or neutral backdrops
+  (on 12 of 20 real photos, 16.3 % of pixels in such regions (`fast`) have a channel spread of 3 or more at 400 px, against 0.2 % for
+  plain Lanczos; `high` 50.4 %), a smaller excess on flat coloured backdrops, and turns a pure white 255 backdrop into about
+  (254, 254, 255). No fix ships: the grey-preserving step that was tried passes the quality gate at 400 px but fails it at 800 px,
+  and a larger Lanczos mix fails it at both sizes. Figures and the tests behind them: [docs/COLOR.md](docs/COLOR.md).
+
 - **Speed:** time grows with the number of input pixels. `fast` mode on CPU takes
   about 0.44 s for a 400×300 image and 1.85 s for 800×600 (median, 4 vCPU cloud
   container; [docs/PERF.md](docs/PERF.md#results-median-ms)). `high` mode on CPU is
@@ -357,9 +375,9 @@ node bench/worker.js                  # cost of running `upscale` in a worker_th
 ```
 
 - `PUSHUP_SLOW_TESTS=1 npm test` also runs the tests that are skipped by default because they are slow on a CPU (today: the `high` case of `bench/arena.js`, about 50 s, `bench/memory-breakdown.js`, about 15 s, and `bench/colors.js`, about 25 s). Only the value `1` turns it on. Run them with `npm run test:slow` (Linux/macOS shell syntax): it sets the variable and runs the test files one at a time, because in parallel the `high` case shares the CPU with the other files and runs into its own 120 s cap (236 s in the parallel run, 52 s one at a time, 4 vCPU). GitHub runs `npm run test:slow` weekly and on demand (`.github/workflows/slow-tests.yml`, Actions tab, "Run workflow"); `ci.yml` does not run them.
-- `npm install --onnxruntime-node-install-cuda=skip` skips the CUDA libraries download
-  (Linux x64 only; Windows doesn't download them). Use it where that download is
-  blocked or not wanted; PushUP then runs on the CPU there (see "Quality modes and GPU").
+- The repo's `.npmrc` sets `onnxruntime-node-install-cuda=skip`, so `npm install` and `npm ci` here never download the
+  CUDA libraries (Linux is build-and-test only and has no GPU attempt). For a package install elsewhere, pass
+  `--onnxruntime-node-install-cuda=skip` yourself where that download is blocked or not wanted.
 - `bench/cold.js` measures `high` mode too unless given the modes option shown above (`high`
   takes minutes on a CPU).
 - `scripts/pack-smoke.sh` is what CI's `pack-smoke` job runs; pass extra `npm install`

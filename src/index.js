@@ -1,5 +1,6 @@
 'use strict';
 
+const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const ort = require('onnxruntime-node');
@@ -39,20 +40,71 @@ const MODES = {
 };
 
 // GPU execution providers that onnxruntime-node ships per platform.
-function gpuProviders(platform = process.platform, arch = process.arch) {
+// Linux is build-and-test only (D23, OD8): no GPU attempt there, so `auto` is the quiet CPU path.
+let platformOverride = null; // tests only, see _setPlatform
+function gpuProviders(platform = platformOverride ? platformOverride.platform : process.platform) {
   if (platform === 'win32') return ['dml']; // DirectML: NVIDIA, AMD and Intel GPUs
-  if (platform === 'linux' && arch === 'x64') return ['cuda']; // needs the CUDA runtime libraries
   return [];
 }
 
-// PUSHUP_QUALITY = auto | fast | high, PUSHUP_DEVICE = auto | cpu | gpu (read on every call).
-function readSetting(name, allowed) {
-  const raw = process.env[name];
-  const v = raw === undefined || raw === '' ? 'auto' : String(raw).trim().toLowerCase();
-  if (!allowed.includes(v)) {
-    throw new RangeError(`${name} must be one of ${allowed.join(', ')}; got "${raw}"`);
+// Settings: `quality` (auto | fast | high) and `device` (auto | cpu | gpu), read on every call from a JSON file:
+// the path in PUSHUP_CONFIG, else pushup.config.json in process.cwd(), else the defaults (OD6a, D28).
+// TEMPORARY (until OD6 migrates the tests and bench scripts): a non-empty PUSHUP_QUALITY / PUSHUP_DEVICE
+// environment variable still wins over the file for its key.
+const CONFIG_KEYS = { quality: ['auto', 'fast', 'high'], device: ['auto', 'cpu', 'gpu'] };
+const ENV_OVERRIDE = { quality: 'PUSHUP_QUALITY', device: 'PUSHUP_DEVICE' };
+
+function readConfigFile() {
+  const explicit = process.env.PUSHUP_CONFIG;
+  const file = explicit !== undefined && explicit !== '' ? path.resolve(explicit) : path.join(process.cwd(), 'pushup.config.json');
+  let text;
+  try {
+    text = fs.readFileSync(file, 'utf8');
+  } catch (err) {
+    if (err.code === 'ENOENT' && !(explicit !== undefined && explicit !== '')) return {}; // no default file: defaults
+    throw new RangeError(`PushUP config ${file} cannot be read: ${err.message}`);
   }
-  return v;
+  let cfg;
+  try {
+    cfg = JSON.parse(text);
+  } catch (err) {
+    throw new RangeError(`PushUP config ${file} is not valid JSON: ${err.message}`);
+  }
+  if (cfg === null || typeof cfg !== 'object' || Array.isArray(cfg)) {
+    throw new RangeError(`PushUP config ${file} must be a JSON object`);
+  }
+  for (const key of Object.keys(cfg)) {
+    if (!(key in CONFIG_KEYS)) {
+      throw new RangeError(`PushUP config ${file}: unknown key "${key}"; allowed: ${Object.keys(CONFIG_KEYS).join(', ')}`);
+    }
+  }
+  for (const [key, allowed] of Object.entries(CONFIG_KEYS)) {
+    if (cfg[key] === undefined) continue;
+    const v = typeof cfg[key] === 'string' ? cfg[key].trim().toLowerCase() : cfg[key];
+    if (!allowed.includes(v)) {
+      throw new RangeError(`PushUP config ${file}: "${key}" must be one of ${allowed.join(', ')}; got ${JSON.stringify(cfg[key])}`);
+    }
+    cfg[key] = v;
+  }
+  return cfg;
+}
+
+function readSettings() {
+  const cfg = readConfigFile();
+  const out = {};
+  const envRaw = { quality: process.env.PUSHUP_QUALITY, device: process.env.PUSHUP_DEVICE };
+  for (const [key, allowed] of Object.entries(CONFIG_KEYS)) {
+    const name = ENV_OVERRIDE[key];
+    const raw = envRaw[key];
+    if (raw !== undefined && raw !== '') {
+      const v = String(raw).trim().toLowerCase();
+      if (!allowed.includes(v)) throw new RangeError(`${name} must be one of ${allowed.join(', ')}; got "${raw}"`);
+      out[key] = v;
+    } else {
+      out[key] = cfg[key] === undefined ? 'auto' : cfg[key];
+    }
+  }
+  return out;
 }
 
 function sessionOptions(providers) {
@@ -97,8 +149,7 @@ function getGpuSession(modelPath) {
 
 // Decide mode + device. A GPU is never required: every path ends on CPU if needed.
 async function resolveEngine() {
-  const quality = readSetting('PUSHUP_QUALITY', ['auto', 'fast', 'high']);
-  const device = readSetting('PUSHUP_DEVICE', ['auto', 'cpu', 'gpu']);
+  const { quality, device } = readSettings();
   const wanted = quality === 'auto' ? 'high' : quality;
   if (device !== 'cpu') {
     const gpu = await getGpuSession(MODES[wanted].modelPath);
@@ -232,8 +283,8 @@ function resizeRaw(data, width, height, outW, outH) {
  * @param {Uint8Array|Buffer|number[]} arr  RGB bytes, row by row.
  * @param {number} stride  Bytes per row: width * 3, plus 0-2 padding bytes
  *   (width is read as floor(stride / 3), so 3+ padding bytes would look like pixels).
- * @param {number} [upscale_factor=1.0]  Output largest side =
- *   min(round(input largest side * factor), 1000). 1.0 keeps the size but
+ * @param {number} [upscale_factor=1.0]  Must be >= 1.0, else RangeError.
+ *   Output largest side = min(round(input largest side * factor), 1000). 1.0 keeps the size but
  *   still runs the model (cleans compression artifacts, sharpens edges).
  * @returns {Promise<[Buffer, number]>}  [arr_out, stride_out], tightly packed RGB.
  */
@@ -256,8 +307,8 @@ async function run(
   if (Array.isArray(arr)) arr = Uint8Array.from(arr);
   else if (arr instanceof Uint8Array) arr = new Uint8Array(arr);
   else throw new TypeError('arr must be a byte array');
-  if (typeof upscale_factor !== 'number' || !Number.isFinite(upscale_factor) || upscale_factor <= 0) {
-    throw new RangeError('upscale_factor must be a number > 0');
+  if (typeof upscale_factor !== 'number' || !Number.isFinite(upscale_factor) || upscale_factor < 1) {
+    throw new RangeError(`upscale_factor must be a number >= 1, got ${String(upscale_factor)}`);
   }
 
   const { width, height, rowBytes } = readDims(arr, stride);
@@ -266,7 +317,7 @@ async function run(
     throw new RangeError(`largest input side must be ${MIN_INPUT}-${MAX_INPUT}px, got ${longest}px`);
   }
 
-  const target = Math.max(1, Math.min(Math.round(longest * upscale_factor), MAX_OUTPUT));
+  const target = Math.min(Math.round(longest * upscale_factor), MAX_OUTPUT);
   const outW = Math.max(1, Math.round((width * target) / longest));
   const outH = Math.max(1, Math.round((height * target) / longest));
 
@@ -340,5 +391,7 @@ module.exports._reset = () => {
   gpuBroken = false;
   warnedNoGpu = false;
 };
+// Tests only: pretend to run on this platform (null = the real one), to exercise the GPU path.
+module.exports._setPlatform = (platform) => { platformOverride = platform ? { platform } : null; };
 // Tests only: the contract limits, so a test can compare them with CLAUDE.md and the README.
 module.exports._LIMITS = { MIN_INPUT, MAX_INPUT, MAX_OUTPUT };

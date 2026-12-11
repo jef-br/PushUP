@@ -1,6 +1,6 @@
 'use strict';
 // BK8: bench/edges.js rejects bad --factors values with a one-line message, exits 1, and does so
-// before any model run starts (so it ends in well under 2 s).
+// before any model run starts (no stdout, one stderr line; the time limit is only a generous backstop).
 const test = require('node:test');
 const assert = require('node:assert');
 const path = require('node:path');
@@ -18,7 +18,11 @@ for (const args of [['--quality', 'bogus'], ['--quality'], ['--quality', ''], ['
     const elapsed = Date.now() - t0;
     assert.strictEqual(r.status, 1, `exit status (stderr: ${r.stderr})`);
     assert.strictEqual(r.stderr.split('\n')[0], QMSG, 'first stderr line');
-    assert.ok(elapsed < 2000, `took ${elapsed} ms: the model must not start`);
+    // Speed-independent proof that no model ran: no stdout and a single stderr line. The time is only a
+    // backstop, set far above Windows runner start-up (F-20261210-0132); a model run takes tens of seconds.
+    assert.strictEqual(r.stdout, '', 'no stdout: no model run');
+    assert.strictEqual(r.stderr.trim().split('\n').length, 1, 'stderr is one line');
+    assert.ok(elapsed < 15000, `took ${elapsed} ms: the model must not start`);
   });
 }
 
@@ -29,7 +33,11 @@ for (const args of [['--factors', '0'], ['--factors', 'abc'], ['--factors', '1.5
     const elapsed = Date.now() - t0;
     assert.strictEqual(r.status, 1, `exit status (stderr: ${r.stderr})`);
     assert.strictEqual(r.stderr.split('\n')[0], MSG, 'first stderr line');
-    assert.ok(elapsed < 2000, `took ${elapsed} ms: the model must not start`);
+    // Speed-independent proof that no model ran: no stdout and a single stderr line. The time is only a
+    // backstop, set far above Windows runner start-up (F-20261210-0132); a model run takes tens of seconds.
+    assert.strictEqual(r.stdout, '', 'no stdout: no model run');
+    assert.strictEqual(r.stderr.trim().split('\n').length, 1, 'stderr is one line');
+    assert.ok(elapsed < 15000, `took ${elapsed} ms: the model must not start`);
   });
 }
 
