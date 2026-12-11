@@ -333,3 +333,16 @@ owner-written, so the limits of `docs/OVERNIGHT_RUN.md` section 5 on self-made t
   (D11) **T8 stays `[blocked]`**. Remacri is unclear, leaning no; the owner is asked in `docs/OWNER_DECISIONS.md`
   row 17. LSDIRCompactC3 (`fast`, the CPU default) fits (weights licence as recorded; LSDIR dataset terms not verified). Evidence and the sources that could not be reached:
   `docs/LICENSE_REVIEW.md`.
+
+## D32 — Settings come only from the JSON config file; `PUSHUP_QUALITY` and `PUSHUP_DEVICE` are removed (OD6, 2026-12-11; supersedes the env-var part of D9, ends the transition of D28)
+
+- Owner answer (D20 row 5): one config file for everything. `readSettings` in `src/index.js` now reads `quality` and `device`
+  only from `PUSHUP_CONFIG` / `./pushup.config.json` (defaults `auto`); the two variables are ignored (a test sets bad values and
+  checks the file still decides). The no-GPU warning says `device "gpu" was requested ...` instead of naming the variable.
+- Tests use `test/helpers/config.js` (a temporary file; `childEnv` for child processes); bench scripts use `bench/settings.js`;
+  CI no longer sets `PUSHUP_DEVICE` (`auto` is the default). `bench/cpu-fast.config.json` pins CPU + `fast` for the README
+  benchmark commands (`PUSHUP_CONFIG=bench/cpu-fast.config.json node bench/bench.js ...`). Same bytes: a file with `fast`/`cpu`
+  gave the same output as the variables (checked in the OD6a PR; the whole suite passes unchanged in meaning).
+- Not changed: past measurement notes in `docs/` (they record the command as it was run) and `docs/OVERNIGHT_RUN.md` line 82
+  (`PUSHUP_QUALITY=high PUSHUP_DEVICE=cpu`), because the playbook is owner-only; it needs the owner to say
+  `PUSHUP_CONFIG=<file with {"quality":"high","device":"cpu"}>`.
