@@ -18,5 +18,5 @@ project. If PushUP is ever used commercially, remove this model (set `PUSHUP_QUA
 and delete the file) — the fast mode has no such restriction.
 
 **Licence review (OD1, 2026-12-09, research not legal advice; `docs/LICENSE_REVIEW.md`):** `4xLSDIRCompactC3`
-(CC BY 4.0): fits. `4x_foolhardy_Remacri` (CC BY-NC-SA 4.0): unclear for use in a for-profit workflow, leaning no.
+(CC BY 4.0): fits (licence label as recorded; LSDIR dataset terms not verified). `4x_foolhardy_Remacri` (CC BY-NC-SA 4.0): unclear for use in a for-profit workflow, leaning no.
 `4x-UltraSharpV2-Lite` (not shipped, CC BY-NC-SA 4.0): does not fit.

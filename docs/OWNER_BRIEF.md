@@ -4,7 +4,7 @@ Two-minute version of [OWNER_DECISIONS.md](OWNER_DECISIONS.md), as of 2026-12-09
 
 - **Open: Remacri.** The licence research (OD1, D31) found UltraSharpV2-Lite does not fit a for-profit workflow and Remacri is unclear, leaning no. Keep, remove or replace Remacri as the `high` model? ([row 17](OWNER_DECISIONS.md))
 
-- **Licence done.** OD1 is finished; T8 (UltraSharpV2-Lite for `high`) stays blocked because Lite is non-commercial.
+- **Licence research partly done.** OD1 stays blocked on two hosts; T8 (UltraSharpV2-Lite for `high`) stays blocked because Lite is non-commercial.
 - **Windows only.** Deployment is a Dell Precision 5580 laptop, then GPU-less Windows servers; Linux is for building and testing. OD8 removes the Linux CUDA attempt.
 - **Test set and text.** T1a adds openly licensed images found online to the test set; T1b continues after it.
 - **Vendor comparison.** T3c finds vendor before/after pairs online; no allowlist change will come.

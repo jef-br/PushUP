@@ -331,5 +331,5 @@ owner-written, so the limits of `docs/OVERNIGHT_RUN.md` section 5 on self-made t
 
 - UltraSharpV2-Lite is CC BY-NC-SA 4.0 and its author says commercial use is not allowed, so by the OD1 rule
   (D11) **T8 stays `[blocked]`**. Remacri is unclear, leaning no; the owner is asked in `docs/OWNER_DECISIONS.md`
-  row 17. LSDIRCompactC3 (`fast`, the CPU default) fits. Evidence and the sources that could not be reached:
+  row 17. LSDIRCompactC3 (`fast`, the CPU default) fits (weights licence as recorded; LSDIR dataset terms not verified). Evidence and the sources that could not be reached:
   `docs/LICENSE_REVIEW.md`.
