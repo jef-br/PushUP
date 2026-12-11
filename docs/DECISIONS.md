@@ -342,7 +342,7 @@ owner-written, so the limits of `docs/OVERNIGHT_RUN.md` section 5 on self-made t
 - Tests use `test/helpers/config.js` (a temporary file; `childEnv` for child processes); bench scripts use `bench/settings.js`;
   CI no longer sets `PUSHUP_DEVICE` (`auto` is the default). `bench/cpu-fast.config.json` pins CPU + `fast` for the README
   benchmark commands (`PUSHUP_CONFIG=bench/cpu-fast.config.json node bench/bench.js ...`). Same bytes: a file with `fast`/`cpu`
-  gave the same output as the variables (checked in the OD6a PR; the whole suite passes unchanged in meaning).
+  gave the same output as the variables (checked in the OD6a PR; the suite passes; two tests changed meaning because the env override is gone: the env-vs-file bytes test is deleted, "env wins over the file" became "the old variables are ignored").
 - Not changed: past measurement notes in `docs/` (they record the command as it was run) and `docs/OVERNIGHT_RUN.md` line 82
   (`PUSHUP_QUALITY=high PUSHUP_DEVICE=cpu`), because the playbook is owner-only; it needs the owner to say
   `PUSHUP_CONFIG=<file with {"quality":"high","device":"cpu"}>`.

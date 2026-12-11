@@ -942,7 +942,7 @@ Running tests inside a file at the same time would not help either: `npm test` a
 
 The best N (2, median 209.5 s) is 10.3 s (4.7%) below the default (median 219.8 s); the two ranges do not overlap, so the difference is larger than the spread of the repeated runs here. N = 4 is the slowest (225.4 s). N = 1 and N = 2 differ by 4.0 s, with ranges that do not overlap either. One machine and one day: a CI runner or another core count may differ. No change to `package.json` is proposed here; that is the owner's decision.
 
-Do not export `PUSHUP_DEVICE=cpu` for the whole suite when you time it: `device.test.js` "a GPU that fails while running falls back to CPU and retries" fails with it set, because that test stubs a GPU attempt.
+(Written when `PUSHUP_DEVICE` existed; since OD6, D32, the variable is gone.) Do not pin `"device": "cpu"` in a config file for the whole suite when you time it: `device.test.js` "a GPU that fails while running falls back to CPU and retries" fails with it set, because that test stubs a GPU attempt.
 
 `test/suite-time.test.js` checks that this table lists every `test/*.test.js` file (and no other name), sorted slowest first, with shares that add up to about 100%. It does not check the seconds: a new test file must be added here, and the numbers are a record of one measurement, not a limit.
 
