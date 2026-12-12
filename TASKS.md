@@ -173,7 +173,7 @@ The backlog for PushUP. Scheduled overnight runs pick work from here; see
 - **Goal:** measure the whole `upscale()` call (not a bare tile run) with the probe at 1, 2 and 4 threads, `high`, 400 px.
 - **Blocked on:** an owner decision. `src/index.js` fixes `intraOpNumThreads` at `os.availableParallelism()` and `bench/eventloop.js --threads` only changes the bare `tile.run` rows. A way to set the thread count for `upscale()` (a setting or a test hook) is an owner decision (D15, `docs/OWNER_DECISIONS.md`). When it exists: add `--threads` to the `upscale()` row of `bench/eventloop.js`, run `node bench/eventloop.js --quality high --sizes 400 --calls 1 --threads 1,2,4`, put the rows under EL3, remove the remaining gap from the EL3 "Not measured" line.
 
-### [~] BACKLOG-2026-12-12-0610 — Add three follow-up tasks BL158–BL160 from the `multiProcess` mode (OD6b, D33), whose tests cover only `fast` on one happy path (claimed 2026-12-12, branch `overnight/2026-12-12-BACKLOG-0610`)
+### [x] BACKLOG-2026-12-12-0610 — (done 2026-12-12, tasks BL158–BL160 below) Add three follow-up tasks BL158–BL160 from the `multiProcess` mode (OD6b, D33), whose tests cover only `fast` on one happy path
 - **Goal:** `test/multiprocess.test.js` has six tests; the batch, ownership, worker-death and `high` paths that the default engine has tests for are not covered with `multiProcess: true`.
 - **Accept:** BL158–BL160 below are in this file, each with a goal, verifiable acceptance criteria and a one-run scope; `npm test` passes.
 
