@@ -94,7 +94,8 @@ The backlog for PushUP. Scheduled overnight runs pick work from here; see
   citing D23; (6) `npm test` passes, CI green (Ubuntu CI stays: it is where tests run).
 - **Notes:** do this before or together with OD2 if they touch the same lines; neither changes Windows behaviour.
 
-### [ ] T3c — Repeat the published-sample comparison for more vendors
+### [blocked] T3c — Repeat the published-sample comparison for more vendors
+- **Blocked 2026-12-12 (PR #406):** tried `letsenhance.io`, `pixelcut.ai`, `picsart.com`, `topazlabs.com`, `upscale.media` with curl (proxy 403, "not in the session's network settings") and `letsenhance.io` with the web fetch tool (`ENOTFOUND`). Hugging Face and PyPI are reachable, but no vendor-labelled before/after pairs were found there. Owner action needed: allow at least three of those hosts (and their image CDNs), or name a reachable page that shows a vendor's real before/after pair. `claid.ai` is reachable (already compared).
 - **Goal:** add Let's Enhance, Pixelcut, Picsart, Topaz, Upscale.media samples to
   `docs/SAAS.md` with `bench/saas/compare_published.py` (one entry per vendor).
 - **Blocked on:** reaching the vendors' sample images. **Owner (2026-12-09, D23): no hosts will be added to the
@@ -120,7 +121,8 @@ The backlog for PushUP. Scheduled overnight runs pick work from here; see
   hash, run the quality gate (`PUSHUP_QUALITY=high PUSHUP_DEVICE=cpu`), update README and
   `models/LICENSES.md`.
 
-### [ ] T1a — Measure how well text on packaging survives (research, no product code)
+### [blocked] T1a — Measure how well text on packaging survives (research, no product code)
+- **Blocked 2026-12-12 (PR #406): no licence-clean source of product photos with text was reachable.** Tried: Wikimedia Commons (`commons.wikimedia.org`, `upload.wikimedia.org`: proxy answers 403, not in the network allowlist); Hugging Face dataset search for product/packaging/grocery/cosmetics/food/e-commerce images under CC0 / CC BY / MIT. Found only: Open Food Facts image datasets (`openfoodfacts/*`: CC BY-SA 3.0/4.0, ODbL; share-alike is outside the task's CC0/CC BY/public-domain rule); `Innovatiana/innv-cosmetics-dataset-for-retail` (CC BY 4.0 label, but shelf video frames whose README says the rights to the content belong to the brands/owners, 1.7 GB zip; the label cannot be relied on for redistribution); `C0casio45/french-grocery-aisles` (CC0, shelf photos, text far too small for 1000 px crops, not checked image by image); `Matthijs/snacks` (CC BY 4.0, food photos not packaging); `Qdrant/hm_ecommerce_products` (clothing, H&M copyright behind a CC BY label). **Owner action needed, either:** (a) allow `commons.wikimedia.org` and `upload.wikimedia.org` (Commons has CC0/CC BY/PD packaging photos with author and licence per file), or (b) accept CC BY-SA images (Open Food Facts) for this research set, or (c) name a source. Then a run builds the set by the OCR-independent rule written first (e.g. "files in a food-packaging category"), and measures as specified.
 - **Unblocked 2026-11-28 (owner, D20 row 2): option (a)** — add a text-rich image source to the set by an
   OCR-independent rule (the rule must not look at OCR results; e.g. a product category known for labels).
 - **How (owner, 2026-12-09, D23):** collect product photos with text on the packaging online, **add them to the
