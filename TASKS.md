@@ -120,7 +120,7 @@ The backlog for PushUP. Scheduled overnight runs pick work from here; see
   hash, run the quality gate (`PUSHUP_QUALITY=high PUSHUP_DEVICE=cpu`), update README and
   `models/LICENSES.md`.
 
-### [ ] T1a — Measure how well text on packaging survives (research, no product code)
+### [~] T1a (2026-12-12, branch overnight/2026-12-12-T1a) — Measure how well text on packaging survives (research, no product code)
 - **Unblocked 2026-11-28 (owner, D20 row 2): option (a)** — add a text-rich image source to the set by an
   OCR-independent rule (the rule must not look at OCR results; e.g. a product category known for labels).
 - **How (owner, 2026-12-09, D23):** collect product photos with text on the packaging online, **add them to the
