@@ -94,7 +94,8 @@ The backlog for PushUP. Scheduled overnight runs pick work from here; see
   citing D23; (6) `npm test` passes, CI green (Ubuntu CI stays: it is where tests run).
 - **Notes:** do this before or together with OD2 if they touch the same lines; neither changes Windows behaviour.
 
-### [ ] T3c — Repeat the published-sample comparison for more vendors
+### [blocked] T3c — Repeat the published-sample comparison for more vendors
+- **Blocked 2026-12-12 (PR #406):** tried `letsenhance.io`, `pixelcut.ai`, `picsart.com`, `topazlabs.com`, `upscale.media` with curl (proxy 403, "not in the session's network settings") and `letsenhance.io` with the web fetch tool (`ENOTFOUND`). Hugging Face and PyPI are reachable, but no vendor-labelled before/after pairs were found there. Owner action needed: allow at least three of those hosts (and their image CDNs), or name a reachable page that shows a vendor's real before/after pair. `claid.ai` is reachable (already compared).
 - **Goal:** add Let's Enhance, Pixelcut, Picsart, Topaz, Upscale.media samples to
   `docs/SAAS.md` with `bench/saas/compare_published.py` (one entry per vendor).
 - **Blocked on:** reaching the vendors' sample images. **Owner (2026-12-09, D23): no hosts will be added to the
