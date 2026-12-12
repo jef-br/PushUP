@@ -102,4 +102,7 @@ function close() {
 
 const idle = () => stats.inFlight === 0 && waiting.length === 0;
 
-module.exports = { run, close, idle, stats };
+// Tests only: the live worker records ({ w, id, busy, job }), so a test can end a worker in the middle of a job.
+const _workers = () => workers.slice();
+
+module.exports = { run, close, idle, stats, _workers };
