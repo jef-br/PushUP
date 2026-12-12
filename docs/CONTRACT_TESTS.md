@@ -62,6 +62,7 @@ input.
 - `test/readme-errors.test.js`: "every row of the README Errors list rejects with the documented error class"
 - `test/aspect.test.js`: "literal expected shapes for thin inputs (guards the formula in this file)"
 - `test/batch-reject.test.js`: "a call with upscale_factor 0 (RangeError) in the middle of a batch rejects alone"
+- `test/multiprocess-batch.test.js`: "an invalid factor and a wrong arr type in the middle reject alone; the rest equal the default engine"
 
 Factors below 1.0 are rejected (OD4, D26); the earlier downscale tests (`downscale.test.js`, `tiny-factor*.test.js`) were removed with that behaviour.
 
