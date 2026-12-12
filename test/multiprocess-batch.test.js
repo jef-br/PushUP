@@ -28,7 +28,7 @@ test.after(() => {
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
-const SPECS = [[400, 40, 1], [500, 60, 2], [400, 80, 3], [400, 40, 4]];
+const SPECS = [[400, 40, 1], [500, 60, 2], [400, 80, 3], [400, 40, 4], [500, 60, 9]];
 
 // Run `calls` (array of () => promise) with multiProcess on and return the settled results.
 async function batch(calls, multiProcess) {
@@ -48,6 +48,7 @@ test('an invalid factor and a wrong arr type in the middle reject alone; the res
     () => upscale(inputs[2], 400 * 3, 1.0),
     () => upscale('not an array', 400 * 3, 1.0),
     () => upscale(inputs[3], 400 * 3, 1.5),
+    () => upscale(inputs[4], 500 * 3, 1.0),
   ];
   const on = await batch(mk(), true);
   const off = await batch(mk(), false);
@@ -57,7 +58,7 @@ test('an invalid factor and a wrong arr type in the middle reject alone; the res
     assert.strictEqual(on[i].reason.constructor, off[i].reason.constructor, `call ${i} error class`);
     assert.strictEqual(on[i].reason.message, off[i].reason.message, `call ${i} message`);
   }
-  for (const i of [0, 2, 4]) {
+  for (const i of [0, 2, 4, 5]) {
     assert.strictEqual(on[i].status, 'fulfilled', `call ${i}`);
     assert.strictEqual(on[i].value[1], off[i].value[1], `call ${i} stride`);
     assert.ok(same(on[i].value[0], off[i].value[0]), `call ${i} bytes differ from the default engine`);
