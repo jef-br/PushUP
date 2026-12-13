@@ -986,4 +986,16 @@ The case keeps its 120 s cap (about 2.2x the slowest of these runs) and all its 
 | 800x600 | false | 1908 | 0.62 | 6216 | 1109 |
 | 800x600 | true | 5505 | 0.68 | 5665 | 3841 |
 
-One run each; the 400 px row is +2% calls/s (+4% in a 10 s trial), 800 px +10% on 26 vs 31 calls, within the noise of a call or two. A single call takes 3.3x / 2.9x longer, about 1 GB more peak RSS per worker at 800 px. `high` was not benchmarked here (about 30x slower on CPU; README gives about 1.5 GB per worker). Default stays off (D33).
+One run each; the 400 px row is +2% calls/s (+4% in a 10 s trial), 800 px +10% on 26 vs 31 calls, within the noise of a call or two. A single call takes 3.3x / 2.9x longer, about 1 GB more peak RSS per worker at 800 px. Default stays off (D33).
+
+### `high` at 400 px (BL160, 2026-12-12)
+
+Command: `node bench/multiprocess.js --quality high --size 400x300 --seconds 60 --single 3`. Machine: 4 vCPU Intel Xeon @ 2.30 GHz (`availableParallelism` 4, so 4 concurrent callers), 15 GB RAM, Node 22.23.5, CPU, factor 1.5, one run each.
+
+| Input | multiProcess | single call ms | calls | calls/s | median ms under load | peak RSS MB |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 400x300 | false | 11031 | 9 | 0.09 | 43237 | 1270 |
+| 400x300 | true | 41265 | 8 | 0.09 | 42244 | 4767 |
+
+`high` is about 28x slower than `fast` (11 s against 0.39 s per call), so 60 s of load gives only 8-9 calls per row: the calls/s figures are equal within the noise of one call, and no throughput gain is shown (the `fast` rows above show +2%). A single call takes 3.7x longer with `multiProcess: true`. Peak RSS is 3.8x higher: about 1.2 GB per extra worker at 400 px, 4.8 GB for 4 workers. That is well inside this sandbox's 15 GB (no kill, exit code 0), but on the owner's 8 GB server 4 `high` workers at 800 px (README: about 1.5 GB per worker, 6 GB for four before the operating system) may not fit; that was not measured. Not measured: 800 px `high`, other worker counts.
+
