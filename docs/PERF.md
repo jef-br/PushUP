@@ -1002,3 +1002,14 @@ Command: `node bench/multiprocess.js --quality high --size 400x300 --seconds 60 
 
 `high` is about 28x slower than `fast` (11 s against 0.39 s per call), so 60 s of load gives only 8-9 calls per row: the calls/s figures are equal within the noise of one call, and no throughput gain is shown (the `fast` rows above show +2%). A single call takes 3.7x longer with `multiProcess: true`. Peak RSS is 3.8x higher: about 1.2 GB per extra worker at 400 px, 4.8 GB for 4 workers. That is well inside this sandbox's 15 GB (no kill, exit code 0), but on the owner's 8 GB server 4 `high` workers at 800 px (README: about 1.5 GB per worker, 6 GB for four before the operating system) may not fit; that was not measured. Not measured: 800 px `high`, other worker counts.
 
+### `high` at 800 px with 2 workers (BL164, 2026-12-13)
+
+Command: `node bench/multiprocess.js --quality high --size 800x600 --seconds 120 --callers 2 --single 2`. Machine: 4 vCPU Intel Xeon @ 2.10 GHz (`availableParallelism` 4, so up to 4 workers can exist, but only 2 callers run at once), 15 GB RAM, Node 22.23.5, CPU, factor 1.5, one run each, exit code 0.
+
+| Input | multiProcess | single call ms | calls | calls/s | median ms under load | peak RSS MB |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 800x600 | false | 54920 | 4 | 0.02 | 108296 | 1556 |
+| 800x600 | true | 190170 | 2 | 0.01 | 194522 | 3082 |
+
+120 s gives only a few calls (4 and 2), so calls/s is too coarse to compare (0.02 against 0.01 is a difference of two calls; with `multiProcess: true` the two callers each finished one call after about 195 s, so the window ended before a second round). A single call takes 3.5x longer with `multiProcess: true` (55 s to 190 s). Peak RSS doubles: 1.6 GB with `false`, 3.1 GB with `true` for 2 workers, about 1.5 GB per `high` worker at 800 px, which matches the README figure. That fits this sandbox's 15 GB (nothing killed); on an 8 GB server 2 workers (3.1 GB) fit, 4 workers would need about 6 GB plus the operating system, which was not measured. Not measured: more than 2 workers at 800 px.
+
