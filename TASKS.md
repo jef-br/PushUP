@@ -212,20 +212,23 @@ The backlog for PushUP. Scheduled overnight runs pick work from here; see
 - **Goal:** every task is done or blocked; `multiProcess: true` is tested only in `fast` mode with 0-padding strides, and its idle close and `high` memory at 800 px are unchecked.
 - **Accept:** BL161–BL164 are in this file, each with a goal, verifiable acceptance criteria and a one-run scope; `npm test` passes.
 
-### [~] BL161 — (claimed 2026-12-13, branch overnight/2026-12-13-BL161) Test: `multiProcess: true` gives the default engine's bytes in `high` mode
+### [x] BL161 — (done 2026-12-13, test/multiprocess-high.test.js) Test: `multiProcess: true` gives the default engine's bytes in `high` mode
 - **Goal:** `test/multiprocess.test.js` compares `multiProcess` true and false only in `fast`. `high` tiles the image (192 px, pad 16) inside the worker, uses a 67 MB session and no Lanczos mix; nothing checks that the worker path gives the same bytes there.
 - **Accept:** (1) a new `test/multiprocess-high.test.js` (config file written like `test/multiprocess-batch.test.js`, CPU, `quality: 'high'`, `_reset()` in `test.after`) with an image of about 400x40 (several tiles wide) and factor 1.5: the `multiProcess: true` output equals the `multiProcess: false` output byte for byte, with the same `stride_out` and length; (2) a second test: two calls started at once with different images each return the bytes of their own solo run; (3) the file takes under 60 s on the CI runners (Windows included; keep the images small, `high` is about 30x slower than `fast`); (4) `npm test` passes; no `src/` change.
 - **Notes:** if the bytes differ, that is a finding: record the first differing offset and add an `F-<date>-<HHMM>` task instead of editing the test.
+- **Done (2026-12-13):** `test/multiprocess-high.test.js`, two tests, about 21 s locally (4 vCPU), no `src/` change: `high` with `multiProcess: true` gives the default engine's bytes and stride (400x40, factor 1.5), and two overlapping calls each equal their own solo run.
 
 ### [ ] BL162 — Test: `multiProcess: true` handles padded strides and odd sizes like the default engine
 - **Goal:** the contract allows `stride = width * 3 + 0..2`; `test/padding-high.test.js` and `test/aspect.test.js` pin that for the default engine. The worker path receives `arr` and `stride` over a thread boundary and was only tested with `stride = width * 3`.
 - **Accept:** (1) a new `test/multiprocess-stride.test.js` (CPU `fast`, 400x40 and similar small images): for strides `width*3`, `+1`, `+2` and for widths 401, 403 and a 400x41 image, the `multiProcess: true` output equals the `multiProcess: false` output byte for byte, and `stride_out === out_width * 3`; (2) the padding bytes of the input hold random values in one case and the output is the same as with zero padding; (3) under 20 s on CI; (4) `npm test` passes; no `src/` change.
 - **Notes:** a mismatch is a finding (record it, add an `F-<date>-<HHMM>` task), not a reason to edit the test.
+- **Also:** add the new file to the docs/PERF.md "Test suite time" table (re-sort, recompute Total and shares, update the total in the intro); `test/suite-time.test.js` fails without it.
 
 ### [ ] BL163 — Test: the `multiProcess` pool closes itself when idle and a later call works
 - **Goal:** `src/pool.js` closes its workers `IDLE_MS` (1 s) after the last call because live ORT worker threads keep Node from exiting. No test checks the idle close or the restart after it, though the comment calls it what lets the process end.
 - **Accept:** (1) a new `test/multiprocess-idle.test.js`: after one `multiProcess: true` call, wait (poll `pool.stats` and `pool.idle()` with a 10 s timeout, no fixed sleep) until the workers are gone (`pool._workers()` is empty); `stats.inFlight` is 0; a following call resolves with the same bytes as the first and `stats.spawned` went up; (2) a child-process test (like `test/exit.test.js`): a script that makes one `multiProcess: true` call and does nothing else exits by itself with code 0 within 15 s; (3) under 30 s on CI; (4) `npm test` passes; no `src/` change.
 - **Notes:** a test must not rely on exact timing; only on "within the timeout".
+- **Also:** add the new file to the docs/PERF.md "Test suite time" table (re-sort, recompute Total and shares, update the total in the intro); `test/suite-time.test.js` fails without it.
 
 ### [ ] BL164 — Measure `multiProcess` in `high` mode at 800 px with 2 workers (measurement, no product code)
 - **Goal:** BL160 measured `high` at 400 px (peak RSS 4.8 GB for 4 workers) and says 800 px was not measured; the owner's server has about 8 GB and README budgets 1.5 GB per `high` process at 800 px. The owner reads this before turning the setting on.
