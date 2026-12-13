@@ -218,7 +218,7 @@ The backlog for PushUP. Scheduled overnight runs pick work from here; see
 - **Notes:** if the bytes differ, that is a finding: record the first differing offset and add an `F-<date>-<HHMM>` task instead of editing the test.
 - **Done (2026-12-13):** `test/multiprocess-high.test.js`, two tests, about 21 s locally (4 vCPU), no `src/` change: `high` with `multiProcess: true` gives the default engine's bytes and stride (400x40, factor 1.5), and two overlapping calls each equal their own solo run.
 
-### [ ] BL162 — Test: `multiProcess: true` handles padded strides and odd sizes like the default engine
+### [~] BL162 — (claimed 2026-12-13, branch overnight/2026-12-13-BL162) Test: `multiProcess: true` handles padded strides and odd sizes like the default engine
 - **Goal:** the contract allows `stride = width * 3 + 0..2`; `test/padding-high.test.js` and `test/aspect.test.js` pin that for the default engine. The worker path receives `arr` and `stride` over a thread boundary and was only tested with `stride = width * 3`.
 - **Accept:** (1) a new `test/multiprocess-stride.test.js` (CPU `fast`, 400x40 and similar small images): for strides `width*3`, `+1`, `+2` and for widths 401, 403 and a 400x41 image, the `multiProcess: true` output equals the `multiProcess: false` output byte for byte, and `stride_out === out_width * 3`; (2) the padding bytes of the input hold random values in one case and the output is the same as with zero padding; (3) under 20 s on CI; (4) `npm test` passes; no `src/` change.
 - **Notes:** a mismatch is a finding (record it, add an `F-<date>-<HHMM>` task), not a reason to edit the test.
