@@ -207,3 +207,7 @@ The backlog for PushUP. Scheduled overnight runs pick work from here; see
 - **Notes:** a failure that is a real incompatibility is a finding, not a reason to edit a test; record it with the output and, if it is a `src/` bug, as an `F-<date>-<HHMM>` task.
 - **Done 2026-12-11 (PR #405, D34):** Node 26 added to the CI `test` matrix; v26.13.1 installed and passed (865 tests, 857 pass, 0 fail, 8 skipped); README "Development" has the line.
 - **History:** fetching Node 26 locally was refused by the session's permission classifier on 2026-12-05 (`npx -y node@26`, PR #349) and 2026-12-11 (`npm pack node-linux-x64@26.15.0`, PR #402); hence the CI route.
+
+### [~] BACKLOG-2026-12-13-0241 — (claimed 2026-12-13, branch overnight/2026-12-13-BACKLOG-2026-12-13-0241) Add follow-up tasks BL161–BL164 from the `multiProcess` mode (OD6b, D33) and the pool
+- **Goal:** every task is done or blocked; `multiProcess: true` is tested only in `fast` mode with 0-padding strides, and its idle close and `high` memory at 800 px are unchecked.
+- **Accept:** BL161–BL164 are in this file, each with a goal, verifiable acceptance criteria and a one-run scope; `npm test` passes.
