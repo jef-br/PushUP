@@ -11,7 +11,11 @@ function session(modelPath) {
   return sessions.get(modelPath);
 }
 
-parentPort.on('message', async ({ id, modelPath, rgb, w, h, tile, pad }) => {
+// `_test` is for tests only (test/multiprocess-crash.test.js): 'exit' ends this thread and 'hold' never replies, both
+// before any session or inference exists (ending a thread in the middle of an onnxruntime run can abort the process).
+parentPort.on('message', async ({ id, modelPath, rgb, w, h, tile, pad, _test }) => {
+  if (_test === 'exit') { setImmediate(() => process.exit(1)); return; }
+  if (_test === 'hold') return;
   try {
     const sr = await infer(await session(modelPath), rgb, w, h, tile, pad);
     const data = new Uint8Array(sr.data.buffer, sr.data.byteOffset, sr.data.length);

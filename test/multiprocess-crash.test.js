@@ -9,10 +9,12 @@ const pool = require('../src/pool');
 
 const W = 400, H = 300;
 const modelPath = _MODES.fast.modelPath;
-const job = (seed) => {
+// `_test` ('exit' | 'hold', see src/worker.js) ends or stalls the worker before any inference runs: ending a worker in
+// the middle of an onnxruntime run can abort the whole test process (F-20261213-0030).
+const job = (seed, _test) => {
   const rgb = Buffer.alloc(W * H * 3);
   for (let i = 0; i < rgb.length; i++) rgb[i] = (i * 7 + (i >> 5) * seed) & 255;
-  return pool.run({ modelPath, rgb, w: W, h: H, tile: Infinity, pad: 16 });
+  return pool.run({ modelPath, rgb, w: W, h: H, tile: Infinity, pad: 16, _test });
 };
 const waitFor = async (cond, what) => {
   const end = Date.now() + 30000;
@@ -29,13 +31,10 @@ test('a worker that ends mid-job rejects only its call; the other call and a lat
   _reset();
   const expected = await job(2); // solo reference, also warms a worker
   pool.close();
-  const a = job(1);
+  const spawnedBefore = pool.stats.spawned;
+  const a = job(1, 'exit'); // its worker ends while the job is in flight
   const b = job(2);
   const settledA = a.then((v) => ({ ok: true, v }), (e) => ({ ok: false, e }));
-  await waitFor(() => inFlightIs(2), 'two jobs in flight');
-  const victim = pool._workers().find((r) => r.job && r.job.id < pool._workers().find((x) => x !== r && x.job).job.id);
-  const spawnedBefore = pool.stats.spawned;
-  await victim.w.terminate();
   const ra = await settledA;
   assert.strictEqual(ra.ok, false, 'the call on the ended worker rejects');
   assert.ok(ra.e instanceof Error && /worker|pool/i.test(ra.e.message), ra.e && ra.e.message);
@@ -52,7 +51,7 @@ test('a worker that ends mid-job rejects only its call; the other call and a lat
 
 test('close() while a job is in flight rejects it with "pool closed" and leaves inFlight 0', async () => {
   _reset();
-  const p = job(3);
+  const p = job(3, 'hold');
   const settled = p.then(() => null, (e) => e);
   await waitFor(() => inFlightIs(1), 'one job in flight');
   pool.close();
