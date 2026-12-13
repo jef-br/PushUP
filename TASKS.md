@@ -225,7 +225,7 @@ The backlog for PushUP. Scheduled overnight runs pick work from here; see
 - **Also:** add the new file to the docs/PERF.md "Test suite time" table (re-sort, recompute Total and shares, update the total in the intro); `test/suite-time.test.js` fails without it.
 - **Done (2026-12-13):** `test/multiprocess-stride.test.js`, 7 tests, about 2.6 s, no `src/` change: for 400x40 with padding 0/1/2, 401x40, 403x40 with padding 2 and 400x41 with padding 1, `multiProcess: true` gives the default engine's bytes and `stride_out = out_width * 3`; random padding bytes give the same output as zero padding. No mismatch found.
 
-### [ ] BL163 — Test: the `multiProcess` pool closes itself when idle and a later call works
+### [~] BL163 — (claimed 2026-12-13, branch overnight/2026-12-13-BL163) Test: the `multiProcess` pool closes itself when idle and a later call works
 - **Goal:** `src/pool.js` closes its workers `IDLE_MS` (1 s) after the last call because live ORT worker threads keep Node from exiting. No test checks the idle close or the restart after it, though the comment calls it what lets the process end.
 - **Accept:** (1) a new `test/multiprocess-idle.test.js`: after one `multiProcess: true` call, wait (poll `pool.stats` and `pool.idle()` with a 10 s timeout, no fixed sleep) until the workers are gone (`pool._workers()` is empty); `stats.inFlight` is 0; a following call resolves with the same bytes as the first and `stats.spawned` went up; (2) a child-process test (like `test/exit.test.js`): a script that makes one `multiProcess: true` call and does nothing else exits by itself with code 0 within 15 s; (3) under 30 s on CI; (4) `npm test` passes; no `src/` change.
 - **Notes:** a test must not rely on exact timing; only on "within the timeout".
