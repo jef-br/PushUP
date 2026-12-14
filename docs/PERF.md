@@ -1025,6 +1025,18 @@ Command: `node bench/multiprocess.js --quality high --size 800x600 --seconds 120
 120 s gives only a few calls (4 and 2), so calls/s is too coarse to compare (0.02 against 0.01 is a difference of two calls; with `multiProcess: true` the two callers each finished one call after about 195 s, so the window ended before a second round). A single call takes 3.5x longer with `multiProcess: true` (55 s to 190 s). Peak RSS doubles: 1.6 GB with `false`, 3.1 GB with `true` for 2 workers, about 1.5 GB per `high` worker at 800 px, which matches the README figure. That fits this sandbox's 15 GB (nothing killed); on an 8 GB server 2 workers (3.1 GB) fit, 4 workers would need about 6 GB plus the operating system, which was not measured. Not measured: more than 2 workers at 800 px.
 
 
+### Idle close and restart (BL176, 2026-12-14)
+
+`src/pool.js` closes its workers 1 s (`IDLE_MS`) after the last call, so a caller that sends an image every few seconds starts a worker (and loads the model session in it) for each call. `node bench/multiprocess-restart.js` (5 starts, each in a fresh process; `fast`, CPU, 400x300, factor 1.5, `multiProcess: true`; 4 vCPU Xeon @ 2.1 GHz, Node 22) times the first call after the pool starts ("cold"), a second call made at once ("warm"), and a call made after the pool had closed itself again ("restart"; the script waits until `pool._workers()` is empty):
+
+| call | median ms |
+| --- | ---: |
+| cold (first call, pool just started) | 1315 |
+| warm (second call, worker alive) | 1326 |
+| restart (after the idle close) | 1386 |
+
+A worker start costs about 60 ms in `fast` (restart minus warm, about 5%); the first call in a fresh process is no slower than a warm one within the noise here (the model is 2.5 MB). `high` loads a 67 MB model per worker and was not measured. Run-to-run spread of a single call is about +/-100 ms, so the 60 ms is an estimate, not a precise figure.
+
 ## Bench scripts and `multiProcess` (BL175)
 
 Bench scripts call `_run(arr, stride, factor, opts)` from `src/index.js`. `_run` reads the config file like `upscale`, so with `multiProcess: true` a call **without** `opts.modelPath` runs on the pool workers (timings and peak RSS are then not comparable with the tables above; the output bytes are equal, `test/multiprocess*.test.js`). A call **with** `opts.modelPath` never uses workers (`src/index.js`, `useWorkers` stays false; pinned by `test/multiprocess-modelpath.test.js`).
