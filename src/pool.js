@@ -98,6 +98,8 @@ function close() {
     rec.w.terminate();
     if (rec.job) { stats.inFlight--; rec.job.reject(new Error('PushUP multiProcess pool closed')); }
   }
+  // Calls still waiting for a worker would otherwise stay pending for ever.
+  for (const job of waiting.splice(0)) job.reject(new Error('PushUP multiProcess pool closed'));
 }
 
 const idle = () => stats.inFlight === 0 && waiting.length === 0;
