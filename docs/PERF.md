@@ -771,7 +771,7 @@ runner can be much slower than this table; the 5x rule is a minimum, not a promi
 
 ## Test suite time (BL6)
 
-Where the time of `npm test` goes (refreshed by BL117). Measured 2026-12-03 with `node scripts/test-times.js`, 4 vCPU, no `PUSHUP_DEVICE` / `PUSHUP_QUALITY` set (see below): each of the 148 files runs alone in its own `node --test` process, one at a time, one run per file (the first measurement, BL6, was made by hand on 2026-11-19 with 458 tests and 172 s). A file's time includes starting Node and loading the model session. The shares are of the sum of the files, 433.5 s; `npm test` (all files together, 745 tests, 8 skipped) took about 265 s the same day on the same machine, so running the files together was slower than one by one here (each model call already uses all cores, so files running at the same time slow each other down), not faster. The rows for `multiprocess-high.test.js` (BL161, 21.3 s), `multiprocess-stride.test.js` (BL162, 2.6 s), `multiprocess-idle.test.js` (BL163, 3.0 s), `multiprocess-queue.test.js` (BL165, 0.9 s), `multiprocess-session.test.js` (BL168, 1.6 s), `multiprocess-modes.test.js` (BL166, 9.4 s), `multiprocess-gpu.test.js` (BL167, 1.2 s), `multiprocess-close-queue.test.js` (F-20261214-0055, 5.1 s) and `multiprocess-toggle.test.js` (BL170, 1.0 s) and `multiprocess-modelpath.test.js` (BL171, 1.0 s) and `multiprocess-large.test.js` (BL172, 19.5 s) and `multiprocess-close-twice.test.js` (BL173, 1.8 s) and `multiprocess-arrtypes.test.js` (BL174, 1.2 s) were added on 2026-12-13 and 2026-12-14 from one `node --test` run of each file alone on the same kind of machine, not from `scripts/test-times.js`; the sentences below about the five slowest files were written before it and still describe the older total.
+Where the time of `npm test` goes (refreshed by BL117). Measured 2026-12-03 with `node scripts/test-times.js`, 4 vCPU, no `PUSHUP_DEVICE` / `PUSHUP_QUALITY` set (see below): each of the 148 files runs alone in its own `node --test` process, one at a time, one run per file (the first measurement, BL6, was made by hand on 2026-11-19 with 458 tests and 172 s). A file's time includes starting Node and loading the model session. The shares are of the sum of the files, 433.6 s; `npm test` (all files together, 745 tests, 8 skipped) took about 265 s the same day on the same machine, so running the files together was slower than one by one here (each model call already uses all cores, so files running at the same time slow each other down), not faster. The rows for `multiprocess-high.test.js` (BL161, 21.3 s), `multiprocess-stride.test.js` (BL162, 2.6 s), `multiprocess-idle.test.js` (BL163, 3.0 s), `multiprocess-queue.test.js` (BL165, 0.9 s), `multiprocess-session.test.js` (BL168, 1.6 s), `multiprocess-modes.test.js` (BL166, 9.4 s), `multiprocess-gpu.test.js` (BL167, 1.2 s), `multiprocess-close-queue.test.js` (F-20261214-0055, 5.1 s) and `multiprocess-toggle.test.js` (BL170, 1.0 s) and `multiprocess-modelpath.test.js` (BL171, 1.0 s) and `multiprocess-large.test.js` (BL172, 19.5 s) and `multiprocess-close-twice.test.js` (BL173, 1.8 s) and `multiprocess-arrtypes.test.js` (BL174, 1.2 s) and `bench-multiprocess-doc.test.js` (BL175, 0.1 s) were added on 2026-12-13 and 2026-12-14 from one `node --test` run of each file alone on the same kind of machine, not from `scripts/test-times.js`; the sentences below about the five slowest files were written before it and still describe the older total.
 
 | Test file | Seconds | Share |
 | --- | ---: | ---: |
@@ -885,6 +885,7 @@ Where the time of `npm test` goes (refreshed by BL117). Measured 2026-12-03 with
 | `models.test.js` | 0.2 | 0.0% |
 | `readme-errors.test.js` | 0.2 | 0.0% |
 | `test-times-args.test.js` | 0.2 | 0.0% |
+| `bench-multiprocess-doc.test.js` | 0.1 | 0.0% |
 | `readme-model-source.test.js` | 0.1 | 0.0% |
 | `white-delta.test.js` | 0.1 | 0.0% |
 | `readme-how-it-works.test.js` | 0.1 | 0.0% |
@@ -928,7 +929,7 @@ Where the time of `npm test` goes (refreshed by BL117). Measured 2026-12-03 with
 | `bench-method.test.js` | 0.1 | 0.0% |
 | `linux-quiet.test.js` | 0.1 | 0.0% |
 | `white-direction.test.js` | 0.1 | 0.0% |
-| **Total** | **433.5** | |
+| **Total** | **433.6** | |
 
 `input-high.test.js` (BL143, 36.0 s), `determinism-high.test.js` (BL144, 24.6 s) and `size-rule-high.test.js` (BL145, 2.8 s) and `padding-high.test.js` (BL146, 2.3 s) and `aspect-high.test.js` (BL147, 2.8 s) and `batch-reject-high.test.js` (BL148, 2.3 s) and `ownership-high.test.js` (BL149, 2.2 s) and `extremes-high.test.js` (BL150, 1.8 s) and `arr-types-high.test.js` (BL151, 2.3 s) and `tiny-factor-high.test.js` (BL152, 4.2 s) and `length-high.test.js` (BL153, 9.3 s) and `exit-high.test.js` (BL154, 3.7 s) and `queue-high.test.js` (BL155, 7.0 s) and `unhandled-high.test.js` (BL156, 5.7 s) and `quiet-high.test.js` (BL157, 3.0 s) were added on 2026-12-06, 2026-12-07, 2026-12-08 and 2026-12-09 and timed alone with `node --test`, not with `scripts/test-times.js`; the rest of the table is the 2026-12-03 measurement. Without them, the five slowest files take 80.2 s of 249.9 s (32%); the other 117 files take the rest, most of them under 2 s. Why each of the five is slow (read from the files):
 
@@ -1023,3 +1024,30 @@ Command: `node bench/multiprocess.js --quality high --size 800x600 --seconds 120
 
 120 s gives only a few calls (4 and 2), so calls/s is too coarse to compare (0.02 against 0.01 is a difference of two calls; with `multiProcess: true` the two callers each finished one call after about 195 s, so the window ended before a second round). A single call takes 3.5x longer with `multiProcess: true` (55 s to 190 s). Peak RSS doubles: 1.6 GB with `false`, 3.1 GB with `true` for 2 workers, about 1.5 GB per `high` worker at 800 px, which matches the README figure. That fits this sandbox's 15 GB (nothing killed); on an 8 GB server 2 workers (3.1 GB) fit, 4 workers would need about 6 GB plus the operating system, which was not measured. Not measured: more than 2 workers at 800 px.
 
+
+## Bench scripts and `multiProcess` (BL175)
+
+Bench scripts call `_run(arr, stride, factor, opts)` from `src/index.js`. `_run` reads the config file like `upscale`, so with `multiProcess: true` a call **without** `opts.modelPath` runs on the pool workers (timings and peak RSS are then not comparable with the tables above; the output bytes are equal, `test/multiprocess*.test.js`). A call **with** `opts.modelPath` never uses workers (`src/index.js`, `useWorkers` stays false; pinned by `test/multiprocess-modelpath.test.js`).
+
+Which config a script sees matters as much. Every script that calls `bench/settings.js` `set(...)` (to pick `quality` and `device`) points `PUSHUP_CONFIG` at its own temporary file that holds only the keys it set, so it never reads the caller's `multiProcess` and runs on the default engine. Checked 2026-12-14: with `{"multiProcess": true}` in the working directory's `pushup.config.json`, `_run` spawned a worker before `settings.set` and none after it. Only a script that never calls `set` reads the caller's file. Written from `grep -rln "_run(" bench/`; `test/bench-multiprocess-doc.test.js` fails when a script that calls `_run(` is missing from the lists below.
+
+**Uses workers when the caller's config says `multiProcess: true`:**
+
+- `bench/bench.js`: mixed. It never calls `settings.set`. The methods `sr-full`, `sr-<n>` and the `@mix` / `#tile` variants call `_run` without `modelPath` and use workers; the `sr:<path>` methods pass `modelPath` (`bench/method.js`) and do not; `lanczos` calls no model.
+
+**Does not use workers (the script's own temporary config has no `multiProcess`):**
+
+- `bench/colors.js` (`upscale` and `_run` without `modelPath`; both on the default engine)
+- `bench/edges-real.js`
+- `bench/memory-breakdown.js` (also creates its own onnxruntime session for the breakdown)
+- `bench/neutral-real.js` (mixed: `upscale` on one path, `_run` with `lanczosMix` only on the other; both on the default engine)
+- `bench/pad.js`
+- `bench/saas/upscale_file.js`
+- `bench/thin-real.js`
+
+**Does not use workers (passes `modelPath`):**
+
+- `bench/seams.js`
+- `bench/saas/upscale_model.js` (no `settings.set`; `modelPath` alone keeps it off the workers)
+
+This documents today's behaviour. `bench/multiprocess.js` is the script that measures the setting itself (its children write their own config with `multiProcess` true or false).
