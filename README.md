@@ -119,7 +119,7 @@ The old variables `PUSHUP_QUALITY` and `PUSHUP_DEVICE` are gone: the file is the
 worker per core, so several calls run at once. Output bytes are the same as with `false`. It trades latency for throughput:
 measured here it finishes only about 10% more images per second, but each image takes about 3x longer (numbers in
 `docs/PERF.md`), so `fast` at 800 px would miss a 3 s per-image target. Each worker holds its own model session: about 1 GB
-per worker in `fast` and 1.5 GB in `high` at 800 px. (Measured in `high` at 400 px on 4 cores: peak RSS 1.3 GB with `false`, 4.8 GB with `true`, same calls per second; at 800 px with 2 workers: 1.6 GB with `false`, 3.1 GB with `true`.) On an 8 GB server, `high` with many workers may not fit. The workers close themselves after 1 s without a call (live onnxruntime threads would keep Node from exiting), and the next call starts a new one: in `fast` this costs about 60 ms per start (measured at 400x300, `docs/PERF.md`). It has no effect on a
+per worker in `fast` and 1.5 GB in `high` at 800 px. (Measured in `high` at 400 px on 4 cores: peak RSS 1.3 GB with `false`, 4.8 GB with `true`, same calls per second; at 800 px with 2 workers: 1.6 GB with `false`, 3.1 GB with `true`.) On an 8 GB server, `high` with many workers may not fit. The workers close themselves after 1 s without a call (live onnxruntime threads would keep Node from exiting), and the next call starts a new one: in `fast` this costs under about 0.1 s per start (measured at 400x300, `docs/PERF.md`). It has no effect on a
 GPU (a GPU call is never sent to workers). Example: `{ "quality": "fast", "device": "cpu", "multiProcess": true }`.
 
 Environment variables:
