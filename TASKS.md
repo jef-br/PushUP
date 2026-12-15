@@ -326,7 +326,7 @@ The backlog for PushUP. Scheduled overnight runs pick work from here; see
 - **Notes:** a measurement, no output change; no quality gate.
 - **Done (2026-12-14):** new `bench/multiprocess-restart.js` (the throwaway script, kept so the command is reproducible; `bench/multiprocess.js` unchanged). Median of 5 starts, `fast`, 400x300, 4 vCPU: cold 1315 ms, warm 1326 ms, restart after the idle close 1386 ms, so a worker start costs under about 0.1 s in `fast` (the 60 ms difference is inside the run-to-run noise), not a noticeable penalty. `docs/PERF.md` section "Idle close and restart (BL176)" and one README sentence. `high` (67 MB model per worker) not measured. No `src/` change.
 
-### [~] BACKLOG-2026-12-15-0255 — Add follow-up tasks F-20261215-0255 and BL177–BL179 from the config file and the `multiProcess` pool (started 2026-12-15)
+### [x] BACKLOG-2026-12-15-0255 — (done 2026-12-15, tasks F-20261215-0255 and BL177–BL179 below) Add follow-up tasks from the config file and the `multiProcess` pool
 - **Goal:** every task is done or blocked; a config file saved with a UTF-8 byte-order mark (Windows editors do this) is rejected, and the config file's edge cases and the pool's quiet and exit behaviour on failure are untested.
 - **Accept:** F-20261215-0255 and BL177–BL179 are in this file, each with a goal, verifiable acceptance criteria and a one-run scope; `npm test` passes.
 
