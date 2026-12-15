@@ -1035,7 +1035,7 @@ Command: `node bench/multiprocess.js --quality high --size 800x600 --seconds 120
 | warm (second call, worker alive) | 1326 |
 | restart (after the idle close) | 1386 |
 
-A worker start costs about 60 ms in `fast` (restart minus warm, about 5%); the first call in a fresh process is no slower than a warm one within the noise here (the model is 2.5 MB). `high` loads a 67 MB model per worker and was not measured. Run-to-run spread of a single call is about +/-100 ms, so the 60 ms is an estimate, not a precise figure (a second run by the reviewer gave 72 ms for restart minus warm and a cold call 122 ms slower than warm, so the sign of cold minus warm is noise); the README therefore says "under about 0.1 s".
+A worker start costs about 60 ms in `fast` (restart minus warm, about 5%); the first call in a fresh process is no slower than a warm one within the noise here (the model is 2.5 MB). `high` loads a 67 MB model per worker and was not measured. Run-to-run spread of a single call is about +/-100 ms, so the 60 ms is an estimate, not a precise figure (other runs gave 23 to 72 ms for restart minus warm and a cold call from 11 ms faster to 122 ms slower than warm, so the sign of cold minus warm is noise); the README therefore says "under about 0.1 s".
 
 ## Bench scripts and `multiProcess` (BL175)
 
