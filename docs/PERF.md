@@ -771,7 +771,7 @@ runner can be much slower than this table; the 5x rule is a minimum, not a promi
 
 ## Test suite time (BL6)
 
-Where the time of `npm test` goes (refreshed by BL117). Measured 2026-12-03 with `node scripts/test-times.js`, 4 vCPU, no `PUSHUP_DEVICE` / `PUSHUP_QUALITY` set (see below): each of the 148 files runs alone in its own `node --test` process, one at a time, one run per file (the first measurement, BL6, was made by hand on 2026-11-19 with 458 tests and 172 s). A file's time includes starting Node and loading the model session. The shares are of the sum of the files, 434.4 s; `npm test` (all files together, 745 tests, 8 skipped) took about 265 s the same day on the same machine, so running the files together was slower than one by one here (each model call already uses all cores, so files running at the same time slow each other down), not faster. The rows for `multiprocess-high.test.js` (BL161, 21.3 s), `multiprocess-stride.test.js` (BL162, 2.6 s), `multiprocess-idle.test.js` (BL163, 3.0 s), `multiprocess-queue.test.js` (BL165, 0.9 s), `multiprocess-session.test.js` (BL168, 1.6 s), `multiprocess-modes.test.js` (BL166, 9.4 s), `multiprocess-gpu.test.js` (BL167, 1.2 s), `multiprocess-close-queue.test.js` (F-20261214-0055, 5.1 s) and `multiprocess-toggle.test.js` (BL170, 1.0 s) and `multiprocess-modelpath.test.js` (BL171, 1.0 s) and `multiprocess-large.test.js` (BL172, 19.5 s) and `multiprocess-close-twice.test.js` (BL173, 1.8 s) and `multiprocess-arrtypes.test.js` (BL174, 1.2 s) and `bench-multiprocess-doc.test.js` (BL175, 0.1 s) and `config-edge.test.js` (BL177, 0.8 s) were added on 2026-12-13 to 2026-12-15 from one `node --test` run of each file alone on the same kind of machine, not from `scripts/test-times.js`; the sentences below about the five slowest files were written before it and still describe the older total.
+Where the time of `npm test` goes (refreshed by BL117). Measured 2026-12-03 with `node scripts/test-times.js`, 4 vCPU, no `PUSHUP_DEVICE` / `PUSHUP_QUALITY` set (see below): each of the 148 files runs alone in its own `node --test` process, one at a time, one run per file (the first measurement, BL6, was made by hand on 2026-11-19 with 458 tests and 172 s). A file's time includes starting Node and loading the model session. The shares are of the sum of the files, 434.6 s; `npm test` (all files together, 745 tests, 8 skipped) took about 265 s the same day on the same machine, so running the files together was slower than one by one here (each model call already uses all cores, so files running at the same time slow each other down), not faster. The rows for `multiprocess-high.test.js` (BL161, 21.3 s), `multiprocess-stride.test.js` (BL162, 2.6 s), `multiprocess-idle.test.js` (BL163, 3.0 s), `multiprocess-queue.test.js` (BL165, 0.9 s), `multiprocess-session.test.js` (BL168, 1.6 s), `multiprocess-modes.test.js` (BL166, 9.4 s), `multiprocess-gpu.test.js` (BL167, 1.2 s), `multiprocess-close-queue.test.js` (F-20261214-0055, 5.1 s) and `multiprocess-toggle.test.js` (BL170, 1.0 s) and `multiprocess-modelpath.test.js` (BL171, 1.0 s) and `multiprocess-large.test.js` (BL172, 19.5 s) and `multiprocess-close-twice.test.js` (BL173, 1.8 s) and `multiprocess-arrtypes.test.js` (BL174, 1.2 s) and `bench-multiprocess-doc.test.js` (BL175, 0.1 s) and `config-edge.test.js` (BL177, 1.0 s) were added on 2026-12-13 to 2026-12-15 from one `node --test` run of each file alone on the same kind of machine, not from `scripts/test-times.js`; the sentences below about the five slowest files were written before it and still describe the older total.
 
 | Test file | Seconds | Share |
 | --- | ---: | ---: |
@@ -846,6 +846,7 @@ Where the time of `npm test` goes (refreshed by BL117). Measured 2026-12-03 with
 | `bench-run-white-black.test.js` | 1.0 | 0.2% |
 | `multiprocess-toggle.test.js` | 1.0 | 0.2% |
 | `multiprocess-modelpath.test.js` | 1.0 | 0.2% |
+| `config-edge.test.js` | 1.0 | 0.2% |
 | `arena-cold-args.test.js` | 0.9 | 0.2% |
 | `throughput-stop.test.js` | 0.9 | 0.2% |
 | `throughput-breakdown-args.test.js` | 0.9 | 0.2% |
@@ -854,7 +855,6 @@ Where the time of `npm test` goes (refreshed by BL117). Measured 2026-12-03 with
 | `gate.test.js` | 0.8 | 0.2% |
 | `pad-args.test.js` | 0.8 | 0.2% |
 | `batch-reject.test.js` | 0.8 | 0.2% |
-| `config-edge.test.js` | 0.8 | 0.2% |
 | `bench-method-validate.test.js` | 0.7 | 0.2% |
 | `memory-args.test.js` | 0.7 | 0.2% |
 | `edges-args.test.js` | 0.6 | 0.1% |
@@ -930,7 +930,7 @@ Where the time of `npm test` goes (refreshed by BL117). Measured 2026-12-03 with
 | `bench-method.test.js` | 0.1 | 0.0% |
 | `linux-quiet.test.js` | 0.1 | 0.0% |
 | `white-direction.test.js` | 0.1 | 0.0% |
-| **Total** | **434.4** | |
+| **Total** | **434.6** | |
 
 `input-high.test.js` (BL143, 36.0 s), `determinism-high.test.js` (BL144, 24.6 s) and `size-rule-high.test.js` (BL145, 2.8 s) and `padding-high.test.js` (BL146, 2.3 s) and `aspect-high.test.js` (BL147, 2.8 s) and `batch-reject-high.test.js` (BL148, 2.3 s) and `ownership-high.test.js` (BL149, 2.2 s) and `extremes-high.test.js` (BL150, 1.8 s) and `arr-types-high.test.js` (BL151, 2.3 s) and `tiny-factor-high.test.js` (BL152, 4.2 s) and `length-high.test.js` (BL153, 9.3 s) and `exit-high.test.js` (BL154, 3.7 s) and `queue-high.test.js` (BL155, 7.0 s) and `unhandled-high.test.js` (BL156, 5.7 s) and `quiet-high.test.js` (BL157, 3.0 s) were added on 2026-12-06, 2026-12-07, 2026-12-08 and 2026-12-09 and timed alone with `node --test`, not with `scripts/test-times.js`; the rest of the table is the 2026-12-03 measurement. Without them, the five slowest files take 80.2 s of 249.9 s (32%); the other 117 files take the rest, most of them under 2 s. Why each of the five is slow (read from the files):
 

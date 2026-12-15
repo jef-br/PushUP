@@ -48,6 +48,19 @@ test('`{}`, a CRLF file with tabs, odd case and spacing all give the bytes of th
   assert.ok(same(await upscale(image(), STRIDE, 1.5), base), 'case and spaces change the output');
 });
 
+test('`{}` and no config file at all give the same bytes', async () => {
+  write('{}');
+  const withEmpty = await upscale(image(), STRIDE, 1.5);
+  const empty = fs.mkdtempSync(path.join(dir, 'cwd-'));
+  delete process.env.PUSHUP_CONFIG; // no PUSHUP_CONFIG and no pushup.config.json in the working directory
+  process.chdir(empty);
+  try {
+    assert.ok(same(await upscale(image(), STRIDE, 1.5), withEmpty), 'no file differs from {}');
+  } finally {
+    process.chdir(savedCwd);
+  }
+});
+
 test('a config path with a space and a non-ASCII letter works; a directory is "cannot be read"', async () => {
   write('{"quality":"fast","device":"cpu"}');
   const base = await upscale(image(), STRIDE, 1.5);
