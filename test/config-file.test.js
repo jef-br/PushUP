@@ -92,6 +92,21 @@ for (const [name, text, re] of [
   });
 }
 
+// F-20261215-0255: Notepad and Windows PowerShell 5 write a UTF-8 BOM; it must not make a valid file invalid.
+test('a leading UTF-8 BOM is accepted and gives the same bytes; errors after a BOM still name the file and key', async () => {
+  const BOM = '\uFEFF';
+  write({ quality: 'fast', device: 'cpu' });
+  const plain = await upscale(image(), STRIDE, 1.5);
+  write(BOM + JSON.stringify({ quality: 'fast', device: 'cpu' }));
+  const withBom = await upscale(image(), STRIDE, 1.5);
+  assert.strictEqual(withBom[1], plain[1]);
+  assert.ok(Buffer.from(withBom[0]).equals(Buffer.from(plain[0])), 'a BOM changes the output');
+  write(BOM + '{nope');
+  await assert.rejects(upscale(image(), STRIDE, 1.0), (e) => e instanceof RangeError && e.message.includes(cfgPath) && /is not valid JSON/.test(e.message));
+  write(BOM + '{"quality":"turbo"}');
+  await assert.rejects(upscale(image(), STRIDE, 1.0), (e) => e instanceof RangeError && e.message.includes(cfgPath) && /"quality" must be one of/.test(e.message));
+});
+
 test('PUSHUP_CONFIG pointing at a missing file is an error that names the file', async () => {
   process.env.PUSHUP_CONFIG = path.join(dir, 'nope.json');
   await assert.rejects(upscale(image(), STRIDE, 1.0), (e) => e instanceof RangeError && e.message.includes('nope.json'));

@@ -111,6 +111,7 @@ a missing `quality` or `device` means `auto`. Example `pushup.config.json`:
 { "quality": "fast", "device": "cpu" }
 ```
 
+A UTF-8 byte-order mark at the start of the file (Windows editors add one) is accepted.
 Bad JSON, an unknown key or a bad value throws a `RangeError` that names the file and the key.
 The old variables `PUSHUP_QUALITY` and `PUSHUP_DEVICE` are gone: the file is the only place for these settings.
 `quality: "high"` works on CPU, just slowly; `device: "gpu"` falls back to CPU with a warning.
