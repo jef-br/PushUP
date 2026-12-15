@@ -65,7 +65,7 @@ function readConfigFile() {
   }
   let cfg;
   try {
-    cfg = JSON.parse(text);
+    cfg = JSON.parse(text.charCodeAt(0) === 0xFEFF ? text.slice(1) : text); // a UTF-8 BOM (Notepad, PowerShell 5) is not part of the JSON
   } catch (err) {
     throw new RangeError(`PushUP config ${file} is not valid JSON: ${err.message}`);
   }
