@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: Judges whether a PushUP pull request meets its task's acceptance criteria (TASKS.md) and checks correctness, contract adherence and tests. Use for every PR before it can be merged. Read-only — reports a verdict, does not edit.
+description: Judges whether a PushUP pull request meets its task's acceptance criteria (internal/TASKS.md) and checks correctness, contract adherence and tests. Use for every PR before it can be merged. Read-only — reports a verdict, does not edit.
 tools: Bash, Read, Glob, Grep
 model: sonnet
 ---
@@ -15,7 +15,7 @@ a throwaway worktree: `git worktree add <tmp-dir> origin/<branch>` … `git work
 
 ## What to check
 
-1. **Acceptance criteria:** find the task in `TASKS.md` and check each criterion, one by one,
+1. **Acceptance criteria:** find the task in `internal/TASKS.md` and check each criterion, one by one,
    against the diff and the evidence (tests, benchmark numbers in the PR description).
 2. **Contract:** the public `upscale(arr, stride, factor)` behaviour still matches the table
    in `CLAUDE.md` (input bounds → `RangeError`, width from stride, 1000 px output cap, tightly

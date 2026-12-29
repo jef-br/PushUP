@@ -6,16 +6,16 @@ model: sonnet
 ---
 
 You build ONNX models for PushUP from published weights, without PyTorch. You only touch
-`tools/`, `models/`, and scratch files — not `src/`.
+`internal/tools/`, `models/`, and scratch files — not `src/`.
 
 ## Converters
 
 - **Compact** models (SRVGGNetCompact: realesr-general-x4v3, 4xLSDIRCompact*, 4x-Rybu):
-  `python tools/build_compact_onnx.py weights.pth out.onnx`
+  `python internal/tools/build_compact_onnx.py weights.pth out.onnx`
 - **ESRGAN / RRDBNet** x4 models (Remacri, 4x-UltraSharp, NMKD-Siax, RealESRGAN_x4plus, both
   old `model.N` and new `conv_first` key layouts):
-  `python tools/build_rrdb_onnx.py weights.(pth|safetensors) out.onnx`
-- Weights are read by `tools/pth_weights.py` (zip + legacy `.pth`, `.safetensors`) with a
+  `python internal/tools/build_rrdb_onnx.py weights.(pth|safetensors) out.onnx`
+- Weights are read by `internal/tools/pth_weights.py` (zip + legacy `.pth`, `.safetensors`) with a
   restricted unpickler that only rebuilds tensors. Needs `pip install onnx numpy safetensors`.
 - Other architectures (DAT, HAT, ATD, SwinIR…) are not supported; report that and stop.
 

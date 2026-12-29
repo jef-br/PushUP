@@ -25,24 +25,36 @@ const [arr_out, stride_out] = await upscale(arr, stride, 1.5);
 | `upscale_factor` | Default `1.0`, must be `>= 1.0`, else `RangeError`. Output largest side = `min(round(input_largest * factor), 1000)`. |
 | Output | `[arr_out, stride_out]`, tightly packed RGB, `stride_out = out_width * 3`. |
 
-Calls are async and run one at a time (each uses all CPU cores); inference blocks the Node.js event loop for most of each call (`docs/PERF.md` EL1).
+Calls are async and run one at a time (each uses all CPU cores); inference blocks the Node.js event loop for most of each call (`internal/docs/PERF.md` EL1).
+
+## Repo layout (2026-12-29)
+
+The repo root is the client deliverable: `src/`, `models/`, `test/` (contract tests), `README.md`,
+`docs/CONTRACT_TESTS.md`, `package.json`, `LICENSE`. It must refer to nothing under `internal/`.
+`internal/` holds everything about how the product is built: `bench/`, `tools/`, `scripts/`,
+`TASKS.md`, `PROGRESS.md`, `docs/` (research notes, decisions, the overnight playbook), its own
+`README.md`, `package.json` (scripts only) and `test/` (tests of the tooling and documents). Paths
+inside `internal/` are relative to `internal/`. `.github/`, `CLAUDE.md` and `.claude/` stay at the
+root for GitHub and Claude Code but are not handed over. `bash internal/scripts/handover-check.sh`
+builds the deliverable copy and proves the rule.
 
 ## Stack
 
 - Node.js, **CommonJS** (`require`), plain `.js` (no TypeScript).
 - Inference: `onnxruntime-node`. Resize: `sharp` (Lanczos down from the 4× model output).
 - Tests: Node's built-in runner (`node:test` / `node --test`). Package manager: npm.
-- Build/bench tooling in `tools/` and `bench/` uses **Python** — build-time only, never a
+- Build/bench tooling in `internal/tools/` and `internal/bench/` uses **Python** — build-time only, never a
   runtime dependency.
 
 ## Commands
 
 ```bash
 npm install   # sandbox: add --onnxruntime-node-install-cuda=skip if the CUDA download is blocked
-npm test
-node bench/bench.js bench/out/set --methods lanczos,sr-full
-bash bench/fetch_testset.sh            # builds bench/out/set (60) + bench/out/sub20 (20)
-node bench/profile.js                  # per-stage latency
+npm test                     # contract tests of the package (test/)
+npm --prefix internal test   # tooling and document tests (internal/test/); CI runs both
+node internal/bench/bench.js internal/bench/out/set --methods lanczos,sr-full
+bash internal/bench/fetch_testset.sh            # builds internal/bench/out/set (60) + internal/bench/out/sub20 (20)
+node internal/bench/profile.js                  # per-stage latency
 ```
 
 ## Model
@@ -54,8 +66,8 @@ node bench/profile.js                  # per-stage latency
     192 px tiles, no mix. ~30x slower on CPU.
   - `auto` = `high` on a GPU, `fast` on CPU. GPU provider: DirectML (Windows); Linux has none
     (build-and-test only). Any GPU load or run failure falls back to CPU.
-- Converters: `tools/build_compact_onnx.py`, `tools/build_rrdb_onnx.py`; attribution and
-  source hashes in `models/LICENSES.md`. See `docs/DECISIONS.md`.
+- Converters: `internal/tools/build_compact_onnx.py`, `internal/tools/build_rrdb_onnx.py`; attribution and
+  source hashes in `models/LICENSES.md`. See `internal/docs/DECISIONS.md`.
 
 ## Pipeline
 
@@ -70,11 +82,11 @@ Feeding the model a shrunken input always made results worse, so it gets the ful
 This repo is built partly by **unattended overnight sessions**. The system that makes that
 safe lives in three files — treat them as the source of truth:
 
-- `docs/OVERNIGHT_RUN.md` — the operating playbook every autonomous run follows.
-- `TASKS.md` — the backlog and task conventions. Pick work from here.
-- `PROGRESS.md` — decision log, one block per week, decisions only (links to `docs/`).
+- `internal/docs/OVERNIGHT_RUN.md` — the operating playbook every autonomous run follows.
+- `internal/TASKS.md` — the backlog and task conventions. Pick work from here.
+- `internal/PROGRESS.md` — decision log, one block per week, decisions only (links to `internal/docs/`).
 
-Decisions and their rationale go in `docs/DECISIONS.md`. Reusable helpers (benchmark
+Decisions and their rationale go in `internal/docs/DECISIONS.md`. Reusable helpers (benchmark
 runner, model builder, reviewer) are defined as subagents in `.claude/agents/`.
 
 ### Working agreement (all sessions, human or scheduled)
@@ -84,8 +96,8 @@ runner, model builder, reviewer) are defined as subagents in `.claude/agents/`.
   quality, and record the numbers.
 - Never skip, disable, or weaken a test to go green.
 - **One branch at the end of a session: `main`.** Merge your PR once tests and CI pass. A
-  session that finds other branches first folds them in (`docs/OVERNIGHT_RUN.md` step 0.3).
-- Commit with a clear message, update `TASKS.md` (and `PROGRESS.md` + `docs/DECISIONS.md`
+  session that finds other branches first folds them in (`internal/docs/OVERNIGHT_RUN.md` step 0.3).
+- Commit with a clear message, update `internal/TASKS.md` (and `internal/PROGRESS.md` + `internal/docs/DECISIONS.md`
   when you made a decision), then push. Run details go in the PR description.
-- Don't guess on ambiguity or a blocked dependency — record the blocker on the task in `TASKS.md`
+- Don't guess on ambiguity or a blocked dependency — record the blocker on the task in `internal/TASKS.md`
   and stop.

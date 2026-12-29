@@ -28,6 +28,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - run: npm --prefix internal test
 
   # BL77: the same tests on Windows (CPU runner, no GPU). `auto` + `fast` stays on CPU; this checks that the package
   # installs and the tests pass there. npm does not download CUDA on Windows.
@@ -50,6 +51,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - run: npm --prefix internal test
 
   # K1: the published package works once installed (only `files` + `dependencies`, no repo).
   pack-smoke:
@@ -64,4 +66,4 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: bash scripts/pack-smoke.sh
+      - run: bash internal/scripts/pack-smoke.sh

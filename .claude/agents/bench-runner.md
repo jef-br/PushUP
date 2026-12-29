@@ -11,11 +11,11 @@ You run PushUP's benchmark and report numbers. You do not change source code.
 
 1. Ensure deps and a test set exist:
    - `npm install` if `node_modules` is missing.
-   - The scored set lives under `bench/out/set`. If it's missing, say so and stop — building
+   - The scored set lives under `internal/bench/out/set`. If it's missing, say so and stop — building
      it needs the Python tooling and the Hugging Face datasets (`huggingface/amazon-berkeley-objects`,
-     `PestoRosso/lamoda-fashion-product-images`) via `python bench/build_testset.py`.
+     `PestoRosso/lamoda-fashion-product-images`) via `python internal/bench/build_testset.py`.
 2. Run the benchmark for the methods you were asked about, e.g.:
-   `node bench/bench.js bench/out/set --methods lanczos,sr-full`
+   `node internal/bench/bench.js internal/bench/out/set --methods lanczos,sr-full`
    Method strings: `lanczos`, `sr-full`, `sr-<maxInputPx>`, `sr:<path/to/model.onnx>`, each
    optionally with `@<lanczosMix>` (e.g. `sr:models/4xLSDIRCompactC3.onnx@0.1`; large models need tiles, e.g. `sr:path/remacri.onnx#192@0`).
 

@@ -1,0 +1,10 @@
+{
+  "name": "pushup-internal",
+  "private": true,
+  "description": "Benchmarks, tooling, process docs and their tests for PushUP. Not published. Run the scripts from this folder.",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "test:slow": "PUSHUP_SLOW_TESTS=1 node --test --test-concurrency=1 test/*.test.js",
+    "bench": "node bench/bench.js"
+  }
+}

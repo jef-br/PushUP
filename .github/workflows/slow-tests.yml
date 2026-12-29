@@ -23,4 +23,4 @@ jobs:
       # No GPU on the runner: skip onnxruntime-node's CUDA download (as pack-smoke in ci.yml does).
       - run: npm ci --onnxruntime-node-install-cuda=skip
       # One test file at a time (BL21): in parallel the `high` arena case hits its own 120 s cap.
-      - run: npm run test:slow
+      - run: npm --prefix internal run test:slow
