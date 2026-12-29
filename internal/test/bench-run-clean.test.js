@@ -67,7 +67,7 @@ test('docs/JPEG.md has the BL73 section with the table row and the sentence agre
   assert.ok(sec.includes(`mean PSNR between the output and the clean input is ${psnr} dB`), 'mean PSNR in the Result sentence differs from the table');
   const below = Number(lowest) < 30;
   assert.ok(sec.includes(below ? `${name}` : `no image falls below 30 dB (the lowest is \`${name}\` at ${lowest} dB)`), 'the below-30 dB statement disagrees with the table');
-  // README quotes the mean PSNR rounded to one decimal.
-  const readme = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
+  // The client README (repo root) quotes the mean PSNR rounded to one decimal.
+  const readme = fs.readFileSync(path.join(__dirname, '..', '..', 'README.md'), 'utf8');
   assert.ok(readme.includes(`mean PSNR ${Number(psnr).toFixed(1)} dB against it`), 'README sentence differs from the table');
 });

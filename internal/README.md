@@ -16,6 +16,7 @@ the repo root runs the contract tests of the package.
 
 ## Research notes
 
+- [docs/HANDOVER_2026-12-29.md](docs/HANDOVER_2026-12-29.md): state of the repo split and the exit-hang fix when the owner session stopped, open problems, how to finish
 - [docs/PERF.md](docs/PERF.md): latency, memory, event loop, throughput, test suite time
 - [docs/COLOR.md](docs/COLOR.md): colour shifts, neutral and white backdrops, the grey-preserving and white-snap experiments
 - [docs/EDGES.md](docs/EDGES.md): overshoot and edge width on synthetic and real edges

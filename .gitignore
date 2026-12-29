@@ -1,6 +1,5 @@
 node_modules/
 *.parquet
-/internal/bench/out/
 __pycache__/
 
 __pycache__/

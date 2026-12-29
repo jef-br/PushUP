@@ -1,8 +1,8 @@
 # Contract → tests
 
-`CLAUDE.md` says every row of the public contract has a test. This file lists which ones, and
-`test/contract-tests.test.js` fails if a listed test no longer exists (renamed or deleted), if a
-section below has no listed test, or if a row of the contract table in `CLAUDE.md` has no section.
+Every row of the public contract (the rule table under "Usage" in the README) has a test. This
+file lists which ones; a maintainers' test fails if a listed test no longer exists (renamed or
+deleted), if a section below has no listed test, or if a row of the contract table has no section.
 
 Format: each bullet is `` - `test/<file>.js`: "<exact test name>" `` — only tests whose name is a
 string literal are listed (tests generated from a template literal inside a loop are described in

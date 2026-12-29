@@ -1,0 +1,2 @@
+# The benchmark test set and its virtual environment (bench/fetch_testset.sh builds them).
+/bench/out/

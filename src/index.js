@@ -18,7 +18,7 @@ const MAX_OUTPUT = 1000; // hard cap on the output's largest side
 const MODEL_SCALE = 4;
 
 // Largest side (px) fed to the model. Smaller = faster, larger = keeps more
-// of the input's detail. Tuned with bench/bench.js.
+// of the input's detail. Tuned with the benchmark runner.
 const DEFAULT_MODEL_INPUT_MAX = Infinity;
 
 // Share of a plain Lanczos upscale mixed into the model output (0 = model only).
@@ -104,12 +104,17 @@ function readSettings() {
 
 // A multiProcess worker (src/pool.js) runs one intra-op thread; everything else uses every core.
 const IN_WORKER = !isMainThread && !!workerData && workerData.pushupWorker === true;
+// `allow_spinning: '0'`: onnxruntime's worker threads sleep between jobs instead of spin-waiting. With spinning on,
+// a Windows process that ran an inference on a multi-thread pool can hang forever at exit when the CPU is busy
+// (2026-12-29, 20-core Windows 11, onnxruntime-node 1.31.1: 26 of 32 one-call children; with spinning off 0 of 64;
+// inference time unchanged). test/session-spinning.test.js pins the flag.
 function sessionOptions(providers) {
   return {
     executionProviders: providers,
     graphOptimizationLevel: 'all',
     intraOpNumThreads: IN_WORKER ? 1 : os.availableParallelism(),
     executionMode: 'sequential',
+    extra: { session: { intra_op: { allow_spinning: '0' } } },
   };
 }
 
@@ -409,5 +414,5 @@ module.exports._reset = () => {
 };
 // Tests only: pretend to run on this platform (null = the real one), to exercise the GPU path.
 module.exports._setPlatform = (platform) => { platformOverride = platform ? { platform } : null; };
-// Tests only: the contract limits, so a test can compare them with CLAUDE.md and the README.
+// Tests only: the contract limits, so a test can compare them with the documented contract.
 module.exports._LIMITS = { MIN_INPUT, MAX_INPUT, MAX_OUTPUT };

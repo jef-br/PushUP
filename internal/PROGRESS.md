@@ -12,6 +12,7 @@ new block on Monday).
 
 - **Repo split for the handover:** the repo root is the client deliverable (package, contract tests, client README); everything about how it is built lives in `internal/`, with its own README, scripts and tests; the client README refers to nothing internal, proven by `internal/scripts/handover-check.sh`. — D35, task BL180
 - **The `high` model ships:** the owner states the delivery is non-commercial, so Remacri (CC BY-NC-SA 4.0) stays in the package. — D35, task BL180
+- **onnxruntime thread spinning is off:** with spinning on, a Windows process that ran an inference hung forever at exit about half the time under CPU load; `allow_spinning = 0` ends that, at no cost in inference time. — D36, task BL181
 
 ## 2026-W50 (Dec 7–13)
 

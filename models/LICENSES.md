@@ -1,7 +1,7 @@
 # Model licenses and attribution
 
-The ONNX files here were converted from published PyTorch weights with the tools in
-`tools/` (no retraining; weights unchanged). Each keeps its original license.
+The ONNX files here were converted from published PyTorch weights with the project's own
+converter scripts (no retraining; weights unchanged). Each keeps its original license.
 
 | File | Original model | Author | License | Source weights (SHA-256) | ONNX SHA-256 |
 |---|---|---|---|---|---|
@@ -10,13 +10,13 @@ The ONNX files here were converted from published PyTorch weights with the tools
 
 The `ONNX SHA-256` column is the hash of the file in this directory; `test/models.test.js`
 checks it, so a changed or swapped model file fails the tests until the hash is updated on
-purpose (re-run `sha256sum models/*.onnx` after rebuilding with `tools/`).
+purpose (re-run `sha256sum models/*.onnx` after rebuilding a model).
 
 **CC BY-NC-SA 4.0 (Remacri):** non-commercial use only; credit the author; the converted
 `4x_foolhardy_Remacri.onnx` is shared under the same license. PushUP is a non-commercial
 project. If PushUP is ever used commercially, remove this model (set `"quality": "fast"` in the config file
 and delete the file) — the fast mode has no such restriction.
 
-**Licence review (OD1, 2026-12-09, research not legal advice; `docs/LICENSE_REVIEW.md`):** `4xLSDIRCompactC3`
+**Licence review (2026-12-09, research not legal advice):** `4xLSDIRCompactC3`
 (CC BY 4.0): fits (licence label as recorded; LSDIR dataset terms not verified). `4x_foolhardy_Remacri` (CC BY-NC-SA 4.0): unclear for use in a for-profit workflow, leaning no.
 `4x-UltraSharpV2-Lite` (not shipped, CC BY-NC-SA 4.0): does not fit.

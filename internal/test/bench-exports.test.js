@@ -110,8 +110,8 @@ function publicExportProblems(mod) {
 
 test('the only public exports of the package are upscale (and the unpinned default alias)', () => {
   assert.deepStrictEqual(publicExportProblems(require('../../src')), []);
-  // The `main` of package.json resolves to the module the tests load.
-  assert.strictEqual(require.resolve(root), require.resolve('../src'));
+  // The `main` of the package (repo root package.json) resolves to the module the tests load.
+  assert.strictEqual(require.resolve(path.join(root, '..')), require.resolve('../../src'));
 });
 
 test('the public-export check reports an extra name and accepts upscale, default and underscore names', () => {

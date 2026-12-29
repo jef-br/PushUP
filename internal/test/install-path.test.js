@@ -67,7 +67,7 @@ test('the packed package in a folder with spaces and non-ASCII letters, run from
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pushup-path-'));
     try {
       const out = execFileSync('npm', ['pack', '--ignore-scripts', '--json', '--pack-destination', tmp], {
-        cwd: root, encoding: 'utf8', shell: process.platform === 'win32',
+        cwd: path.join(root, '..'), encoding: 'utf8', shell: process.platform === 'win32', // the package is the repo root
       });
       const tgz = path.join(tmp, JSON.parse(out)[0].filename);
       // tar gets only ASCII paths: on Windows it reads its arguments in the ANSI code page and garbles "é 日本"

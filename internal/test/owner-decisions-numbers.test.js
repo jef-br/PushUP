@@ -583,7 +583,7 @@ function readmeEntryProblems(readme, doc) {
   if (!m) return ['README entry no longer has the "N % ... (`fast`) ... against N % for Lanczos ... `high` N %" sentence'];
   [m[1], m[2], m[3]].forEach((q, i) => { if (Number(q) !== want[i][1]) problems.push(`${want[i][0]}: README says ${q}, docs/COLOR.md gives ${want[i][1]}`); });
   if (!entry.includes('(254, 254, 255)')) problems.push('README entry does not name the white shift (254, 254, 255)');
-  if (!entry.includes('docs/COLOR.md')) problems.push('README entry does not link docs/COLOR.md');
+  // The client README links no internal doc since the repo split (2026-12-29): no docs/COLOR.md link check here.
   return problems;
 }
 
