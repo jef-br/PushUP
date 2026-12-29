@@ -1,6 +1,7 @@
 'use strict';
 // BL177: config-file edge cases that test/config-file.test.js does not pin: empty and whitespace-only files, `{}`
-// against no file (bytes), CRLF and tabs, odd case and spacing, a path with a space and a non-ASCII letter, a directory.
+// against no file (bytes; both are `auto`/`auto`, so the check holds with or without a GPU), CRLF and tabs, odd case and
+// spacing, a path with a space and a non-ASCII letter, a directory. `{}` is not compared with `fast`/`cpu`: on a GPU it is `high`.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -37,11 +38,9 @@ test('an empty file and a whitespace-only file are a RangeError naming the file'
   }
 });
 
-test('`{}`, a CRLF file with tabs, odd case and spacing all give the bytes of the plain fast CPU file', async () => {
+test('a CRLF file with tabs, odd case and spacing all give the bytes of the plain fast CPU file', async () => {
   write('{"quality":"fast","device":"cpu"}');
   const base = await upscale(image(), STRIDE, 1.5);
-  write('{}'); // auto + auto: fast on CPU in this sandbox (no GPU, Linux has no provider)
-  assert.ok(same(await upscale(image(), STRIDE, 1.5), base), '{} differs from fast/cpu');
   write('{\r\n\t"quality": "fast",\r\n\t"device": "cpu"\r\n}\r\n');
   assert.ok(same(await upscale(image(), STRIDE, 1.5), base), 'CRLF and tabs change the output');
   write('{"quality":"  FAST ","device":"CPU"}');
